@@ -94,7 +94,7 @@ function JourneyCard({ item }: { item: JourneyItem }) {
 
 export function TechnicalJourneySection({ items }: { items: JourneyItem[] }) {
   return (
-    <section className="mt-7">
+    <section>
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Progress by domain</p>

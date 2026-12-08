@@ -21,7 +21,6 @@ import type {
   ChecklistItem,
   ConnectedPlatform,
   JourneyItem,
-  MetricItem,
   NextStep,
 } from "./types";
 
@@ -35,7 +34,6 @@ export type DashboardViewModel = {
   displayName: string;
   username: string;
   platformSummary: string;
-  metrics: MetricItem[];
   connectedPlatforms: ConnectedPlatform[];
   journeyItems: JourneyItem[];
   profileProgress: number;
@@ -152,40 +150,6 @@ function buildProfileCompletion(user: DashboardUser) {
   const progress = Math.round((completedCount / fields.length) * 100);
 
   return { fields, checklist, progress };
-}
-
-function buildMetrics(
-  profileProgress: number,
-  competitive: CompetitiveOverviewSummary,
-): MetricItem[] {
-  const incomplete = !competitive.solved_count_complete;
-
-  return [
-    {
-      label: incomplete ? "Known Problems Solved" : "Problems Solved",
-      value: `${competitive.solved_count}${incomplete ? "+" : ""}`,
-      icon: Users,
-      accent: "green",
-    },
-    {
-      label: "Tracked Contests",
-      value: String(competitive.contest_count),
-      icon: ShieldCheck,
-      accent: "blue",
-    },
-    {
-      label: "Competitive Platforms",
-      value: String(competitive.active_platforms),
-      icon: RefreshCw,
-      accent: "purple",
-    },
-    {
-      label: "Profile Completion",
-      value: `${profileProgress}%`,
-      icon: BarChart3,
-      accent: "orange",
-    },
-  ];
 }
 
 function buildConnectedPlatforms(
@@ -587,7 +551,6 @@ export function buildDashboardViewModel(
       dashboard.user.full_name.trim() || dashboard.user.username || "there",
     username: dashboard.user.username,
     platformSummary: buildPlatformSummary(dashboard.platforms),
-    metrics: buildMetrics(profileCompletion.progress, dashboard.competitive_programming.summary),
     connectedPlatforms: buildConnectedPlatforms(dashboard.platforms),
     journeyItems: buildJourneyItems(
       dashboard.platforms,

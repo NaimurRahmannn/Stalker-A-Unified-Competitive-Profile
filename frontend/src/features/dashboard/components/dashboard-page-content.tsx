@@ -8,7 +8,6 @@ import { buildDashboardViewModel } from "@/features/dashboard/view-model";
 import { getApiErrorMessage } from "@/lib/utils";
 import { ConnectedPlatformsSection } from "./connected-platforms-section";
 import { DashboardTopHeader } from "./dashboard-top-header";
-import { MetricCardsSection } from "./metric-cards-section";
 import { RightWidgetsPanel } from "./right-widgets-panel";
 import { TechnicalJourneySection } from "./technical-journey-section";
 
@@ -20,22 +19,6 @@ function DashboardHeaderSkeleton() {
         <div className="mt-3 h-5 w-full max-w-md rounded-lg bg-slate-200" />
       </div>
     </section>
-  );
-}
-
-function MetricCardsSkeleton() {
-  return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      {Array.from({ length: 4 }, (_, index) => (
-        <div
-          key={index}
-          className="h-24 animate-pulse rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_12px_30px_rgba(15,23,42,0.035)]"
-        >
-          <div className="h-10 w-10 rounded-xl bg-slate-200" />
-          <div className="mt-3 h-4 w-24 rounded bg-slate-200" />
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -76,8 +59,7 @@ function DashboardLoadingState() {
       <DashboardHeaderSkeleton />
       <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0 p-5 sm:p-6 lg:p-8">
-          <MetricCardsSkeleton />
-          <section className="mt-7">
+          <section>
             <div className="h-5 w-44 animate-pulse rounded bg-slate-200" />
             <CardsSkeleton count={4} />
           </section>
@@ -230,8 +212,6 @@ export function DashboardPageContent() {
           <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
             <section className="min-w-0 p-5 sm:p-6 lg:p-8">
               {error ? <RefreshErrorBanner message={error} onRetry={retry} /> : null}
-
-              <MetricCardsSection metrics={viewModel.metrics} />
 
               <TechnicalJourneySection items={viewModel.journeyItems} />
 

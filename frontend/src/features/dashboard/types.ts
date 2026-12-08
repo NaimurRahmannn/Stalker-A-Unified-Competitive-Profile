@@ -3,13 +3,6 @@ import type { LucideIcon } from "lucide-react";
 export type MetricAccent = "green" | "blue" | "purple" | "orange" | "cyan";
 export type WidgetAccent = MetricAccent | "slate";
 
-export type MetricItem = {
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  accent: MetricAccent;
-};
-
 export type JourneyItem = {
   title: string;
   value: string;
