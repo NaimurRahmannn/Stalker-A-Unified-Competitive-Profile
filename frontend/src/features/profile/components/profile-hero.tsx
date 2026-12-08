@@ -14,7 +14,6 @@ import {
   Share2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { metricAccentStyles } from "@/features/dashboard/styles";
 import { updateUserProfile } from "@/features/auth/api";
 import { useAuth } from "@/hooks/use-auth";
 import { getApiErrorMessage } from "@/lib/utils";
@@ -42,48 +41,7 @@ async function shareProfile() {
   }
 }
 
-function DefaultLinkedInStalkerCover() {
-  return (
-    <div className="relative size-full overflow-hidden bg-[#a0b4b7]">
-      {/* Exact LinkedIn Default Cover Photo Vector Geometry (862x218 ratio) */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 size-full select-none"
-        xmlns="http://www.w3.org/2000/svg"
-        viewBox="0 0 862 218"
-        preserveAspectRatio="none"
-      >
-        {/* Left primary shape with rightward convex curve */}
-        <path
-          d="M 0,0 L 520,0 C 546,65 546,153 520,218 L 0,218 Z"
-          fill="#a0b4b7"
-        />
-        {/* Middle accent separator band */}
-        <path
-          d="M 520,0 C 546,65 546,153 520,218 L 591,218 L 591,0 Z"
-          fill="#d9e5e7"
-        />
-        {/* Right rectangular block */}
-        <rect
-          x="591"
-          y="0"
-          width="271"
-          height="218"
-          fill="#bfd3d6"
-        />
-      </svg>
-
-      {/* STALKER Monochrome Variant Logo Watermark */}
-      <div className="pointer-events-none absolute inset-y-0 right-4 flex items-center justify-end sm:right-8 md:right-12">
-        <img
-          src="/images/stalker_monochrome_variant_transparent_generated.png"
-          alt="STALKER"
-          className="h-9 w-auto max-w-[40vw] object-contain opacity-35 mix-blend-multiply sm:h-12 md:h-14"
-        />
-      </div>
-    </div>
-  );
-}
+const mastheadButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-3 text-sm font-semibold transition-colors focus-visible:outline-teal-200";
 
 export function ProfileHero({
   hero,
@@ -100,10 +58,10 @@ export function ProfileHero({
 
   const [avatarOverride, setAvatarOverride] = useState<{ source: string | null; url: string | null } | null>(null);
   const [coverOverride, setCoverOverride] = useState<{ source: string | null; url: string | null } | null>(null);
+  const [failedAvatarUrl, setFailedAvatarUrl] = useState<string | null>(null);
   const [failedCoverUrl, setFailedCoverUrl] = useState<string | null>(null);
   const avatarUrl = avatarOverride?.source === hero.avatarUrl ? avatarOverride.url : hero.avatarUrl;
   const coverUrl = coverOverride?.source === hero.coverUrl ? coverOverride.url : hero.coverUrl;
-  const coverImageFailed = failedCoverUrl === coverUrl;
 
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
@@ -130,6 +88,7 @@ export function ProfileHero({
     const previousUrl = avatarUrl;
     const previewUrl = URL.createObjectURL(file);
     setAvatarOverride({ source: hero.avatarUrl, url: previewUrl });
+    setFailedAvatarUrl(null);
     setIsUploadingAvatar(true);
 
     try {
@@ -188,105 +147,34 @@ export function ProfileHero({
     }
   }
 
+  const avatar = avatarUrl && failedAvatarUrl !== avatarUrl ? (
+    <img
+      src={avatarUrl}
+      alt=""
+      className={isLocalArtwork ? "size-full object-cover object-right" : "size-full object-cover"}
+      onError={() => setFailedAvatarUrl(avatarUrl)}
+    />
+  ) : (
+    <span aria-hidden="true" className="grid size-full place-items-center font-mono text-2xl font-semibold text-teal-100 sm:text-3xl">
+      {hero.initials}
+    </span>
+  );
+
   return (
-    <section className="bg-white">
-      {/* Cover Photo Banner (LinkedIn default cover structure / custom user image) */}
-      <div className="relative h-36 w-full overflow-hidden sm:h-44 md:h-48">
-        {/* Background Layer */}
-        <div className="absolute inset-0">
-          {coverUrl && !coverImageFailed ? (
-            <img
-              src={coverUrl}
-              alt={`${hero.displayName}'s cover photo`}
-              className="size-full object-cover object-center"
-              onError={() => setFailedCoverUrl(coverUrl)}
-            />
-          ) : (
-            <DefaultLinkedInStalkerCover />
-          )}
-        </div>
+    <section aria-labelledby="profile-name" className="overflow-hidden rounded-xl border border-slate-300 bg-white">
+      {coverUrl && failedCoverUrl !== coverUrl ? (
+        <img
+          src={coverUrl}
+          alt=""
+          className="block h-28 w-full border-b border-slate-700 object-cover sm:h-36 lg:h-44"
+          onError={() => setFailedCoverUrl(coverUrl)}
+        />
+      ) : null}
 
-        {/* Top Action Bar: Cover Upload Button */}
-        <div className="relative z-10 mx-auto flex h-full max-w-310 items-start justify-end px-5 pt-3.5 sm:px-8 sm:pt-4">
-          {isOwner ? (
-            <div>
-              <input
-                ref={coverInputRef}
-                type="file"
-                accept="image/png,image/jpeg,image/webp"
-                onChange={handleCoverChange}
-                className="sr-only"
-                aria-label="Upload cover photo"
-              />
-              <button
-                type="button"
-                onClick={() => coverInputRef.current?.click()}
-                disabled={isUploadingCover}
-                className="ui-button ui-button-secondary ui-button-sm bg-white/95"
-              >
-                {isUploadingCover ? (
-                  <Loader2 aria-hidden="true" className="size-3.5 animate-spin text-primary" />
-                ) : (
-                  <Camera aria-hidden="true" className="size-3.5 text-primary" />
-                )}
-                <span>{isUploadingCover ? "Uploading..." : coverUrl ? "Change cover" : "Upload cover photo"}</span>
-              </button>
-            </div>
-          ) : null}
-        </div>
-      </div>
-
-      {/* Main Profile Info Section */}
-      <div className="mx-auto max-w-310 px-5 pb-2 sm:px-8 sm:pb-4">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
-          <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-end sm:gap-6">
-            {/* Circular Avatar Container matching LinkedIn style */}
-            <div className="relative -mt-14 sm:-mt-17">
-              <div
-                onClick={() => {
-                  if (isOwner && !isUploadingAvatar) avatarInputRef.current?.click();
-                }}
-                onKeyDown={(event) => {
-                  if (isOwner && !isUploadingAvatar && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); avatarInputRef.current?.click(); }
-                }}
-                role={isOwner ? "button" : undefined}
-                tabIndex={isOwner ? 0 : undefined}
-                aria-label={isOwner ? "Change profile picture" : undefined}
-                title={isOwner ? "Click to change profile picture" : undefined}
-                className={`group relative grid size-28 shrink-0 place-items-center overflow-hidden rounded-full border-4 border-white bg-slate-100 text-3xl font-bold text-[#16436c] shadow-[0_10px_28px_rgba(7,18,34,.18)] sm:size-34 ${
-                  isOwner ? "cursor-pointer" : ""
-                }`}
-              >
-                {avatarUrl ? (
-                  <img
-                    src={avatarUrl}
-                    alt={`${hero.displayName}'s avatar`}
-                    className={`size-full object-cover ${isLocalArtwork ? "object-right" : "object-center"}`}
-                  />
-                ) : (
-                  <div className="relative grid size-full place-items-center bg-[#e4eaec] text-slate-700">
-                    <span aria-label={`${hero.displayName} initials`} className="font-bold text-[#102c46]">
-                      {hero.initials}
-                    </span>
-                  </div>
-                )}
-
-                {/* Hover camera overlay for owner */}
-                {isOwner && !isUploadingAvatar ? (
-                  <div className="absolute inset-0 grid place-items-center bg-black/35 opacity-0 transition group-hover:opacity-100">
-                    <Camera aria-hidden="true" className="size-7 text-white drop-shadow-md" />
-                  </div>
-                ) : null}
-
-                {/* Uploading Spinner Overlay */}
-                {isUploadingAvatar ? (
-                  <div className="absolute inset-0 grid place-items-center bg-black/50 backdrop-blur-xs">
-                    <Loader2 aria-hidden="true" className="size-8 animate-spin text-white" />
-                  </div>
-                ) : null}
-              </div>
-
-              {/* Owner Avatar Upload Button */}
+      <div className="bg-[#182a30] p-5 text-white sm:p-8">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between lg:gap-8">
+          <div className="min-w-0">
+            <div className="flex items-center gap-4 sm:gap-5">
               {isOwner ? (
                 <>
                   <input
@@ -294,113 +182,137 @@ export function ProfileHero({
                     type="file"
                     accept="image/png,image/jpeg,image/webp"
                     onChange={handleAvatarChange}
-                    className="sr-only"
                     aria-label="Upload profile picture"
+                    hidden
                   />
                   <button
                     type="button"
                     onClick={() => avatarInputRef.current?.click()}
+                    aria-label="Change profile picture"
+                    aria-busy={isUploadingAvatar}
                     disabled={isUploadingAvatar}
-                    aria-label="Upload profile picture"
-                    title="Upload profile picture"
-                    className="absolute bottom-0 right-0 z-20 grid size-10 place-items-center rounded-full border-2 border-white bg-primary text-white shadow-sm transition-colors hover:bg-primary-hover sm:size-11"
+                    className="group relative size-20 shrink-0 overflow-hidden rounded-lg border border-teal-200/25 bg-teal-950 focus-visible:outline-teal-200 sm:size-24"
                   >
+                    {avatar}
                     {isUploadingAvatar ? (
-                      <Loader2 aria-hidden="true" className="size-4.5 animate-spin" />
+                      <span className="absolute inset-0 grid place-items-center bg-black/55">
+                        <Loader2 aria-hidden="true" className="size-5 motion-safe:animate-spin" />
+                      </span>
                     ) : (
-                      <Camera aria-hidden="true" className="size-4.5" />
+                      <span className="absolute bottom-0 right-0 grid size-7 place-items-center rounded-tl-md bg-[#182a30] text-teal-200 group-hover:bg-teal-900">
+                        <Camera aria-hidden="true" className="size-3.5" />
+                      </span>
                     )}
                   </button>
                 </>
-              ) : null}
+              ) : (
+                <div className="size-20 shrink-0 overflow-hidden rounded-lg border border-teal-200/25 bg-teal-950 sm:size-24">
+                  {avatar}
+                </div>
+              )}
+
+              <div className="min-w-0">
+                <h1 id="profile-name" className="wrap-anywhere text-3xl font-semibold leading-none tracking-[-.04em] sm:text-5xl">
+                  {hero.displayName}
+                </h1>
+                <p className="mt-2 wrap-anywhere font-mono text-sm text-teal-200">@{hero.username}</p>
+              </div>
             </div>
 
-            {/* Display Name and Username */}
-            <div className="min-w-0 sm:pb-2">
-              <h1 className="wrap-break-word text-[30px] font-semibold leading-tight tracking-tight text-foreground sm:text-[40px]">
-                {hero.displayName}
-              </h1>
-              <p className="mt-1 text-sm font-medium text-slate-500">@{hero.username}</p>
-            </div>
+            {hero.bio ? <p className="mt-5 max-w-2xl wrap-anywhere whitespace-pre-line text-sm leading-6 text-slate-200 sm:text-base">{hero.bio}</p> : null}
+            {hero.country || hero.institution || hero.socialLinks.length > 0 ? (
+              <ul className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm leading-5 text-slate-300">
+                {hero.country ? (
+                  <li className="flex min-w-0 items-start gap-1.5">
+                    <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-400" />
+                    <span className="wrap-anywhere">{hero.country}</span>
+                  </li>
+                ) : null}
+                {hero.institution ? (
+                  <li className="flex min-w-0 items-start gap-1.5">
+                    <Building2 aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-slate-400" />
+                    <span className="wrap-anywhere">{hero.institution}</span>
+                  </li>
+                ) : null}
+                {hero.socialLinks.map((link) => {
+                  const Icon = link.kind === "github" ? CodeXml : BriefcaseBusiness;
+                  return (
+                    <li key={link.kind}>
+                      <a
+                        href={link.href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-sm font-medium text-teal-200 underline-offset-4 hover:underline focus-visible:outline-teal-200"
+                      >
+                        <Icon aria-hidden="true" className="size-4" />
+                        {link.label}
+                      </a>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
           </div>
 
-          {/* Action Buttons: Share & Dashboard */}
-          <div className="flex flex-wrap gap-2 lg:pt-6">
+          <div className="flex shrink-0 flex-wrap items-start gap-2 lg:max-w-80 lg:justify-end">
             <button
               type="button"
               onClick={() => void shareProfile()}
-              className={`ui-button ui-button-lg ${isOwner ? "ui-button-secondary" : "ui-button-primary"}`}
+              className={mastheadButton + " bg-teal-100 text-teal-950 hover:bg-teal-200"}
             >
               <Share2 aria-hidden="true" className="size-4" />
               Share profile
             </button>
             {isOwner ? (
-              <Link
-                href="/dashboard"
-                className="ui-button ui-button-primary ui-button-lg"
-              >
-                <LayoutDashboard aria-hidden="true" className="size-4" />
-                View dashboard
-              </Link>
+              <>
+                <Link
+                  href="/dashboard"
+                  className={mastheadButton + " border border-slate-500 text-white hover:border-teal-200 hover:bg-white/8"}
+                >
+                  <LayoutDashboard aria-hidden="true" className="size-4" />
+                  View dashboard
+                </Link>
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp"
+                  onChange={handleCoverChange}
+                  aria-label="Upload cover photo"
+                  hidden
+                />
+                <button
+                  type="button"
+                  onClick={() => coverInputRef.current?.click()}
+                  disabled={isUploadingCover}
+                  className={mastheadButton + " text-teal-200 hover:bg-white/8"}
+                >
+                  {isUploadingCover ? (
+                    <Loader2 aria-hidden="true" className="size-4 motion-safe:animate-spin" />
+                  ) : (
+                    <Camera aria-hidden="true" className="size-4" />
+                  )}
+                  {isUploadingCover ? "Uploading..." : coverUrl ? "Change cover" : "Upload cover"}
+                </button>
+              </>
             ) : null}
           </div>
         </div>
-
-        {hero.bio ? <p className="mt-6 max-w-2xl text-sm leading-6 text-slate-600">{hero.bio}</p> : null}
-        {hero.country || hero.institution || hero.socialLinks.length > 0 ? (
-          <div className="mt-5 flex flex-wrap gap-x-6 gap-y-2 text-[13px] text-slate-600">
-            {hero.country ? (
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin aria-hidden="true" className="size-4 text-[#357db5]" />
-                {hero.country}
-              </span>
-            ) : null}
-            {hero.institution ? (
-              <span className="inline-flex items-center gap-1.5">
-                <Building2 aria-hidden="true" className="size-4 text-[#357db5]" />
-                {hero.institution}
-              </span>
-            ) : null}
-            {hero.socialLinks.map((link) => {
-              const Icon = link.kind === "github" ? CodeXml : BriefcaseBusiness;
-              return (
-                <a
-                  key={link.kind}
-                  href={link.href}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
-                >
-                  <Icon aria-hidden="true" className="size-4" />
-                  {link.label}
-                </a>
-              );
-            })}
-          </div>
-        ) : null}
-
-        <dl className="mt-9 grid grid-cols-2 gap-x-7 gap-y-7 border-y border-slate-200 py-6 lg:grid-cols-4 lg:gap-x-10">
-          {metrics.map((metric) => {
-            const Icon = metric.icon;
-            const style = metricAccentStyles[metric.accent];
-            return (
-              <div key={metric.label} className="min-w-0">
-                <dt className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-slate-500">
-                  <Icon aria-hidden="true" className={`size-4 shrink-0 ${style.icon}`} />
-                  {metric.label}
-                </dt>
-                <dd
-                  className={`mt-2 wrap-break-word font-mono font-semibold leading-tight tracking-tight tabular-nums text-foreground ${
-                    metric.label === "Last Synced" ? "text-xl sm:text-2xl" : "text-[29px] sm:text-[34px]"
-                  }`}
-                >
-                  {metric.value}
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
       </div>
+
+      {metrics.length ? (
+        <dl className="grid grid-cols-2 gap-px border-t border-slate-200 bg-slate-200 md:grid-cols-4">
+          {metrics.map((metric) => (
+            <div key={metric.label} className="flex min-w-0 flex-col bg-white px-5 py-4 sm:px-8">
+              <dt className="order-last mt-1 text-xs font-medium leading-5 text-slate-600">{metric.label}</dt>
+              <dd className={metric.label === "Last Synced"
+                ? "wrap-anywhere text-[1.25rem] font-semibold leading-8 tracking-tight text-slate-950 sm:text-[1.5rem]"
+                : "wrap-anywhere font-mono text-[1.5rem] font-semibold leading-8 tracking-tight tabular-nums text-slate-950 sm:text-[1.75rem]"}>
+                {metric.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
     </section>
   );
 }

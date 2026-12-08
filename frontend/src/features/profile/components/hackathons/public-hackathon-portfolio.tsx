@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { ArrowUpRight, Trophy } from "lucide-react";
+import { useEffect, useState, type ReactNode } from "react";
+import { ArrowRight, ArrowUpRight, BadgeCheck, Trophy } from "lucide-react";
 import Link from "next/link";
 import { getApiErrorMessage } from "@/lib/utils";
 import { verificationLabel } from "@/features/hackathons/verification";
 import { getPublicHackathonPortfolio } from "../../api";
 import type {
   PublicHackathonPortfolio as Portfolio,
+  PublicHackathonAchievement,
+  PublicHackathonParticipation,
   PublicHackathonProject,
   PublicPage,
 } from "../../types";
@@ -17,47 +19,143 @@ type Collection = "projects" | "participations" | "achievements" | "submissions"
 type Pages = Record<Collection, number>;
 const firstPages: Pages = { projects: 1, participations: 1, achievements: 1, submissions: 1 };
 
-function ExternalLinkItem({ href, children }: { href: string | null; children: React.ReactNode }) {
+function ExternalLinkItem({ href, children }: { href: string | null; children: ReactNode }) {
   const safe = safeExternalUrl(href);
-  return safe ? <a href={safe} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs font-semibold text-[#1769b0] hover:underline">{children}<ArrowUpRight aria-hidden="true" className="size-3.5" /></a> : null;
+  if (!safe) return null;
+
+  return (
+    <a
+      href={safe}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="inline-flex min-h-8 items-center gap-1 rounded-sm text-sm font-medium text-teal-800 underline-offset-4 hover:underline"
+    >
+      {children}
+      <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
+    </a>
+  );
 }
 
-function PagesControl({ page, data, onPage, disabled }: { page: number; data: PublicPage<unknown>; onPage: (page: number) => void; disabled: boolean }) {
-  if (!data.next && !data.previous) return null;
+function PortfolioPanel({ children, updating = false }: { children: ReactNode; updating?: boolean }) {
   return (
-    <nav aria-label="Portfolio pages" className="mt-5 flex items-center justify-between gap-3 text-xs text-slate-600">
-      <button type="button" disabled={disabled || !data.previous} onClick={() => onPage(page - 1)} className="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 disabled:opacity-40">Previous</button>
-      <span>Page {page}</span>
-      <button type="button" disabled={disabled || !data.next} onClick={() => onPage(page + 1)} className="rounded-lg border border-slate-300 px-3 py-2 hover:bg-slate-50 disabled:opacity-40">Next</button>
-    </nav>
+    <section id="hackathons" aria-labelledby="public-hackathons-title" className="@container min-w-0 scroll-mt-20 rounded-lg border border-slate-200 bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-[inherit] bg-[#182a30] px-5 py-4 text-white sm:px-6">
+        <h2 id="public-hackathons-title" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
+          <Trophy aria-hidden="true" className="size-5 shrink-0 text-teal-200" />
+          Hackathon portfolio
+        </h2>
+        {updating ? <span role="status" className="text-xs text-slate-200">Updating portfolio…</span> : null}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+type PortfolioCollectionProps = {
+  title: string;
+  page: number;
+  data: PublicPage<unknown>;
+  onPage: (page: number) => void;
+  disabled: boolean;
+  children: ReactNode;
+};
+
+function PortfolioCollection({ title, page, data, onPage, disabled, children }: PortfolioCollectionProps) {
+  if (!data.count) return null;
+
+  return (
+    <div className="border-t border-slate-200 px-5 pt-5 sm:px-6">
+      <h3 className="text-base font-semibold text-slate-900">{title}</h3>
+      <div className="mt-1 divide-y divide-slate-200">{children}</div>
+      {data.next || data.previous ? (
+        <nav aria-label={`${title} pages`} className="flex items-center justify-between gap-2 border-t border-slate-200 py-3">
+          <button type="button" disabled={disabled || !data.previous} onClick={() => onPage(page - 1)} className="ui-button ui-button-secondary ui-button-sm text-teal-800">Previous</button>
+          <span className="text-center font-mono text-xs tabular-nums text-slate-600">Page {page}</span>
+          <button type="button" disabled={disabled || !data.next} onClick={() => onPage(page + 1)} className="ui-button ui-button-secondary ui-button-sm text-teal-800">Next</button>
+        </nav>
+      ) : null}
+    </div>
   );
 }
 
 function ProjectRow({ project, username }: { project: PublicHackathonProject; username: string }) {
-  const [imageFailed, setImageFailed] = useState(false);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
   const image = safeExternalUrl(project.image_url);
+  const hasImage = !!image && image !== failedImage;
+  const links = [
+    [project.project_url, "Project website"],
+    [project.repository_url, "Repository"],
+    [project.demo_url, "Live demo"],
+    [project.video_url, "Video"],
+  ] as const;
+  const projectPath = `/profile/${encodeURIComponent(username)}/hackathons/projects/${project.id}`;
+
   return (
-    <article className="grid gap-5 py-6 sm:grid-cols-[176px_minmax(0,1fr)] sm:gap-7">
-      <div className="flex h-35 items-center justify-center overflow-hidden rounded-lg bg-[#edf3f8] sm:h-28">
-        {image && !imageFailed ? (
-          // Remote user-provided images have no configured Next.js optimization host.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt="" loading="lazy" onError={() => setImageFailed(true)} className="size-full object-cover" />
-        ) : <Trophy aria-hidden="true" className="size-8 text-[#85a9c9]" />}
-      </div>
+    <article className={`grid items-start gap-4 py-5 ${hasImage ? "@min-[34rem]:grid-cols-[9rem_minmax(0,1fr)]" : ""}`}>
+      {hasImage ? (
+        <div className="aspect-video overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+          {
+            // User-supplied images can be hosted on any domain.
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={image} alt="" loading="lazy" onError={() => setFailedImage(image)} className="size-full object-cover" />
+          }
+        </div>
+      ) : null}
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-[#1769b0]">{project.source === "devpost" ? "Devpost project" : "Project"}</p>
-        <h4 className="mt-1 wrap-break-word text-lg font-semibold text-[#102c46]"><Link href={`/profile/${encodeURIComponent(username)}/hackathons/projects/${project.id}`} className="hover:text-[#1769b0] hover:underline">{project.title}</Link></h4>
-        {project.description ? <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-600">{project.description}</p> : null}
-        {project.technologies.length ? <p className="mt-2 text-xs text-slate-500">{project.technologies.join(" · ")}</p> : null}
-        {project.associations.length ? <p className="mt-2 text-xs text-slate-500">Submitted to {project.associations.map((row) => row.event_name).join(", ")}</p> : null}
-        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
-          <ExternalLinkItem href={project.project_url}>Project website</ExternalLinkItem>
-          <ExternalLinkItem href={project.repository_url}>Repository</ExternalLinkItem>
-          <ExternalLinkItem href={project.demo_url}>Live demo</ExternalLinkItem>
-          <ExternalLinkItem href={project.video_url}>Video</ExternalLinkItem>
+        <h4 className="wrap-anywhere text-lg font-semibold leading-snug text-slate-950">
+          <Link href={projectPath} className="inline-flex items-baseline gap-2 rounded-sm text-teal-900 underline-offset-4 hover:underline">
+            {project.title}
+            <ArrowRight aria-hidden="true" className="size-4 shrink-0 self-center" />
+          </Link>
+        </h4>
+        {project.source === "devpost" ? <p className="mt-1 text-xs text-slate-600">Devpost project</p> : null}
+        {project.description ? <p className="mt-2 line-clamp-2 wrap-anywhere text-sm leading-6 text-slate-700">{project.description}</p> : null}
+        {project.technologies.length ? <p className="mt-2 wrap-anywhere font-mono text-xs text-slate-600">{project.technologies.join(" · ")}</p> : null}
+        {project.associations.length ? <p className="mt-2 wrap-anywhere text-xs text-slate-600">Submitted to {project.associations.map((row) => row.event_name).join(", ")}</p> : null}
+        <div className="flex flex-wrap gap-x-4 empty:hidden">
+          {links.map(([href, label]) => <ExternalLinkItem key={label} href={href}>{label}</ExternalLinkItem>)}
         </div>
       </div>
+    </article>
+  );
+}
+
+function ParticipationRow({ participation }: { participation: PublicHackathonParticipation }) {
+  const { event, status, team_name: team, role } = participation;
+  const end = event.end_date && event.end_date !== event.start_date ? `to ${event.end_date}` : null;
+  const eventDetails = [event.organizer, event.start_date, end].filter(Boolean).join(" · ");
+  const entryDetails = [event.format.replaceAll("_", " "), status, team, role].filter(Boolean).join(" · ");
+
+  return (
+    <article className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4">
+      <div className="min-w-0 wrap-anywhere">
+        <h4 className="font-semibold text-slate-900">{event.name}</h4>
+        {eventDetails ? <p className="mt-1 text-xs text-slate-600">{eventDetails}</p> : null}
+        <p className="mt-1 text-sm capitalize text-slate-700">{entryDetails}</p>
+      </div>
+      <ExternalLinkItem href={event.event_url}>Event website</ExternalLinkItem>
+    </article>
+  );
+}
+
+function AchievementRow({ achievement }: { achievement: PublicHackathonAchievement }) {
+  const verified = achievement.verification_status === "verified";
+  const rank = achievement.rank == null ? null : `Rank ${achievement.rank}`;
+  const total = achievement.total_participants == null ? null : `${achievement.total_participants} participants`;
+  const result = rank && achievement.total_participants != null ? `${rank} of ${achievement.total_participants}` : rank ?? total;
+  const details = [achievement.achievement_type.replaceAll("_", " "), result].filter(Boolean).join(" · ");
+
+  return (
+    <article className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
+      <div className="min-w-0 flex-1 basis-52 wrap-anywhere">
+        <h4 className="font-semibold text-slate-900">{achievement.title}</h4>
+        <p className="mt-1 text-sm capitalize text-slate-600">{details}</p>
+        {achievement.description ? <p className="mt-2 text-sm leading-6 text-slate-700">{achievement.description}</p> : null}
+      </div>
+      <p className={`inline-flex items-center gap-1.5 text-xs font-medium leading-6 ${verified ? "text-teal-800" : "text-slate-600"}`}>
+        {verified ? <BadgeCheck aria-hidden="true" className="size-4" /> : null}
+        {verificationLabel[achievement.verification_status]}
+      </p>
     </article>
   );
 }
@@ -75,30 +173,42 @@ export function PublicHackathonPortfolioContent({ portfolio, pages, onPage, user
   ] as const;
 
   return (
-    <section aria-labelledby="public-hackathons-title" className="border-t border-slate-200 py-12 sm:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#1769b0]">04 / Work</p>
-          <h2 id="public-hackathons-title" className="mt-2 text-2xl font-bold tracking-tight text-[#102c46] sm:text-[28px]">Hackathon portfolio</h2>
-          <p className="mt-2 text-sm text-slate-500">Projects, participation, and achievements shared publicly.</p>
-        </div>
-        {loading ? <span role="status" className="text-xs text-[#1769b0]">Updating portfolio…</span> : null}
-      </div>
-
-      {noRecords ? <p className="mt-8 border-t border-slate-200 py-7 text-sm text-slate-500">No Hackathon work has been published yet.</p> : (
-        <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 border-y border-slate-200 py-5 sm:grid-cols-4">
-          {counts.map(([label, count]) => <div key={label}><dt className="text-xs text-slate-500">{label}</dt><dd className="mt-1 text-2xl font-bold text-[#102c46]">{count}</dd></div>)}
+    <PortfolioPanel updating={loading}>
+      {noRecords ? <p className="px-5 py-6 text-sm text-slate-600 sm:px-6">No Hackathon work has been published yet.</p> : (
+        <dl className="grid grid-cols-2 gap-px bg-slate-200 @min-[32rem]:grid-cols-4">
+          {counts.map(([label, count]) => (
+            <div key={label} className="flex min-w-0 flex-col gap-1 bg-slate-50 px-5 py-3.5 sm:px-6">
+              <dt className="text-xs font-medium leading-5 text-slate-600">{label}</dt>
+              <dd className="font-mono text-xl font-semibold tabular-nums text-slate-950">{count}</dd>
+            </div>
+          ))}
         </dl>
       )}
 
-      {projects.count > 0 ? <div className="mt-10"><h3 className="text-lg font-semibold text-[#102c46]">Featured projects</h3><div className="mt-4 divide-y divide-slate-200 border-y border-slate-200">{projects.results.map((project) => <ProjectRow key={project.id} project={project} username={username} />)}</div><PagesControl page={pages.projects} data={projects} disabled={loading} onPage={(page) => onPage("projects", page)} /></div> : null}
+      <PortfolioCollection title="Published projects" page={pages.projects} data={projects} disabled={loading} onPage={(page) => onPage("projects", page)}>
+        {projects.results.map((project) => <ProjectRow key={project.id} project={project} username={username} />)}
+      </PortfolioCollection>
 
-      {participations.count > 0 ? <div className="mt-10"><h3 className="text-lg font-semibold text-[#102c46]">Public participation</h3><div className="mt-4 divide-y divide-slate-200 border-y border-slate-200">{participations.results.map((participation) => <article key={participation.id} className="flex flex-wrap items-start justify-between gap-4 py-5"><div><h4 className="font-semibold text-[#102c46]">{participation.event.name}</h4><p className="mt-1 text-xs text-slate-500">{[participation.event.organizer, participation.event.start_date, participation.event.end_date && participation.event.end_date !== participation.event.start_date ? `to ${participation.event.end_date}` : null].filter(Boolean).join(" · ")}</p><p className="mt-2 text-sm capitalize text-slate-600">{participation.event.format.replaceAll("_", " ")} · {participation.status}{participation.team_name ? ` · ${participation.team_name}` : ""}{participation.role ? ` · ${participation.role}` : ""}</p></div><ExternalLinkItem href={participation.event.event_url}>Event website</ExternalLinkItem></article>)}</div><PagesControl page={pages.participations} data={participations} disabled={loading} onPage={(page) => onPage("participations", page)} /></div> : null}
+      <PortfolioCollection title="Achievements" page={pages.achievements} data={achievements} disabled={loading} onPage={(page) => onPage("achievements", page)}>
+        {achievements.results.map((achievement) => <AchievementRow key={achievement.id} achievement={achievement} />)}
+      </PortfolioCollection>
 
-      {achievements.count > 0 ? <div className="mt-10"><h3 className="text-lg font-semibold text-[#102c46]">Achievements</h3><div className="mt-4 divide-y divide-slate-200 border-y border-slate-200">{achievements.results.map((achievement) => <article key={achievement.id} className="flex flex-wrap items-start justify-between gap-3 py-5"><div><h4 className="font-semibold text-[#102c46]">{achievement.title}</h4><p className="mt-1 text-xs capitalize text-slate-500">{achievement.achievement_type.replaceAll("_", " ")}{achievement.rank != null ? ` · Rank ${achievement.rank}` : ""}{achievement.total_participants != null ? ` of ${achievement.total_participants}` : ""}</p>{achievement.description ? <p className="mt-2 text-sm text-slate-600">{achievement.description}</p> : null}</div><span className={`text-xs font-semibold ${achievement.verification_status === "verified" ? "text-emerald-700" : "text-slate-500"}`}>{verificationLabel[achievement.verification_status]}</span></article>)}</div><PagesControl page={pages.achievements} data={achievements} disabled={loading} onPage={(page) => onPage("achievements", page)} /></div> : null}
+      <PortfolioCollection title="Participations" page={pages.participations} data={participations} disabled={loading} onPage={(page) => onPage("participations", page)}>
+        {participations.results.map((participation) => <ParticipationRow key={participation.id} participation={participation} />)}
+      </PortfolioCollection>
 
-      {submissions.count > 0 ? <div className="mt-10"><h3 className="text-lg font-semibold text-[#102c46]">Submitted work</h3><ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">{submissions.results.map((submission) => <li key={submission.id} className="flex flex-wrap items-center justify-between gap-3 py-4 text-sm"><span className="text-slate-700">{submission.project_title} · {submission.event_name}</span><ExternalLinkItem href={submission.submission_url}>View submission</ExternalLinkItem></li>)}</ul><PagesControl page={pages.submissions} data={submissions} disabled={loading} onPage={(page) => onPage("submissions", page)} /></div> : null}
-    </section>
+      <PortfolioCollection title="Submitted work" page={pages.submissions} data={submissions} disabled={loading} onPage={(page) => onPage("submissions", page)}>
+        {submissions.results.map((submission) => (
+          <article key={submission.id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4">
+            <div className="min-w-0 wrap-anywhere">
+              <h4 className="font-semibold text-slate-900">{submission.project_title}</h4>
+              <p className="mt-1 text-sm text-slate-600">{submission.event_name}</p>
+            </div>
+            <ExternalLinkItem href={submission.submission_url}>View submission</ExternalLinkItem>
+          </article>
+        ))}
+      </PortfolioCollection>
+    </PortfolioPanel>
   );
 }
 
@@ -118,7 +228,30 @@ export function PublicHackathonPortfolio({ username }: { username: string }) {
   const onPage = (collection: Collection, page: number) => { setLoading(true); setPages((current) => ({ ...current, [collection]: page })); };
   const retry = () => { setLoading(true); setError(""); setVersion((value) => value + 1); };
 
-  if (!portfolio && loading) return <section aria-label="Hackathon portfolio" role="status" className="border-t border-slate-200 py-12 text-sm text-slate-500">Loading hackathon portfolio…</section>;
-  if (!portfolio) return <section aria-label="Hackathon portfolio" className="border-t border-slate-200 py-12"><p role="alert" className="text-sm text-rose-700">{error}</p><button type="button" onClick={retry} className="mt-3 text-sm font-semibold text-[#1769b0] underline">Retry portfolio</button></section>;
-  return <div>{error ? <div role="alert" className="border-t border-rose-200 py-4 text-sm text-rose-700">{error} <button type="button" onClick={retry} className="font-semibold underline">Retry</button></div> : null}<PublicHackathonPortfolioContent portfolio={portfolio} pages={pages} username={username} onPage={onPage} loading={loading} /></div>;
+  if (!portfolio) {
+    return (
+      <PortfolioPanel>
+        {loading ? (
+          <p role="status" className="px-5 py-6 text-sm text-slate-600 sm:px-6">Loading hackathon portfolio…</p>
+        ) : (
+          <div className="px-5 py-6 sm:px-6">
+            <p role="alert" className="text-sm text-rose-700">{error}</p>
+            <button type="button" onClick={retry} className="ui-button ui-button-secondary ui-button-sm mt-3 text-teal-800">Retry portfolio</button>
+          </div>
+        )}
+      </PortfolioPanel>
+    );
+  }
+
+  return (
+    <div>
+      {error ? (
+        <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-md border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          <p>{error}</p>
+          <button type="button" onClick={retry} className="ui-button ui-button-secondary ui-button-sm">Retry</button>
+        </div>
+      ) : null}
+      <PublicHackathonPortfolioContent portfolio={portfolio} pages={pages} username={username} onPage={onPage} loading={loading} />
+    </div>
+  );
 }

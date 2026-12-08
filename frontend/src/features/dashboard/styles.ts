@@ -1,11 +1,5 @@
 import type { MetricAccent, WidgetAccent } from "./types";
 
-type MetricAccentStyle = {
-  icon: string;
-  iconBg: string;
-  barBg: string;
-};
-
 type AchievementAccentStyle = {
   icon: string;
   iconBg: string;
@@ -16,34 +10,6 @@ type AchievementAccentStyle = {
 type WidgetAccentStyle = {
   icon: string;
   iconBg: string;
-};
-
-export const metricAccentStyles: Record<MetricAccent, MetricAccentStyle> = {
-  green: {
-    icon: "text-emerald-600",
-    iconBg: "bg-emerald-50",
-    barBg: "bg-emerald-50",
-  },
-  blue: {
-    icon: "text-blue-600",
-    iconBg: "bg-blue-50",
-    barBg: "bg-blue-50",
-  },
-  purple: {
-    icon: "text-violet-600",
-    iconBg: "bg-violet-50",
-    barBg: "bg-violet-50",
-  },
-  orange: {
-    icon: "text-orange-600",
-    iconBg: "bg-orange-50",
-    barBg: "bg-orange-50",
-  },
-  cyan: {
-    icon: "text-[#087EA4]",
-    iconBg: "bg-[#E8F8FE]",
-    barBg: "bg-[#E8F8FE]",
-  },
 };
 
 export const dashboardCardSurface =

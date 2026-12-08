@@ -1,9 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import type { CompetitiveMetricView, PerformanceSummaryView, PublicPlatformView } from "../view-model";
+import { useState } from "react";
+import type { ProfileMetricView, PublicPlatformView } from "../view-model";
 import { ProfilePlatformLogo } from "./profile-platform-logo";
-import { PerformanceSummary } from "./performance-summary";
 
 const filters = [
   { label: "All platforms", value: "all" },
@@ -12,61 +11,107 @@ const filters = [
   { label: "LeetCode", value: "leetcode" },
 ];
 
-function StatsTable({ platforms }: { platforms: PublicPlatformView[] }) {
+function PlatformRecord({ platform }: { platform: PublicPlatformView }) {
+  const entries = [
+    { label: "Rank", value: platform.rank },
+    { label: "Solved", value: platform.solved },
+    { label: "Contests", value: platform.contests },
+    { label: "Last synced", value: platform.lastSyncedLabel },
+  ];
+  if (platform.slug !== "leetcode") {
+    entries.unshift({ label: "Best rating", value: platform.maxRating });
+  }
+
   return (
-    <div className="mt-7 overflow-x-auto border-t border-slate-300">
-      <table className="w-full min-w-190 text-left">
-        <thead className="border-b border-slate-200 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-          <tr>
-            <th scope="col" className="py-4 pr-4">Platform</th>
-            <th scope="col" className="px-3 py-4">Rating / score</th>
-            <th scope="col" className="px-3 py-4">Best</th>
-            <th scope="col" className="px-3 py-4">Rank</th>
-            <th scope="col" className="px-3 py-4">Solved</th>
-            <th scope="col" className="px-3 py-4">Contests</th>
-            <th scope="col" className="py-4 pl-3 text-right">Last synced</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-200">
-          {platforms.length ? platforms.map((platform) => (
-            <tr key={platform.id} className="text-xs text-slate-600">
-              <td className="py-4 pr-4"><div className="flex items-center gap-3"><ProfilePlatformLogo mark={platform.mark} slug={platform.slug} name={platform.name} size="sm" /><div><p className="font-semibold text-[#102c46]">{platform.name}</p><p className="mt-0.5 text-[11px] text-slate-500">{platform.handle}</p></div></div></td>
-              <td className="px-3 py-4 font-semibold text-[#1769b0]">{platform.rating}</td>
-              <td className="px-3 py-4">{platform.maxRating}</td>
-              <td className="px-3 py-4 capitalize">{platform.rank}</td>
-              <td className="px-3 py-4 font-medium text-[#102c46]">{platform.solved}</td>
-              <td className="px-3 py-4">{platform.contests}</td>
-              <td className="py-4 pl-3 text-right">{platform.lastSyncedLabel}</td>
-            </tr>
-          )) : <tr><td colSpan={7} className="py-9 text-center text-sm text-slate-500">No connected platforms match this filter.</td></tr>}
-        </tbody>
-      </table>
-    </div>
+    <li className="px-4 py-4 sm:px-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2">
+          <ProfilePlatformLogo mark={platform.mark} slug={platform.slug} name={platform.name} size="sm" />
+          <div className="min-w-0">
+            <h3 className="text-sm font-semibold text-slate-950">{platform.name}</h3>
+            <p className="mt-0.5 break-words font-mono text-xs text-slate-600">{platform.handle}</p>
+          </div>
+        </div>
+        {platform.hasDetailedStats ? (
+          <dl className="max-w-[42%] shrink-0 text-right">
+            <dt className="text-xs text-slate-600">Current rating</dt>
+            <dd className="mt-0.5 break-words font-mono text-lg font-semibold leading-tight tabular-nums text-slate-950">
+              {platform.rating}
+            </dd>
+          </dl>
+        ) : null}
+      </div>
+      {platform.hasDetailedStats ? (
+        <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-slate-200 pt-3 text-xs @min-[20rem]:grid-cols-3 @min-[36rem]:grid-cols-5">
+          {entries.map(({ label, value }) => (
+            <div key={label} className="min-w-0">
+              <dt className="text-slate-600">{label}</dt>
+              <dd className="mt-1 break-words font-semibold leading-5 tabular-nums text-slate-900">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : (
+        <p className="mt-3 text-sm text-slate-600">
+          {platform.lastSyncedLabel === "Never" ? "This platform has not synced yet." : `Statistics unavailable. Last synced ${platform.lastSyncedLabel}.`}
+        </p>
+      )}
+    </li>
   );
 }
 
-export function CompetitiveProgrammingSection({ platforms, metrics, performance }: { platforms: PublicPlatformView[]; metrics: CompetitiveMetricView[]; performance: PerformanceSummaryView }) {
+export function CompetitiveProgrammingSection({
+  platforms,
+  metrics,
+}: {
+  platforms: PublicPlatformView[];
+  metrics: ProfileMetricView[];
+}) {
   const [activeFilter, setActiveFilter] = useState("all");
-  const visible = useMemo(() => activeFilter === "all" ? platforms : platforms.filter((platform) => platform.slug === activeFilter), [activeFilter, platforms]);
+  const visible = activeFilter === "all" ? platforms : platforms.filter((platform) => platform.slug === activeFilter);
+
   return (
-    <section aria-labelledby="competitive-heading" className="border-t border-slate-200 py-12 sm:py-14">
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.17em] text-[#1769b0]">02 / Performance</p>
-          <h2 id="competitive-heading" className="mt-2 text-2xl font-bold tracking-tight text-[#102c46] sm:text-[28px]">Competitive programming</h2>
-          <p className="mt-2 text-sm text-slate-500">Ratings, solved problems, and contest history at a glance.</p>
-        </div>
-        <PerformanceSummary performance={performance} />
+    <section id="competitive" aria-labelledby="competitive-heading" className="@container min-w-0 scroll-mt-20">
+      <h2 id="competitive-heading" className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
+        Competitive programming
+      </h2>
+      <div className="mt-3 overflow-hidden rounded-lg border border-slate-300 bg-white">
+        {platforms.length ? (
+          <>
+            <dl className="grid grid-cols-3 divide-x divide-slate-200 bg-slate-50">
+              {metrics.map((metric) => (
+                <div key={metric.label} className="flex min-w-0 flex-col px-3 py-3 sm:px-5">
+                  <dt className="text-xs leading-4 text-slate-600">{metric.label}</dt>
+                  <dd className="mt-auto break-words pt-1.5 font-mono text-lg font-semibold tabular-nums text-slate-950 sm:text-2xl">
+                    {metric.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div role="group" aria-label="Filter platform statistics" className="flex flex-wrap gap-1 border-y border-slate-200 px-3 py-2 sm:px-4">
+              {filters.map((filter) => (
+                <button
+                  key={filter.value}
+                  type="button"
+                  aria-pressed={activeFilter === filter.value}
+                  onClick={() => setActiveFilter(filter.value)}
+                  className="min-h-9 rounded-md px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950 aria-pressed:bg-teal-50 aria-pressed:text-teal-800"
+                >
+                  {filter.label}
+                </button>
+              ))}
+            </div>
+            {visible.length ? (
+              <ul className="divide-y divide-slate-200">
+                {visible.map((platform) => <PlatformRecord key={platform.id} platform={platform} />)}
+              </ul>
+            ) : (
+              <p role="status" className="px-4 py-5 text-sm text-slate-600 sm:px-5">No public account matches this filter.</p>
+            )}
+          </>
+        ) : (
+          <p className="px-4 py-5 text-sm text-slate-600 sm:px-5">No public competitive programming accounts yet.</p>
+        )}
       </div>
-
-      <dl className="mt-8 grid grid-cols-2 gap-x-8 gap-y-5 border-y border-slate-200 py-5 sm:grid-cols-4">
-        {metrics.map((metric) => <div key={metric.label} className="min-w-0"><dt className="text-xs text-slate-500">{metric.label}</dt><dd className="mt-1 text-xl font-bold tracking-tight text-[#102c46] sm:text-2xl">{metric.value}</dd></div>)}
-      </dl>
-
-      <div aria-label="Filter platform statistics" className="mt-8 flex gap-6 overflow-x-auto border-b border-slate-200">
-        {filters.map((filter) => <button key={filter.value} type="button" aria-pressed={activeFilter === filter.value} onClick={() => setActiveFilter(filter.value)} className={`shrink-0 border-b-2 pb-3 text-sm font-medium transition ${activeFilter === filter.value ? "border-[#1769b0] text-[#1769b0]" : "border-transparent text-slate-500 hover:text-[#102c46]"}`}>{filter.label}</button>)}
-      </div>
-      <StatsTable platforms={visible} />
     </section>
   );
 }

@@ -1,7 +1,5 @@
-import { Activity, CheckCircle2, CircleDot, RefreshCw } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { formatDashboardPlatformName, getPlatformMark } from "@/features/dashboard/data";
-import type { MetricAccent, PlatformMark } from "@/features/dashboard/types";
+import type { PlatformMark } from "@/features/dashboard/types";
 import type { CTFTeamProfile } from "@/features/platforms/types";
 import type { KaggleOverviewResponse } from "@/features/datathons/types";
 import { formatTier } from "@/features/datathons/formatters";
@@ -10,13 +8,12 @@ import type { PublicAtCoderStats, PublicCodeforcesStats, PublicHackathonSummary,
 
 export type ProfileSocialLink = { label: string; href: string; kind: "github" | "linkedin" };
 export type ProfileHeroView = { displayName: string; username: string; initials: string; avatarUrl: string | null; coverUrl: string | null; bio: string | null; country: string | null; institution: string | null; socialLinks: ProfileSocialLink[] };
-export type ProfileMetricView = { label: string; value: string; icon: LucideIcon; accent: MetricAccent };
+export type ProfileMetricView = { label: string; value: string };
 export type PublicPlatformView = { id: number; slug: string; name: string; handle: string; handleValid: boolean; mark: PlatformMark | null; profileUrl: string | null; lastSyncedLabel: string; rating: string; ratingLabel?: string; maxRating: string; rank: string; solved: string; contests: string; hasDetailedStats: boolean };
-export type CompetitiveMetricView = { label: string; value: string };
 export type DomainAccountView = Pick<PublicPlatformView, "id" | "name" | "handle" | "handleValid" | "mark" | "profileUrl" | "rating" | "rank" | "contests" | "solved">;
 export type DomainCardView = { key: "ctf" | "hackathon" | "datathon"; title: string; subtitle: string; accounts: DomainAccountView[]; metrics?: Array<{ label: string; value: string }> };
 export type PerformanceSummaryView = { lastActive: string; memberSince: string };
-export type PublicProfileViewModel = { hero: ProfileHeroView; summaryMetrics: ProfileMetricView[]; platforms: PublicPlatformView[]; competitivePlatforms: PublicPlatformView[]; competitiveMetrics: CompetitiveMetricView[]; domainCards: DomainCardView[]; performance: PerformanceSummaryView };
+export type PublicProfileViewModel = { hero: ProfileHeroView; summaryMetrics: ProfileMetricView[]; platforms: PublicPlatformView[]; competitivePlatforms: PublicPlatformView[]; competitiveMetrics: ProfileMetricView[]; domainCards: DomainCardView[]; performance: PerformanceSummaryView };
 
 const competitiveSlugs = new Set(["codeforces", "atcoder", "leetcode"]);
 const TIER_ORDER: Record<string, number> = {
@@ -242,10 +239,10 @@ export function buildPublicProfileViewModel(profile: PublicProfileResponse): Pub
   return {
     hero: buildHero(profile.user),
     summaryMetrics: [
-      { label: "Platforms Connected", value: String(supportedPlatforms.length), icon: CircleDot, accent: "green" },
-      { label: "Validated Accounts", value: String(supportedPlatforms.filter((item) => item.handle_validated).length), icon: CheckCircle2, accent: "blue" },
-      { label: solvedLabel, value: `${formatNumber(summary.solved_count)}${summary.solved_count_complete ? "" : "+"}`, icon: Activity, accent: "purple" },
-      { label: "Last Synced", value: relativeDate(latestSync), icon: RefreshCw, accent: "orange" },
+      { label: "Platforms Connected", value: String(supportedPlatforms.length) },
+      { label: "Validated Accounts", value: String(supportedPlatforms.filter((item) => item.handle_validated).length) },
+      { label: solvedLabel, value: `${formatNumber(summary.solved_count)}${summary.solved_count_complete ? "" : "+"}` },
+      { label: "Last Synced", value: relativeDate(latestSync) },
     ],
     platforms: platformViews, competitivePlatforms,
     competitiveMetrics: [
