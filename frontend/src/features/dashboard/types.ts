@@ -8,15 +8,12 @@ export type JourneyItem = {
   value: string;
   label: string;
   icon: LucideIcon;
-  accent: MetricAccent;
   stats: Array<{
     value: string;
     label: string;
   }>;
   platformMarks?: PlatformMark[];
   platformLabel?: string;
-  sparkline?: number[];
-  trendLabel?: string;
   note?: string;
   actionLabel?: string;
   actionHref?: string;

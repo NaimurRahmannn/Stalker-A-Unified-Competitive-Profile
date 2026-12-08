@@ -9,7 +9,7 @@ import { getApiErrorMessage } from "@/lib/utils";
 import { ConnectedPlatformsSection } from "./connected-platforms-section";
 import { DashboardTopHeader } from "./dashboard-top-header";
 import { RightWidgetsPanel } from "./right-widgets-panel";
-import { TechnicalJourneySection } from "./technical-journey-section";
+import { TechnicalJourneySection, TechnicalJourneySkeleton } from "./technical-journey-section";
 
 function DashboardHeaderSkeleton() {
   return (
@@ -19,24 +19,6 @@ function DashboardHeaderSkeleton() {
         <div className="mt-3 h-5 w-full max-w-md rounded-lg bg-slate-200" />
       </div>
     </section>
-  );
-}
-
-function CardsSkeleton({ count }: { count: number }) {
-  return (
-    <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 min-[1600px]:grid-cols-4">
-      {Array.from({ length: count }, (_, index) => (
-        <div
-          key={index}
-          className="h-72 animate-pulse rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_16px_38px_rgba(15,23,42,0.045)]"
-        >
-          <div className="h-10 w-10 rounded-xl bg-slate-200" />
-          <div className="mt-8 h-7 w-28 rounded bg-slate-200" />
-          <div className="mt-4 h-4 w-36 rounded bg-slate-200" />
-          <div className="mt-8 h-13 rounded-xl bg-slate-100" />
-        </div>
-      ))}
-    </div>
   );
 }
 
@@ -59,10 +41,7 @@ function DashboardLoadingState() {
       <DashboardHeaderSkeleton />
       <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0 p-5 sm:p-6 lg:p-8">
-          <section>
-            <div className="h-5 w-44 animate-pulse rounded bg-slate-200" />
-            <CardsSkeleton count={4} />
-          </section>
+          <TechnicalJourneySkeleton />
           <SectionSkeleton />
         </section>
         <aside className="min-w-0 border-t border-slate-200 bg-white p-5 sm:p-6 lg:p-8 xl:border-l xl:border-t-0 xl:px-5 xl:py-8">

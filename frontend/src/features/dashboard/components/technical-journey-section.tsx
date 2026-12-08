@@ -1,109 +1,118 @@
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import type { ReactNode } from "react";
 import { formatDashboardPlatformName, platformLogoSrc } from "../data";
-import { journeyAccentStyles } from "../styles";
 import type { JourneyItem } from "../types";
-import { Sparkline } from "./sparkline";
 
-function PlatformBadges({ item }: { item: JourneyItem }) {
-  if (!item.platformMarks?.length && !item.platformLabel) {
-    return <span className="rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-slate-500 shadow-sm">Planned</span>;
-  }
+function JourneySources({ item }: { item: JourneyItem }) {
+  if (!item.platformMarks?.length && !item.platformLabel) return null;
 
   return (
-    <div className="flex items-center gap-1.5" aria-label="Supported platforms">
+    <ul aria-label="Sources" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
       {item.platformMarks?.map((mark) => (
-        <span key={mark} title={formatDashboardPlatformName(mark)} className="grid size-8 place-items-center rounded-lg border border-slate-200 bg-white shadow-[0_3px_9px_rgba(15,23,42,0.08)] transition duration-300 group-hover:-translate-y-0.5">
-          <Image src={platformLogoSrc[mark]} alt={`${formatDashboardPlatformName(mark)} logo`} width={23} height={23} className="size-5.5 object-contain" />
-        </span>
+        <li key={mark} className="flex items-center gap-1.5">
+          <Image src={platformLogoSrc[mark]} alt="" width={16} height={16} className="size-4 shrink-0 object-contain" />
+          {formatDashboardPlatformName(mark)}
+        </li>
       ))}
-      {item.platformLabel && <span className="rounded-full border border-violet-200 bg-violet-50 px-2.5 py-1 text-[10px] font-semibold text-violet-700">{item.platformLabel}</span>}
-    </div>
+      {item.platformLabel ? <li>{item.platformLabel}</li> : null}
+    </ul>
   );
 }
 
 function JourneyCard({ item }: { item: JourneyItem }) {
   const Icon = item.icon;
-  const accent = journeyAccentStyles[item.accent];
-  const hasSparkline = item.sparkline && item.sparkline.length > 1;
   const actionLabel = item.actionLabel ?? "View Details";
-  const actionClass = "ui-button ui-button-secondary w-full text-xs";
 
   return (
-    <article className="ui-card group relative flex h-full min-h-96 flex-col overflow-hidden p-5">
-      <span aria-hidden="true" className={`absolute inset-x-0 top-0 h-1 ${accent.rail}`} />
+    <article className="flex min-w-0 flex-col bg-white">
+      <div className="flex-1 px-5 pb-4 pt-5 sm:px-6">
+        <h3 className="flex items-start gap-2 text-base font-semibold leading-6 text-slate-900">
+          <Icon aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-teal-800" />
+          {item.title}
+        </h3>
+        <JourneySources item={item} />
 
-      <div className="flex min-h-13 items-center gap-3">
-        <span className={`grid size-11 shrink-0 place-items-center rounded-xl ${accent.iconBg} ${accent.icon}`}>
-          <Icon className="size-5" />
-        </span>
-        <div className="min-w-0">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.18em] text-slate-400">Your domain</p>
-          <h3 className="mt-0.5 text-sm font-semibold leading-5 text-slate-950">{item.title}</h3>
-        </div>
+        <dl className="mt-5">
+          <dt className="text-sm font-medium leading-5 text-slate-700">{item.label}</dt>
+          <dd className={`mt-1 break-words font-semibold leading-tight tracking-tight text-slate-950 ${item.isPlaceholder ? "text-xl" : "font-mono text-[2rem] tabular-nums"}`}>
+            {item.value}
+          </dd>
+        </dl>
+        {item.note ? <p className="mt-2 break-words text-sm leading-5 text-slate-600">{item.note}</p> : null}
+
+        {item.stats.length ? (
+          <dl className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
+            {item.stats.map((stat) => (
+              <div key={stat.label} className="flex items-baseline justify-between gap-3 py-1.5 text-[13px] leading-5">
+                <dt className="min-w-0 break-words text-slate-600">{stat.label}</dt>
+                <dd className="max-w-[55%] shrink-0 break-words text-right font-mono tabular-nums text-slate-900">{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : null}
       </div>
 
-      <div className="mt-4 flex min-h-11 items-center justify-between gap-3 border-b border-slate-200/70 pb-3">
-        <span className="text-[9px] font-semibold uppercase tracking-[0.14em] text-slate-500">{item.platformLabel ? "Sources" : "Platforms"}</span>
-        <PlatformBadges item={item} />
-      </div>
-
-      <div className="mt-5 min-h-22">
-        <p className={`font-semibold leading-tight tracking-tight ${accent.value} ${item.isPlaceholder ? "text-xl" : "text-3xl"}`}>
-          {item.value}
-        </p>
-        <p className="mt-2 text-xs font-medium text-slate-700">{item.label}</p>
-        {item.note ? <p className="mt-2 line-clamp-2 text-[11px] leading-5 text-slate-500">{item.note}</p> : null}
-      </div>
-
-      {item.stats.length > 0 ? (
-        <div className="mt-4 grid grid-cols-2 gap-2">
-          {item.stats.map((stat) => (
-            <div key={stat.label} className={`min-w-0 rounded-xl border bg-white/80 px-3 py-2.5 shadow-[0_3px_10px_rgba(15,23,42,0.025)] ${accent.border}`}>
-              <p className="truncate text-base font-semibold leading-none text-slate-950">{stat.value}</p>
-              <p className="mt-1.5 truncate text-[10px] font-medium text-slate-500">{stat.label}</p>
-            </div>
-          ))}
+      {item.actionHref ? (
+        <div className="border-t border-slate-200 bg-slate-50 px-5 sm:px-6">
+          {item.isActionDisabled ? (
+            <span aria-disabled="true" className="inline-flex min-h-11 items-center text-sm text-slate-500">{actionLabel}</span>
+          ) : (
+            <Link
+              href={item.actionHref}
+              className="inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-semibold text-teal-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+            >
+              {actionLabel}
+              {actionLabel === "View Details" ? <span className="sr-only"> for {item.title}</span> : null}
+              <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+            </Link>
+          )}
         </div>
       ) : null}
-
-      <div className="mt-auto pt-4">
-        {hasSparkline ? (
-          <Sparkline points={item.sparkline ?? []} stroke={accent.stroke} />
-        ) : (
-          <div className="flex min-h-13 items-center gap-2.5 rounded-xl border border-slate-200/80 bg-white/75 px-3 text-[11px] leading-4 text-slate-500 shadow-inner">
-            <span aria-hidden="true" className={`size-1.5 shrink-0 rounded-full ${accent.rail}`} />
-            <span>{item.trendLabel ?? "Trend data is not available yet."}</span>
-          </div>
-        )}
-
-        {item.actionHref && !item.isActionDisabled ? (
-          <Link href={item.actionHref} className={`${actionClass} mt-4`}>
-            {actionLabel}<ArrowRight className="size-3.5 transition group-hover:translate-x-0.5" />
-          </Link>
-        ) : (
-          <button type="button" disabled={item.isActionDisabled} className={`${actionClass} mt-4 ${item.isActionDisabled ? "cursor-not-allowed opacity-60 hover:translate-y-0 hover:shadow-sm" : ""}`}>
-            {actionLabel}<ArrowRight className="size-3.5" />
-          </button>
-        )}
-      </div>
     </article>
+  );
+}
+
+function JourneyBoard({ children, loading = false }: { children: ReactNode; loading?: boolean }) {
+  return (
+    <section aria-labelledby="technical-journey-heading" aria-busy={loading || undefined} className="@container">
+      <div className="overflow-hidden rounded-lg border border-slate-300">
+        <div className="bg-[#182a30] px-5 py-3.5 sm:px-6">
+          <h2 id="technical-journey-heading" className="text-base font-semibold text-white">Your Technical Journey</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-px bg-slate-300 @min-[36rem]:grid-cols-2 @min-[72rem]:grid-cols-4">
+          {children}
+        </div>
+      </div>
+    </section>
   );
 }
 
 export function TechnicalJourneySection({ items }: { items: JourneyItem[] }) {
   return (
-    <section>
-      <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-slate-400">Progress by domain</p>
-          <h2 className="mt-1 text-base font-semibold text-slate-950">Your Technical Journey</h2>
+    <JourneyBoard>
+      {items.map((item) => <JourneyCard key={item.title} item={item} />)}
+    </JourneyBoard>
+  );
+}
+
+export function TechnicalJourneySkeleton() {
+  return (
+    <JourneyBoard loading>
+      {Array.from({ length: 4 }, (_, index) => (
+        <div key={index} aria-hidden="true" className="bg-white">
+          <div className="px-5 pb-4 pt-5 motion-safe:animate-pulse sm:px-6">
+            <div className="h-5 w-36 rounded bg-slate-200" />
+            <div className="mt-2 h-4 w-28 rounded bg-slate-100" />
+            <div className="mt-5 h-4 w-32 rounded bg-slate-100" />
+            <div className="mt-2 h-6 w-24 rounded bg-slate-200" />
+          </div>
+          <div className="flex h-11 items-center border-t border-slate-200 bg-slate-50 px-5 sm:px-6">
+            <div className="h-3 w-24 rounded bg-slate-200 motion-safe:animate-pulse" />
+          </div>
         </div>
-      </div>
-      <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 min-[1600px]:grid-cols-4">
-        {items.map((item) => <JourneyCard key={item.title} item={item} />)}
-      </div>
-    </section>
+      ))}
+    </JourneyBoard>
   );
 }

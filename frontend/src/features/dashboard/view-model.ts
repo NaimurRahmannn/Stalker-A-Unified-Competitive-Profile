@@ -176,13 +176,11 @@ function buildCompetitiveProgrammingJourney(
   const baseItem = {
     title: "Competitive Programming",
     icon: Code2,
-    accent: "green",
     stats: [],
     platformMarks: ["codeforces", "atcoder", "leetcode"],
-    trendLabel: "Trend history endpoint not available yet.",
   } satisfies Pick<
     JourneyItem,
-    "accent" | "icon" | "stats" | "title" | "platformMarks" | "trendLabel"
+    "icon" | "stats" | "title" | "platformMarks"
   >;
 
   const connected = platforms.filter((platform) => platform.connected);
@@ -190,8 +188,7 @@ function buildCompetitiveProgrammingJourney(
     return {
       ...baseItem,
       value: "Not connected",
-      label: "Connect Codeforces, AtCoder, or LeetCode",
-      note: "No competitive platform is connected yet.",
+      label: "Platform status",
       actionLabel: "Connect Platform",
       actionHref: "/platforms",
       isPlaceholder: true,
@@ -202,7 +199,7 @@ function buildCompetitiveProgrammingJourney(
     return {
       ...baseItem,
       value: "Not synced",
-      label: "Sync a platform to show real stats",
+      label: "Sync status",
       note: `${connected.length} competitive ${pluralize(connected.length, "platform")} connected`,
       actionLabel: "Manage Platform",
       actionHref: "/platforms",
@@ -212,14 +209,14 @@ function buildCompetitiveProgrammingJourney(
 
   return {
     ...baseItem,
-    value: `${summary.solved_count}${summary.solved_count_complete ? "" : "+"}`,
+    value: `${formatNumber(summary.solved_count, "0")}${summary.solved_count_complete ? "" : "+"}`,
     label: summary.solved_count_complete ? "Problems Solved" : "Known Problems Solved",
     note: summary.solved_count_complete ? `${connected.length} active ${pluralize(connected.length, "platform")}` : "AtCoder history is still indexing.",
     stats: connected.flatMap((platform) => [
       { value: formatNumber(platform.rating, "Unrated"), label: `${platform.platform === "codeforces" ? "Codeforces" : platform.platform === "leetcode" ? "LeetCode" : "AtCoder"} rating` },
       { value: platform.rank ?? "Unranked", label: `${platform.platform === "codeforces" ? "CF" : platform.platform === "leetcode" ? "LC" : "AC"} rank` },
     ]),
-    actionLabel: "View Details",
+    actionLabel: "View Programming Stats",
     actionHref: "/competitive-programming",
   };
 }
@@ -246,18 +243,15 @@ function buildDatathonJourneyItem(
   const baseItem = {
     title: "Datathon / Data Science",
     icon: BarChart3,
-    accent: "cyan",
     platformMarks: ["kaggle"],
     actionHref: "/datathon",
-  } satisfies Pick<JourneyItem, "title" | "icon" | "accent" | "platformMarks" | "actionHref">;
+  } satisfies Pick<JourneyItem, "title" | "icon" | "platformMarks" | "actionHref">;
 
   if (!account) {
     return {
       ...baseItem,
       value: "Not connected",
-      label: "Connect your Kaggle profile",
-      note: "No data science platform is connected yet.",
-      trendLabel: "Competition, Code, and Dataset rankings are shown when entered or collected.",
+      label: "Kaggle profile",
       actionLabel: "Connect Kaggle",
       isPlaceholder: true,
       stats: [],
@@ -339,8 +333,7 @@ function buildDatathonJourneyItem(
       ...baseItem,
       value: "Unranked",
       label: "Kaggle Profile Linked",
-      note: "Enter your Competition, Code, and Dataset rankings on the Datathon page.",
-      trendLabel: "Track your Competition, Code, and Dataset progress in STALKER.",
+      note: "Add your Competition, Code, and Dataset rankings.",
       actionLabel: "Enter Statistics",
       isPlaceholder: true,
       stats: datathonStats,
@@ -371,7 +364,6 @@ function buildDatathonJourneyItem(
     value: heroValue,
     label: heroLabel,
     note: anyManual ? "Self-reported Kaggle statistics" : "Collected Kaggle statistics",
-    trendLabel: "Track your Competition, Code, and Dataset progress in STALKER.",
     actionLabel: "View Datathon",
     isPlaceholder: false,
     stats: datathonStats,
@@ -382,20 +374,17 @@ function buildCTFJourneyItem(platforms: DashboardPlatform[]): JourneyItem {
   const baseItem = {
     title: "CTF / Cybersecurity",
     icon: ShieldCheck,
-    accent: "blue",
     stats: [],
     platformMarks: ["ctftime"],
     actionHref: "/ctf",
-  } satisfies Pick<JourneyItem, "title" | "icon" | "accent" | "stats" | "platformMarks" | "actionHref">;
+  } satisfies Pick<JourneyItem, "title" | "icon" | "stats" | "platformMarks" | "actionHref">;
   const account = platforms.find((platform) => platform.platform === "ctftime");
 
   if (!account) {
     return {
       ...baseItem,
       value: "Not connected",
-      label: "Connect a CTFtime team",
-      note: "No CTF platform is connected yet.",
-      trendLabel: "Yearly ratings will appear after your first sync.",
+      label: "Team status",
       actionLabel: "Connect Team",
       actionHref: "/platforms",
       isPlaceholder: true,
@@ -409,10 +398,9 @@ function buildCTFJourneyItem(platforms: DashboardPlatform[]): JourneyItem {
     return {
       ...baseItem,
       value: "Not synced",
-      label: "Sync CTFtime to show real stats",
+      label: "Sync status",
       note: `Team #${account.handle} is connected`,
-      trendLabel: "Sync the team to load its profile and yearly rankings.",
-      actionLabel: "View Details",
+      actionLabel: "Manage CTF Team",
       isPlaceholder: true,
     };
   }
@@ -425,8 +413,7 @@ function buildCTFJourneyItem(platforms: DashboardPlatform[]): JourneyItem {
       value: "Team found",
       label: profile.name,
       note: "No yearly ranking is available for this team yet.",
-      trendLabel: "Yearly ratings will appear when CTFtime publishes them.",
-      actionLabel: "View Details",
+      actionLabel: "View CTF Team",
       isPlaceholder: true,
     };
   }
@@ -442,8 +429,7 @@ function buildCTFJourneyItem(platforms: DashboardPlatform[]): JourneyItem {
       { value: String(rankings.length), label: "Ranked years" },
       { value: latest.organizer_points.toFixed(2), label: "Organizer points" },
     ],
-    trendLabel: "View yearly rating history in CTFtime analytics.",
-    actionLabel: "View Details",
+    actionLabel: "View CTF Rankings",
   };
 }
 
@@ -452,20 +438,15 @@ function buildHackathonJourneyItem(overview: HackathonOverview): JourneyItem {
   return {
     title: "Hackathon",
     icon: Trophy,
-    accent: "purple",
     platformMarks: ["devpost"],
     platformLabel: "Manual",
     value: String(overview.hackathons_attended),
     label: "Hackathons attended",
-    note: hasActivity
-      ? "Your recorded hackathon activity"
-      : "Record a hackathon to start tracking your work.",
     stats: hasActivity ? [
       { value: String(overview.projects_submitted), label: "Projects submitted" },
       { value: String(overview.achievements_recorded), label: "Achievements recorded" },
       { value: String(overview.placements_recorded), label: "Placements recorded" },
     ] : [],
-    trendLabel: "Manage events, projects, and achievements in your hackathon portfolio.",
     actionLabel: hasActivity ? "View Hackathons" : "Add Hackathon",
     actionHref: "/hackathon",
   };
