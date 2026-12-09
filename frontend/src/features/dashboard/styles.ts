@@ -12,9 +12,6 @@ type WidgetAccentStyle = {
   iconBg: string;
 };
 
-export const dashboardCardSurface =
-  "ui-card";
-
 export const achievementAccentStyles: Record<
   MetricAccent,
   AchievementAccentStyle

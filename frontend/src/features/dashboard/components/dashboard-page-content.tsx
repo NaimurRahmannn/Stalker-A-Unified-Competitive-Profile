@@ -6,7 +6,7 @@ import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { getDashboard, type DashboardResponse } from "@/features/dashboard/api";
 import { buildDashboardViewModel } from "@/features/dashboard/view-model";
 import { getApiErrorMessage } from "@/lib/utils";
-import { ConnectedPlatformsSection } from "./connected-platforms-section";
+import { ConnectedPlatformsSection, ConnectedPlatformsSkeleton } from "./connected-platforms-section";
 import { DashboardTopHeader } from "./dashboard-top-header";
 import { RightWidgetsPanel } from "./right-widgets-panel";
 import { TechnicalJourneySection, TechnicalJourneySkeleton } from "./technical-journey-section";
@@ -22,19 +22,6 @@ function DashboardHeaderSkeleton() {
   );
 }
 
-function SectionSkeleton() {
-  return (
-    <div className="mt-6 h-52 animate-pulse rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-      <div className="h-5 w-40 rounded bg-slate-200" />
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
-        {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="h-28 rounded-2xl bg-slate-100" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function DashboardLoadingState() {
   return (
     <>
@@ -42,7 +29,9 @@ function DashboardLoadingState() {
       <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0 p-5 sm:p-6 lg:p-8">
           <TechnicalJourneySkeleton />
-          <SectionSkeleton />
+          <div className="mt-6">
+            <ConnectedPlatformsSkeleton />
+          </div>
         </section>
         <aside className="min-w-0 border-t border-slate-200 bg-white p-5 sm:p-6 lg:p-8 xl:border-l xl:border-t-0 xl:px-5 xl:py-8">
           <div className="animate-pulse">
