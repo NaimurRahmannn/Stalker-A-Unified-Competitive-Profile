@@ -22,69 +22,91 @@ export function DashboardMobileNav({
     if (!open) return;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
-      if (event.key !== "Tab" || !dialogRef.current) return;
-      const focusable = Array.from(dialogRef.current.querySelectorAll<HTMLElement>("a[href]:not([tabindex='-1']), button:not([disabled]):not([tabindex='-1']), [tabindex]:not([tabindex='-1'])"));
-      if (focusable.length === 0) return;
+      if (event.defaultPrevented) return;
+      if (event.key === "Escape") {
+        event.preventDefault();
+        setOpen(false);
+        return;
+      }
+
+      const dialog = dialogRef.current;
+      if (event.key !== "Tab" || !dialog) return;
+
+      const focusable = Array.from(
+        dialog.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), [tabindex]"),
+      ).filter((element) => element.tabIndex >= 0);
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+      if (!first || !last) return;
+
+      const activeElement = document.activeElement;
+      if (event.shiftKey && (activeElement === first || !dialog.contains(activeElement))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (activeElement === last || !dialog.contains(activeElement))) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
+    const previousOverflow = document.body.style.overflow;
+    const opener = openerRef.current;
     document.addEventListener("keydown", onKeyDown);
     document.body.style.overflow = "hidden";
-    closeRef.current?.focus();
-    const opener = openerRef.current;
+    closeRef.current?.focus({ preventScroll: true });
 
     return () => {
       document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = "";
-      opener?.focus();
+      document.body.style.overflow = previousOverflow;
+      opener?.focus({ preventScroll: true });
     };
   }, [open]);
 
   return (
     <div className="lg:hidden">
-      <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur supports-backdrop-filter:bg-white/80 sm:px-6">
-        <div className="flex items-center gap-2">
-          <button ref={openerRef} type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(true)} className="grid size-10 shrink-0 place-items-center rounded-lg text-slate-500 hover:bg-surface-muted hover:text-foreground"><Menu className="size-5" /></button>
-          <Image
-            src="/images/stalker_main_logo_lockup_transparent_generated.png"
-            alt="STALKER - Tech Progress. Tracked."
-            width={140}
-            height={53}
-            priority
-            className="h-8 w-auto max-w-full object-contain"
-          />
-        </div>
-
+      <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-sidebar-rule bg-sidebar-surface px-4 py-2 sm:px-6">
+        <button
+          ref={openerRef}
+          type="button"
+          aria-label="Open menu"
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => setOpen(true)}
+          className="grid size-11 shrink-0 place-items-center rounded-md text-sidebar-ink hover:bg-sidebar-rule focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink"
+        >
+          <Menu className="size-5" aria-hidden="true" />
+        </button>
+        <Image
+          src="/images/stalker_main_logo_lockup_transparent_generated.png"
+          alt="STALKER"
+          width={140}
+          height={53}
+          loading="eager"
+          className="h-8 w-auto max-w-full object-contain brightness-65"
+        />
       </header>
 
       {open ? (
-        <div ref={dialogRef} className="fixed inset-0 z-50" role="dialog" aria-label="Navigation menu" aria-modal="true">
+        <div className="fixed inset-0 z-50" role="dialog" aria-label="Dashboard menu" aria-modal="true">
           <button
             type="button"
-            aria-label="Close menu"
+            aria-hidden="true"
             tabIndex={-1}
             onClick={() => setOpen(false)}
-            className="absolute inset-0 bg-slate-950/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-sidebar-ink/60"
           />
 
-          <div className="absolute inset-y-0 left-0 flex w-75 max-w-[85vw] flex-col overflow-y-auto border-r border-slate-200 bg-white p-5 shadow-lg sm:p-6">
+          <div ref={dialogRef} className="absolute inset-y-0 left-0 flex w-65 max-w-[85vw] flex-col overflow-y-auto overflow-x-hidden overscroll-y-contain border-r border-sidebar-rule bg-sidebar-surface shadow-xl">
             <button
               ref={closeRef}
               type="button"
               aria-label="Close menu"
               onClick={() => setOpen(false)}
-              className="absolute right-4 top-4 grid size-9 place-items-center rounded-xl text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
+              className="absolute right-3 top-3 z-10 grid size-11 place-items-center rounded-md text-sidebar-ink hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink"
             >
-              <X className="size-5" />
+              <X className="size-5" aria-hidden="true" />
             </button>
-
-            <div onClick={() => setOpen(false)}>
-              <DashboardSidebar activeItem={activeItem} />
-            </div>
+            <DashboardSidebar activeItem={activeItem} onNavigate={() => setOpen(false)} />
           </div>
         </div>
       ) : null}

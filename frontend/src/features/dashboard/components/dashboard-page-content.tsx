@@ -11,21 +11,12 @@ import { DashboardTopHeader } from "./dashboard-top-header";
 import { RightWidgetsPanel } from "./right-widgets-panel";
 import { TechnicalJourneySection, TechnicalJourneySkeleton } from "./technical-journey-section";
 
-function DashboardHeaderSkeleton() {
-  return (
-    <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-      <div className="animate-pulse">
-        <div className="h-8 w-64 rounded-lg bg-slate-200" />
-        <div className="mt-3 h-5 w-full max-w-md rounded-lg bg-slate-200" />
-      </div>
-    </section>
-  );
-}
-
 function DashboardLoadingState() {
   return (
     <>
-      <DashboardHeaderSkeleton />
+      <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
+        <DashboardTopHeader loading />
+      </section>
       <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="min-w-0 p-5 sm:p-6 lg:p-8">
           <TechnicalJourneySkeleton />
@@ -158,10 +149,7 @@ export function DashboardPageContent() {
       ) : !viewModel && error ? (
         <>
           <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-            <DashboardTopHeader
-              displayName="there"
-              platformSummary="Dashboard data is not available yet."
-            />
+            <DashboardTopHeader />
           </section>
           <div className="p-5 sm:p-6 lg:p-8">
             <DashboardErrorState message={error} onRetry={retry} />
@@ -170,11 +158,7 @@ export function DashboardPageContent() {
       ) : viewModel ? (
         <>
           <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-            <DashboardTopHeader
-              displayName={viewModel.displayName}
-              platformSummary={viewModel.platformSummary}
-              username={viewModel.username}
-            />
+            <DashboardTopHeader username={viewModel.username} />
           </section>
 
           <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">

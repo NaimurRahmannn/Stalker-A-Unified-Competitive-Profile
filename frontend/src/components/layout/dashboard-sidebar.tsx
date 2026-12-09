@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -8,7 +8,6 @@ import {
   BarChart3,
   CalendarDays,
   ChevronDown,
-  ChevronRight,
   Code2,
   Globe2,
   LayoutGrid,
@@ -17,11 +16,9 @@ import {
   Settings,
   ShieldCheck,
   Trophy,
+  type LucideIcon,
 } from "lucide-react";
-import type { LucideIcon } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-
-type Accent = "green" | "blue" | "cyan" | "purple" | "orange" | "slate";
 
 export type DashboardSidebarActiveItem =
   | "overview"
@@ -39,292 +36,190 @@ type SidebarItem = {
   label: string;
   href: string;
   icon: LucideIcon;
-  accent: Accent;
-  active?: boolean;
-  chevron?: boolean;
 };
 
-const accentStyles: Record<Accent, { icon: string; iconBg: string }> = {
-  green: {
-    icon: "text-emerald-600",
-    iconBg: "bg-emerald-50",
-  },
-  blue: {
-    icon: "text-blue-600",
-    iconBg: "bg-blue-50",
-  },
-  cyan: {
-    icon: "text-[#087EA4]",
-    iconBg: "bg-[#E8F8FE]",
-  },
-  purple: {
-    icon: "text-violet-600",
-    iconBg: "bg-violet-50",
-  },
-  orange: {
-    icon: "text-orange-600",
-    iconBg: "bg-orange-50",
-  },
-  slate: {
-    icon: "text-slate-500",
-    iconBg: "bg-transparent",
-  },
-};
-
-const domainItems: SidebarItem[] = [
-  {
-    id: "competitive-programming",
-    label: "Competitive Programming",
-    href: "/competitive-programming",
-    icon: Code2,
-    accent: "green",
-    chevron: true,
-  },
-  {
-    id: "ctf",
-    label: "CTF / Cybersecurity",
-    href: "/ctf",
-    icon: ShieldCheck,
-    accent: "blue",
-    chevron: true,
-  },
-  {
-    id: "hackathon",
-    label: "Hackathon",
-    href: "/hackathon",
-    icon: Trophy,
-    accent: "purple",
-    chevron: true,
-  },
-  {
-    id: "datathon",
-    label: "Datathon / Data Science",
-    href: "/datathon",
-    icon: BarChart3,
-    accent: "cyan",
-    chevron: true,
-  },
+const overviewItems: SidebarItem[] = [
+  { id: "overview", label: "Overview", href: "/dashboard", icon: LayoutGrid },
+  { id: "contests", label: "Contest calendar", href: "/contests", icon: CalendarDays },
 ];
 
-const platformItems: SidebarItem[] = [
-  {
-    id: "platforms",
-    label: "Platforms",
-    href: "/platforms",
-    icon: Link2,
-    accent: "slate",
-  },
-  {
-    id: "contests",
-    label: "Contests",
-    href: "/contests",
-    icon: CalendarDays,
-    accent: "slate",
-  },
-  {
-    id: "public-profile",
-    label: "Public Profile",
-    href: "#",
-    icon: Globe2,
-    accent: "slate",
-  },
-  {
-    id: "settings",
-    label: "Settings",
-    href: "/settings",
-    icon: Settings,
-    accent: "slate",
-  },
+const resultItems: SidebarItem[] = [
+  { id: "competitive-programming", label: "Competitive programming", href: "/competitive-programming", icon: Code2 },
+  { id: "ctf", label: "CTF / Cybersecurity", href: "/ctf", icon: ShieldCheck },
+  { id: "hackathon", label: "Hackathons", href: "/hackathon", icon: Trophy },
+  { id: "datathon", label: "Datathons / Data Science", href: "/datathon", icon: BarChart3 },
 ];
 
-function SidebarLink({ item }: { item: SidebarItem }) {
+const platformsItem: SidebarItem = { id: "platforms", label: "Platforms", href: "/platforms", icon: Link2 };
+const settingsItem: SidebarItem = { id: "settings", label: "Settings", href: "/settings", icon: Settings };
+
+function SidebarLink({ item, active, onNavigate }: {
+  item: SidebarItem;
+  active: boolean;
+  onNavigate?: () => void;
+}) {
   const Icon = item.icon;
-  const accent = accentStyles[item.accent];
 
   return (
     <Link
       href={item.href}
-      className={`group flex min-h-12 items-center gap-3 rounded-xl border-l-[3px] px-3 py-2 text-sm font-medium transition ${
-        item.active
-          ? "border-primary bg-primary-soft text-indigo-900"
-          : "border-transparent text-slate-700 hover:bg-slate-50 hover:text-slate-950"
+      onNavigate={onNavigate}
+      aria-current={active ? "page" : undefined}
+      className={`flex min-h-11 items-center gap-3 px-3 py-2 text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink ${
+        active
+          ? "bg-sidebar-ink font-semibold text-sidebar-surface"
+          : "font-medium text-sidebar-ink hover:bg-sidebar-hover"
       }`}
     >
-      <span
-        className={`grid size-8 shrink-0 place-items-center rounded-lg ${
-          item.active ? "bg-white text-primary" : accent.iconBg
-        } ${item.active ? "" : accent.icon}`}
-      >
-        <Icon className="size-4" />
-      </span>
-      <span className="min-w-0 flex-1 truncate">{item.label}</span>
-      {item.chevron ? (
-        <ChevronRight className="size-4 shrink-0 text-slate-400 transition group-hover:translate-x-0.5" />
-      ) : null}
+      <Icon aria-hidden="true" className={`size-4 shrink-0 ${active ? "text-sidebar-accent" : "text-sidebar-muted"}`} />
+      <span className="min-w-0 wrap-anywhere">{item.label}</span>
     </Link>
   );
 }
 
-function SidebarSection({
-  title,
-  items,
-  activeItem,
-}: {
-  title: string;
+function SidebarSection({ title, items, activeItem, onNavigate }: {
+  title?: string;
   items: SidebarItem[];
   activeItem: DashboardSidebarActiveItem;
+  onNavigate?: () => void;
 }) {
+  const titleId = useId();
+
   return (
     <div>
-      <p className="px-3 text-xs font-medium uppercase tracking-[0.08em] text-slate-500">
-        {title}
-      </p>
-      <div className="mt-3 grid gap-2">
+      {title ? (
+        <div className="mb-1.5 flex items-center gap-3 px-3">
+          <p id={titleId} className="font-mono text-[11px] font-semibold uppercase tracking-widest text-sidebar-muted">{title}</p>
+          <span aria-hidden="true" className="h-px flex-1 bg-sidebar-rule" />
+        </div>
+      ) : null}
+      <ul aria-labelledby={title ? titleId : undefined}>
         {items.map((item) => (
-          <SidebarLink
-            key={item.label}
-            item={{ ...item, active: item.id === activeItem }}
-          />
+          <li key={item.id}>
+            <SidebarLink item={item} active={item.id === activeItem} onNavigate={onNavigate} />
+          </li>
         ))}
-      </div>
+      </ul>
     </div>
   );
 }
 
-export function DashboardSidebar({
-  activeItem = "overview",
-}: {
+export function DashboardSidebar({ activeItem = "overview", onNavigate }: {
   activeItem?: DashboardSidebarActiveItem;
+  onNavigate?: () => void;
 }) {
   const { user, isLoading, logout } = useAuth();
   const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const menuToggleRef = useRef<HTMLButtonElement>(null);
+  const menuId = useId();
 
-  const displayName = user?.full_name.trim() || user?.username || "";
-  const initialsSource = displayName || "ST";
-  const nameParts = initialsSource.split(/\s+/).filter(Boolean);
-  const initials = (nameParts.length > 1
-    ? `${nameParts[0][0]}${nameParts[1][0]}`
-    : initialsSource.slice(0, 2)
-  ).toUpperCase();
-  const userPlatformItems = platformItems.map((item) =>
-    item.id === "public-profile" && user
-      ? { ...item, href: `/profile/${encodeURIComponent(user.username)}` }
-      : item,
-  );
+  const username = user?.username.trim();
+  const displayName = user?.full_name.trim() || username;
+  const nameParts = (displayName || "ST").split(/\s+/);
+  const initials = (nameParts.length > 1 ? `${nameParts[0][0]}${nameParts[1][0]}` : nameParts[0].slice(0, 2)).toUpperCase();
+  const profileItems: SidebarItem[] = [platformsItem];
+  if (username) {
+    profileItems.push({
+      id: "public-profile",
+      label: "Public profile",
+      href: `/profile/${encodeURIComponent(username)}`,
+      icon: Globe2,
+    });
+  }
+  profileItems.push(settingsItem);
 
-  // Close menu when clicking outside
   useEffect(() => {
     if (!menuOpen) return;
 
-    function handleClickOutside(event: MouseEvent) {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setMenuOpen(false);
-      }
+    function handlePointerDown(event: PointerEvent) {
+      if (!menuRef.current?.contains(event.target as Node)) setMenuOpen(false);
     }
 
-    function handleEscape(event: KeyboardEvent) {
-      if (event.key === "Escape") setMenuOpen(false);
-    }
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
-    };
+    document.addEventListener("pointerdown", handlePointerDown);
+    return () => document.removeEventListener("pointerdown", handlePointerDown);
   }, [menuOpen]);
 
   function handleLogout() {
     setMenuOpen(false);
     logout();
+    onNavigate?.();
     router.push("/login");
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col lg:min-h-[calc(100vh-3rem)]">
-      <div className="px-1 pb-8 pt-2">
+    <div className="flex min-h-full w-full flex-1 flex-col bg-sidebar-surface text-sidebar-ink">
+      <div className="flex min-h-20 shrink-0 items-center border-b border-sidebar-rule py-2 pl-4 pr-16">
         <Image
           src="/images/stalker_main_logo_lockup_transparent_generated.png"
-          alt="STALKER - Tech Progress. Tracked."
-          width={224}
-          height={85}
-          priority
-          className="h-auto w-55 max-w-full object-contain"
+          alt="STALKER"
+          width={160}
+          height={61}
+          className="h-auto w-40 max-w-full object-contain brightness-65"
         />
       </div>
 
-      <nav className="grid gap-6" aria-label="Dashboard navigation">
-        <div>
-          <SidebarLink
-            item={{
-              id: "overview",
-              label: "Overview",
-              href: "/dashboard",
-              icon: LayoutGrid,
-              accent: "green",
-              active: activeItem === "overview",
-            }}
-          />
-        </div>
-
-        <SidebarSection
-          title="Domains"
-          items={domainItems}
-          activeItem={activeItem}
-        />
-        <SidebarSection
-          title="Platform"
-          items={userPlatformItems}
-          activeItem={activeItem}
-        />
+      <nav aria-label="Dashboard navigation" className="space-y-4 px-3 py-4">
+        <SidebarSection items={overviewItems} activeItem={activeItem} onNavigate={onNavigate} />
+        <SidebarSection title="Results" items={resultItems} activeItem={activeItem} onNavigate={onNavigate} />
+        <SidebarSection title="Profile" items={profileItems} activeItem={activeItem} onNavigate={onNavigate} />
       </nav>
 
-      <div className="relative mt-auto" ref={menuRef}>
-        {/* Logout dropdown menu */}
-        {menuOpen && (
-          <div className="absolute bottom-full left-0 right-0 mb-2 animate-[slideUp_150ms_ease-out] rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
-            <button
-              type="button"
-              id="sidebar-logout-button"
-              onClick={handleLogout}
-              className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
-            >
-              <LogOut className="size-4" />
-              Log out
-            </button>
-          </div>
-        )}
-
-        <button
-          type="button"
-          id="sidebar-user-menu-toggle"
-          onClick={() => setMenuOpen((prev) => !prev)}
-          className="w-full rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition hover:border-slate-300"
+      <div className="mt-auto border-t border-sidebar-rule p-3">
+        <div
+          ref={menuRef}
+          className="relative"
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) setMenuOpen(false);
+          }}
+          onKeyDown={(event) => {
+            if (menuOpen && event.key === "Escape") {
+              event.preventDefault();
+              setMenuOpen(false);
+              menuToggleRef.current?.focus();
+            }
+          }}
         >
-          <div className="flex items-center gap-3">
-            <div
-              role={user?.avatar ? "img" : undefined}
-              aria-label={user?.avatar ? `${displayName || user.username} avatar` : undefined}
+          <button
+            ref={menuToggleRef}
+            type="button"
+            disabled={!user || isLoading}
+            aria-expanded={menuOpen}
+            aria-controls={menuOpen ? menuId : undefined}
+            onClick={() => setMenuOpen((open) => !open)}
+            className="flex min-h-13 w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors hover:enabled:bg-sidebar-hover aria-expanded:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink"
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-9 shrink-0 place-items-center rounded-sm bg-sidebar-hover bg-cover bg-center font-mono text-xs font-semibold text-sidebar-ink"
               style={user?.avatar ? { backgroundImage: `url(${JSON.stringify(user.avatar)})` } : undefined}
-              className="grid size-12 shrink-0 place-items-center rounded-full bg-emerald-50 bg-cover bg-center text-sm font-semibold text-emerald-700 ring-1 ring-emerald-100"
             >
               {!user?.avatar ? initials : null}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold leading-5">
+                {isLoading ? "Loading profile…" : displayName || "Signed out"}
+              </span>
+              {username ? <span className="block truncate font-mono text-xs leading-5 text-sidebar-muted">@{username}</span> : null}
+            </span>
+            {user && !isLoading ? (
+              <ChevronDown aria-hidden="true" className={`size-4 shrink-0 text-sidebar-muted motion-safe:transition-transform ${menuOpen ? "rotate-180" : ""}`} />
+            ) : null}
+          </button>
+          {menuOpen ? (
+            <div id={menuId} className="absolute inset-x-0 bottom-full z-10 mb-2 border border-sidebar-rule bg-sidebar-surface p-1 shadow-md">
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm font-medium text-rose-800 hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sidebar-ink"
+              >
+                <LogOut aria-hidden="true" className="size-4 shrink-0" />
+                Log out
+              </button>
             </div>
-            <div className="min-w-0 flex-1 text-left">
-              <p className="truncate text-sm font-semibold text-slate-950">
-                {isLoading ? "Loading profile..." : displayName || "Signed out"}
-              </p>
-              <p className="mt-0.5 truncate text-xs text-slate-500">
-                {user ? `@${user.username}` : ""}
-              </p>
-            </div>
-            <ChevronDown
-              className={`size-4 shrink-0 text-slate-400 transition-transform duration-200 ${menuOpen ? "rotate-180" : ""}`}
-            />
-          </div>
-        </button>
+          ) : null}
+        </div>
       </div>
     </div>
   );

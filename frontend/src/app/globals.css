@@ -67,6 +67,12 @@
   --color-domain-hackathon-soft: var(--domain-hackathon-soft);
   --color-domain-datathon: var(--domain-datathon);
   --color-domain-datathon-soft: var(--domain-datathon-soft);
+  --color-sidebar-surface: #ffffff;
+  --color-sidebar-ink: #252920;
+  --color-sidebar-muted: #575d4d;
+  --color-sidebar-rule: #d7d5c7;
+  --color-sidebar-hover: #e7e5d9;
+  --color-sidebar-accent: #c1d673;
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

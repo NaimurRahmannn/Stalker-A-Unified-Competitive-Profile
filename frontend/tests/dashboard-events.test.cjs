@@ -36,7 +36,19 @@ Module._resolveFilename = function (request, parent, ...rest) {
 };
 Module._load = function (request, parent, ...rest) {
   if (request === "next/image") return { default: ({ src, alt }) => React.createElement("img", { src, alt }) };
-  if (request === "next/link") return { default: ({ href, children, ...props }) => React.createElement("a", { href, ...props }, children) };
+  if (request === "next/link") return {
+    default: ({ href, children, onNavigate, onClick, ...props }) => React.createElement("a", {
+      href,
+      ...props,
+      onClick(event) {
+        onClick?.(event);
+        if (onNavigate && !event.defaultPrevented) {
+          event.preventDefault();
+          onNavigate();
+        }
+      },
+    }, children),
+  };
   if (request === "next/navigation") return { useRouter: () => mockRouter };
   if (request === "@/hooks/use-auth") return { useAuth: () => ({ user: currentUser, isLoading: false }) };
   if (request === "../api" && ["clist-events-card.tsx", "contests-page-content.tsx"].some((name) => parent?.filename.endsWith(name))) return { getDashboardEvents: (page) => fetchEvents(page) };
@@ -46,6 +58,7 @@ Module._load = function (request, parent, ...rest) {
 const { RightWidgetsPanel } = require("../src/features/dashboard/components/right-widgets-panel.tsx");
 const { ContestsPageContent } = require("../src/features/dashboard/components/contests-page-content.tsx");
 const { DashboardSidebar } = require("../src/components/layout/dashboard-sidebar.tsx");
+const { DashboardMobileNav } = require("../src/components/layout/dashboard-mobile-nav.tsx");
 
 async function mount() {
   document.body.innerHTML = "<div id='root'></div>";
@@ -88,8 +101,33 @@ test("CLIST failure offers retry without hiding the streak section", async () =>
 
 test("sidebar removes Activity and Goals and opens the local contest page", () => {
   const markup = renderToStaticMarkup(React.createElement(DashboardSidebar, { activeItem: "contests" }));
-  assert.match(markup, /href="\/contests"/);
+  const activeLink = JSDOM.fragment(markup).querySelector('a[aria-current="page"]');
+  assert.equal(activeLink?.getAttribute("href"), "/contests");
   assert.doesNotMatch(markup, />Activity<|>Goals</);
+});
+
+test("mobile navigation keeps the drawer open while using the account disclosure", async () => {
+  document.body.innerHTML = "<div id='root'></div>";
+  const root = createRoot(document.getElementById("root"));
+  await act(async () => root.render(React.createElement(DashboardMobileNav)));
+
+  const opener = document.querySelector('button[aria-label="Open menu"]');
+  await act(async () => opener.click());
+  const drawer = document.querySelector('[role="dialog"]');
+  const account = drawer.querySelector("button[aria-expanded]");
+  await act(async () => account.click());
+  assert.equal(account.getAttribute("aria-expanded"), "true");
+  const logout = document.getElementById(account.getAttribute("aria-controls")).querySelector("button");
+  logout.focus();
+  await act(async () => logout.dispatchEvent(new window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })));
+  assert.equal(document.activeElement, account);
+  assert.equal(account.getAttribute("aria-expanded"), "false");
+  assert.equal(document.querySelector('[role="dialog"]'), drawer);
+
+  await act(async () => drawer.querySelector('a[href="/contests"]').click());
+  assert.equal(document.querySelector('[role="dialog"]'), null);
+  assert.equal(document.activeElement, opener);
+  await act(async () => root.unmount());
 });
 
 test("contest page loads more CLIST results without leaving STALKER", async () => {

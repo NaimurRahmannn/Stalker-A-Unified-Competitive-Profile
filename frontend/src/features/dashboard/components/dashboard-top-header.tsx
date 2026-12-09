@@ -1,58 +1,27 @@
-import {
-  Bell,
-} from "lucide-react";
-import type { ReactNode } from "react";
-import { PublicProfileActions } from "./public-profile-actions";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 
-function HeaderIconButton({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
+export function DashboardTopHeader({ username, loading = false }: { username?: string; loading?: boolean }) {
+  const profileUsername = username?.trim();
+
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      className="relative grid size-11 shrink-0 place-items-center rounded-xl text-slate-500 transition hover:bg-white hover:text-slate-900"
-    >
-      {children}
-    </button>
-  );
-}
-
-export function DashboardTopHeader({
-  displayName,
-  platformSummary,
-  username,
-}: {
-  displayName: string;
-  platformSummary: string;
-  username?: string;
-}) {
-  return (
-    <header className="flex flex-col gap-5 xl:flex-row xl:items-start xl:justify-between">
-      <div className="min-w-0">
-        <h1 className="text-[25px] font-semibold leading-tight tracking-normal text-slate-950 sm:text-[28px]">
-          Good morning, {displayName}{" "}
-          <span aria-hidden="true">{"\uD83D\uDC4B"}</span>
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600 sm:text-base">
-          {platformSummary}
-        </p>
-      </div>
-
-      <div className="flex w-full min-w-0 flex-wrap items-center gap-3 xl:w-auto xl:justify-end">
-        {username ? <PublicProfileActions username={username} /> : null}
-
-        <div className="hidden items-center gap-2 lg:flex">
-          <HeaderIconButton label="Notifications">
-            <Bell className="size-5" />
-          </HeaderIconButton>
+    <header aria-busy={loading || undefined} className="flex min-w-0 flex-wrap items-center gap-x-6 gap-y-2 border-b border-slate-200 pb-4 sm:pb-5">
+      <h1 className="min-w-0 grow basis-96 text-3xl font-semibold leading-tight tracking-[-0.04em] text-slate-950 sm:text-4xl">
+        Competitive profile
+      </h1>
+      {loading ? (
+        <div aria-hidden="true" className="flex h-11 w-36 items-center motion-safe:animate-pulse">
+          <div className="h-3 w-full rounded bg-slate-200" />
         </div>
-      </div>
+      ) : profileUsername ? (
+        <Link
+          href={`/profile/${encodeURIComponent(profileUsername)}`}
+          className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-sm text-sm font-semibold text-teal-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-800"
+        >
+          View public profile
+          <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
+        </Link>
+      ) : null}
     </header>
   );
 }

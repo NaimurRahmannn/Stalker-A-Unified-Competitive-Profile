@@ -31,9 +31,7 @@ type ProfileField = {
 };
 
 export type DashboardViewModel = {
-  displayName: string;
   username: string;
-  platformSummary: string;
   connectedPlatforms: ConnectedPlatform[];
   journeyItems: JourneyItem[];
   profileProgress: number;
@@ -508,30 +506,13 @@ function buildNextSteps(
   return steps.slice(0, 4);
 }
 
-function buildPlatformSummary(platforms: DashboardPlatform[]): string {
-  const supported = platforms.filter(isManagedPlatform);
-  if (supported.length === 0) {
-    return "Connect a platform to start tracking real progress.";
-  }
-
-  const validCount = supported.filter((platform) => platform.handle_validated).length;
-
-  return `Tracking ${supported.length} connected ${pluralize(
-    supported.length,
-    "platform",
-  )} with ${validCount} validated ${pluralize(validCount, "account")}.`;
-}
-
 export function buildDashboardViewModel(
   dashboard: DashboardResponse,
 ): DashboardViewModel {
   const profileCompletion = buildProfileCompletion(dashboard.user);
 
   return {
-    displayName:
-      dashboard.user.full_name.trim() || dashboard.user.username || "there",
     username: dashboard.user.username,
-    platformSummary: buildPlatformSummary(dashboard.platforms),
     connectedPlatforms: buildConnectedPlatforms(dashboard.platforms),
     journeyItems: buildJourneyItems(
       dashboard.platforms,

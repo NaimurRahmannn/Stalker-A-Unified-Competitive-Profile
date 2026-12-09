@@ -91,7 +91,6 @@ test("linked Hackathon accounts appear without being called verified", () => {
   assert.deepEqual(model.connectedPlatforms.map((row) => [row.name, row.status, row.mark]), [
     ["Devpost", "Linked", "devpost"], ["DoraHacks", "Linked", null],
   ]);
-  assert.equal(model.platformSummary, "Tracking 2 connected platforms with 0 validated accounts.");
   const connectedHtml = renderToStaticMarkup(React.createElement(ConnectedPlatformsSection, { platforms: model.connectedPlatforms }));
   const profileHtml = renderToStaticMarkup(React.createElement(ProfilePlatformLogo, { mark: "devpost", slug: "devpost", name: "Devpost" }));
   assert.match(connectedHtml, /devpost-logo\.png/);
