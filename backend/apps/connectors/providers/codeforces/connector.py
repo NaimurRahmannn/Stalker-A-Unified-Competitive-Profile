@@ -6,7 +6,10 @@ from django.conf import settings
 from apps.connectors.base.connector import BaseConnector, SnapshotValues
 from apps.connectors.base.utils import build_codeforces_profile_url, normalize_handle
 from apps.connectors.models import CodeforcesStats, PlatformAccount
-from apps.connectors.providers.codeforces.client import CodeforcesApiClient
+from apps.connectors.providers.codeforces.client import (
+    SUBMISSION_FETCH_LIMIT,
+    CodeforcesApiClient,
+)
 from apps.connectors.providers.codeforces.mapper import map_codeforces_profile
 
 
@@ -38,6 +41,7 @@ class CodeforcesConnector(BaseConnector):
             submissions=submissions,
             rating_history=rating_history,
             handle=canonical_handle,
+            submission_limit=SUBMISSION_FETCH_LIMIT,
         )
         normalized["handle_or_slug"] = canonical_handle
         normalized["profile_url"] = build_codeforces_profile_url(canonical_handle)
@@ -66,6 +70,7 @@ class CodeforcesConnector(BaseConnector):
                 "raw_user_info": profile["raw_user_info"],
                 "raw_rating_history": profile["raw_rating_history"],
                 "recent_activity": profile.get("recent_activity", []),
+                "accepted_daily_activity": profile.get("accepted_daily_activity"),
             },
         )
         return SnapshotValues(

@@ -5,6 +5,9 @@ import requests
 from apps.connectors.base.exceptions import ExternalServiceError, InvalidExternalAccountError
 
 
+SUBMISSION_FETCH_LIMIT = 10_000
+
+
 class CodeforcesApiClient:
     BASE_URL = "https://codeforces.com/api"
 
@@ -53,7 +56,7 @@ class CodeforcesApiClient:
             raise InvalidExternalAccountError("Codeforces handle not found.")
         return result[0]
 
-    def get_user_submissions(self, handle: str, count: int = 10000) -> list[dict[str, Any]]:
+    def get_user_submissions(self, handle: str, count: int = SUBMISSION_FETCH_LIMIT) -> list[dict[str, Any]]:
         result = self._get(
             "user.status",
             {"handle": handle, "from": 1, "count": count},

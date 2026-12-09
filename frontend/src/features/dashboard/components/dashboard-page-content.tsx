@@ -176,7 +176,7 @@ export function DashboardPageContent() {
             </section>
 
             <aside className="min-w-0 border-t border-slate-200 bg-white p-5 sm:p-6 lg:p-8 xl:border-l xl:border-t-0 xl:px-5 xl:py-8">
-              <RightWidgetsPanel />
+              <RightWidgetsPanel streak={dashboard?.activity_streak} />
             </aside>
           </div>
         </>

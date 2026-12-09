@@ -73,11 +73,17 @@ class AlfaLeetCodeClient:
     def get_rating_history(self, handle: str) -> dict[str, Any]:
         return self._get(handle, "rating_history", "contest", "history")
 
+    def get_accepted_submissions(self, handle: str) -> dict[str, Any]:
+        return self._get(
+            handle, "accepted_submissions", "acSubmission", allow_graphql_fallback=False
+        )
+
     def _get(
         self,
         handle: str,
         operation: str,
         *suffix: str,
+        allow_graphql_fallback: bool = True,
     ) -> dict[str, Any]:
         normalized_handle = self._normalize_handle(handle)
         path_parts = [quote(normalized_handle, safe="")]
@@ -113,10 +119,11 @@ class AlfaLeetCodeClient:
             raise LeetCodeProviderAccessError(
                 "The LeetCode provider rejected access. Check provider configuration."
             )
-        if response.status_code in (429, 500, 502, 503, 504):
+        if response.status_code != 200 and allow_graphql_fallback:
             fallback = self._fetch_fallback_graphql(normalized_handle, operation)
             if fallback is not None:
                 return fallback
+        if response.status_code in (429, 500, 502, 503, 504):
             if response.status_code == 429:
                 self._log_failure(operation, "rate_limited", response.status_code)
                 raise LeetCodeProviderRateLimitError(
@@ -127,9 +134,6 @@ class AlfaLeetCodeClient:
                 "The LeetCode provider is temporarily unavailable."
             )
         if response.status_code != 200:
-            fallback = self._fetch_fallback_graphql(normalized_handle, operation)
-            if fallback is not None:
-                return fallback
             self._log_failure(operation, "unexpected_status", response.status_code)
             raise LeetCodeProviderUnavailableError(
                 f"The LeetCode provider returned HTTP {response.status_code}."

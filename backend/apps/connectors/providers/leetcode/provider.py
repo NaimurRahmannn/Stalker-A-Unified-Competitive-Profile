@@ -1,6 +1,7 @@
 from typing import Protocol, runtime_checkable
 
 from apps.connectors.providers.leetcode.domain import (
+    LeetCodeAcceptedSubmissionData,
     LeetCodeContestStatsData,
     LeetCodeProblemStatsData,
     LeetCodeProfileData,
@@ -22,3 +23,7 @@ class LeetCodeProvider(Protocol):
         self,
         handle: str,
     ) -> tuple[LeetCodeRatingEventData, ...]: ...
+    def get_accepted_submissions(
+        self,
+        handle: str,
+    ) -> tuple[LeetCodeAcceptedSubmissionData, ...]: ...

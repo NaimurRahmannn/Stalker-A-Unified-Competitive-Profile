@@ -44,6 +44,33 @@ class AlfaLeetCodeClientTests(SimpleTestCase):
             timeout=(2.0, 7.0),
         )
 
+    def test_requests_recent_accepted_submissions_from_alfa(self):
+        payload = {
+            "acSubmission": [{"titleSlug": "two-sum", "timestamp": "1710000000"}]
+        }
+        self.session.get.return_value = self.response(payload=payload)
+
+        self.assertEqual(self.client.get_accepted_submissions(" user/name "), payload)
+        self.session.get.assert_called_once_with(
+            "https://alfa.internal.test/user%2Fname/acSubmission",
+            headers={"User-Agent": "STALKER/tests", "Accept": "application/json"},
+            timeout=(2.0, 7.0),
+        )
+
+    def test_accepted_submissions_failures_skip_graphql_fallback(self):
+        for status_code, error in (
+            (429, LeetCodeProviderRateLimitError),
+            (503, LeetCodeProviderUnavailableError),
+            (418, LeetCodeProviderUnavailableError),
+        ):
+            with self.subTest(status_code=status_code):
+                self.session.get.return_value = self.response(status_code=status_code)
+
+                with self.assertRaises(error):
+                    self.client.get_accepted_submissions("user")
+
+        self.session.post.assert_not_called()
+
     def test_404_maps_to_user_not_found(self):
         self.session.get.return_value = self.response(status_code=404)
 

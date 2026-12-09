@@ -40,6 +40,7 @@ class LeetCodeSyncErrorCode(StrEnum):
     PROVIDER_DISABLED = "provider_disabled"
     PROVIDER_ERROR = "provider_error"
     SYNC_ALREADY_RUNNING = "sync_already_running"
+    SYNC_SUPERSEDED = "sync_superseded"
 
 
 @dataclass(frozen=True)
@@ -71,12 +72,9 @@ class LeetCodeSyncService:
         attempted_at = timezone.now()
         wall_start = time.monotonic()
 
-        # Concurrency guard — prevent overlapping syncs for the same account.
-        blocked = self._check_already_running(platform_account, attempted_at)
+        blocked = self._mark_running(platform_account, attempted_at)
         if blocked is not None:
             return blocked
-
-        self._mark_running(platform_account, attempted_at)
 
         logger.info(
             "LeetCode sync started",
@@ -133,13 +131,10 @@ class LeetCodeSyncService:
         duration = time.monotonic() - wall_start
         successful_at = timezone.now()
         with transaction.atomic():
-            locked_account = PlatformAccount.objects.select_for_update().get(
-                pk=platform_account.pk,
-                user_id=platform_account.user_id,
-            )
-            state = LeetCodeSyncState.objects.select_for_update().get(
-                platform_account=locked_account
-            )
+            locked_attempt = self._lock_active_attempt(platform_account, attempted_at)
+            if locked_attempt is None:
+                return self._superseded_result(attempted_at)
+            locked_account, state = locked_attempt
             snapshot = self.connector.persist_normalized_profile(
                 locked_account,
                 profile,
@@ -259,16 +254,27 @@ class LeetCodeSyncService:
             consecutive_failure_count=state.consecutive_failure_count,
         )
 
-    @staticmethod
     def _mark_running(
+        self,
         platform_account: PlatformAccount,
         attempted_at: datetime,
-    ) -> None:
+    ) -> LeetCodeSyncResult | None:
         with transaction.atomic():
-            locked_account = PlatformAccount.objects.select_for_update().get(
-                pk=platform_account.pk,
-                user_id=platform_account.user_id,
+            locked_account = (
+                PlatformAccount.objects.select_for_update()
+                .filter(
+                    pk=platform_account.pk,
+                    user_id=platform_account.user_id,
+                    handle=platform_account.handle,
+                    platform=platform_account.platform,
+                )
+                .first()
             )
+            if locked_account is None:
+                return self._superseded_result(attempted_at)
+            blocked = self._check_already_running(locked_account, attempted_at)
+            if blocked is not None:
+                return blocked
             state, _ = LeetCodeSyncState.objects.select_for_update().get_or_create(
                 platform_account=locked_account
             )
@@ -287,6 +293,50 @@ class LeetCodeSyncService:
                     "updated_at",
                 ]
             )
+        return None
+
+    @staticmethod
+    def _lock_active_attempt(
+        platform_account: PlatformAccount,
+        attempted_at: datetime,
+    ) -> tuple[PlatformAccount, LeetCodeSyncState] | None:
+        # A relink clears the attempt, and recovery of a stale sync replaces it.
+        locked_account = (
+            PlatformAccount.objects.select_for_update()
+            .filter(
+                pk=platform_account.pk,
+                user_id=platform_account.user_id,
+                handle=platform_account.handle,
+                platform=platform_account.platform,
+                last_sync_attempted_at=attempted_at,
+            )
+            .first()
+        )
+        if locked_account is None:
+            return None
+        state = (
+            LeetCodeSyncState.objects.select_for_update()
+            .filter(
+                platform_account=locked_account,
+                status=LeetCodeSyncState.Status.RUNNING,
+                last_attempted_at=attempted_at,
+            )
+            .first()
+        )
+        if state is None:
+            return None
+        return locked_account, state
+
+    @staticmethod
+    def _superseded_result(attempted_at: datetime) -> LeetCodeSyncResult:
+        return LeetCodeSyncResult(
+            status=LeetCodeSyncState.Status.FAILED,
+            attempted_at=attempted_at,
+            successful_at=None,
+            updated=False,
+            using_cached_data=False,
+            error_code=LeetCodeSyncErrorCode.SYNC_SUPERSEDED,
+        )
 
     def _mark_failed(
         self,
@@ -296,13 +346,10 @@ class LeetCodeSyncService:
     ) -> LeetCodeSyncResult:
         error_code = self._error_code(error)
         with transaction.atomic():
-            locked_account = PlatformAccount.objects.select_for_update().get(
-                pk=platform_account.pk,
-                user_id=platform_account.user_id,
-            )
-            state = LeetCodeSyncState.objects.select_for_update().get(
-                platform_account=locked_account
-            )
+            locked_attempt = self._lock_active_attempt(platform_account, attempted_at)
+            if locked_attempt is None:
+                return self._superseded_result(attempted_at)
+            locked_account, state = locked_attempt
             if error_code == LeetCodeSyncErrorCode.INVALID_USERNAME:
                 locked_account.is_verified = False
                 locked_account.handle_validated_at = None
@@ -347,13 +394,10 @@ class LeetCodeSyncService:
     ) -> LeetCodeSyncResult:
         """Mark failed from an unexpected non-ConnectorError exception."""
         with transaction.atomic():
-            locked_account = PlatformAccount.objects.select_for_update().get(
-                pk=platform_account.pk,
-                user_id=platform_account.user_id,
-            )
-            state = LeetCodeSyncState.objects.select_for_update().get(
-                platform_account=locked_account
-            )
+            locked_attempt = self._lock_active_attempt(platform_account, attempted_at)
+            if locked_attempt is None:
+                return self._superseded_result(attempted_at)
+            locked_account, state = locked_attempt
             state.status = LeetCodeSyncState.Status.FAILED
             state.last_attempted_at = attempted_at
             state.failure_reason = LeetCodeSyncErrorCode.PROVIDER_ERROR.value

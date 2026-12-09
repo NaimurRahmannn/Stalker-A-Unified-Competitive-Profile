@@ -73,6 +73,7 @@ class CodeforcesStats(models.Model):
     raw_user_info = models.JSONField(default=dict, blank=True)
     raw_rating_history = models.JSONField(default=list, blank=True)
     recent_activity = models.JSONField(default=list, blank=True)
+    accepted_daily_activity = models.JSONField(null=True, blank=True)
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -188,6 +189,24 @@ class LeetCodeStats(models.Model):
 
     def __str__(self) -> str:
         return f"LeetCode stats for {self.platform_account.handle}"
+
+
+class LeetCodeAcceptedSubmission(models.Model):
+    stats = models.ForeignKey(
+        LeetCodeStats,
+        on_delete=models.CASCADE,
+        related_name="accepted_submissions",
+    )
+    problem_slug = models.CharField(max_length=255)
+    submitted_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["stats", "submitted_at", "problem_slug"],
+                name="unique_leetcode_accepted_submission",
+            )
+        ]
 
 
 class LeetCodeSyncState(models.Model):

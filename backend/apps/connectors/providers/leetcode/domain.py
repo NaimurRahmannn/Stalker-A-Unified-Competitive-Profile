@@ -46,6 +46,12 @@ class LeetCodeRatingEventData:
 
 
 @dataclass(frozen=True, slots=True)
+class LeetCodeAcceptedSubmissionData:
+    problem_slug: str
+    submitted_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class LeetCodeSyncData:
     """Complete provider-independent payload required for one atomic sync."""
 

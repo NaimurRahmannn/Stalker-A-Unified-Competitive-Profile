@@ -1,14 +1,22 @@
+import logging
 from datetime import datetime
 from typing import Any
 
 from django.conf import settings
 
 from apps.connectors.base.connector import BaseConnector, SnapshotValues
-from apps.connectors.models import LeetCodeStats, PlatformAccount
+from apps.connectors.base.exceptions import ConnectorError
+from apps.connectors.models import (
+    LeetCodeAcceptedSubmission,
+    LeetCodeStats,
+    PlatformAccount,
+)
 from apps.connectors.providers.leetcode.adapter import LeetCodeAlfaAdapter
 from apps.connectors.providers.leetcode.domain import LeetCodeSyncData
 from apps.connectors.providers.leetcode.exceptions import LeetCodeInvalidResponseError
 from apps.connectors.providers.leetcode.provider import LeetCodeProvider
+
+logger = logging.getLogger(__name__)
 
 
 class LeetCodeConnector(BaseConnector):
@@ -48,10 +56,19 @@ class LeetCodeConnector(BaseConnector):
             rating_history=history,
         )
         self._validate_complete(sync_data)
+        try:
+            accepted_submissions = self.provider.get_accepted_submissions(profile.handle)
+        except ConnectorError as error:
+            logger.warning(
+                "LeetCode accepted submission refresh failed",
+                extra={"error_type": type(error).__name__},
+            )
+            accepted_submissions = ()
         return {
             "handle": profile.handle,
             "profile_url": profile.profile_url,
             "sync_data": sync_data,
+            "accepted_submissions": accepted_submissions,
         }
 
     def persist_normalized_profile(
@@ -100,6 +117,17 @@ class LeetCodeConnector(BaseConnector):
                 "rating_history": history,
                 "data_updated_at": synced_at,
             },
+        )
+        LeetCodeAcceptedSubmission.objects.bulk_create(
+            [
+                LeetCodeAcceptedSubmission(
+                    stats=stats,
+                    problem_slug=submission.problem_slug,
+                    submitted_at=submission.submitted_at,
+                )
+                for submission in profile.get("accepted_submissions", ())
+            ],
+            ignore_conflicts=True,
         )
         return SnapshotValues(
             rating=stats.current_contest_rating,

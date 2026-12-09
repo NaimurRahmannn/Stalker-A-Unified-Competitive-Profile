@@ -1,11 +1,13 @@
 from apps.connectors.providers.leetcode.client import AlfaLeetCodeClient
 from apps.connectors.providers.leetcode.domain import (
+    LeetCodeAcceptedSubmissionData,
     LeetCodeContestStatsData,
     LeetCodeProblemStatsData,
     LeetCodeProfileData,
     LeetCodeRatingEventData,
 )
 from apps.connectors.providers.leetcode.mapper import (
+    map_alfa_accepted_submissions,
     map_alfa_contest_stats,
     map_alfa_problem_stats,
     map_alfa_profile,
@@ -33,3 +35,11 @@ class LeetCodeAlfaAdapter:
         handle: str,
     ) -> tuple[LeetCodeRatingEventData, ...]:
         return map_alfa_rating_history(self.client.get_rating_history(handle))
+
+    def get_accepted_submissions(
+        self,
+        handle: str,
+    ) -> tuple[LeetCodeAcceptedSubmissionData, ...]:
+        return map_alfa_accepted_submissions(
+            self.client.get_accepted_submissions(handle)
+        )

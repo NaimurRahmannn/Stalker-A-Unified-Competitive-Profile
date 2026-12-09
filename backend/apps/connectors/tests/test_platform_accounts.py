@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta, timezone as fixed_timezone
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -15,6 +15,7 @@ from apps.connectors.base.exceptions import (
 from apps.connectors.models import CodeforcesStats, PlatformAccount, PlatformStatsSnapshot
 from apps.connectors.providers.codeforces.mapper import (
     calculate_solved_stats,
+    normalize_accepted_daily_activity,
     normalize_rating_history,
     normalize_recent_activity,
 )
@@ -299,6 +300,45 @@ class PlatformAccountAPITests(APITestCase):
         self.assertEqual(stats.rating, 3900)
         self.assertEqual(stats.solved_count, 2000)
 
+    @patch("apps.connectors.providers.codeforces.client.CodeforcesApiClient._get")
+    def test_sync_records_daily_activity_for_a_previously_synced_account(self, mocked_get):
+        account = PlatformAccount.objects.create(
+            user=self.user,
+            platform=PlatformAccount.Platform.CODEFORCES,
+            handle="tourist",
+        )
+        stats = CodeforcesStats.objects.create(platform_account=account, handle="tourist")
+        self.assertIsNone(stats.accepted_daily_activity)
+        mocked_get.side_effect = [
+            [{"handle": "tourist"}],
+            [{
+                "id": 1,
+                "creationTimeSeconds": int(datetime(2025, 1, 2, tzinfo=UTC).timestamp()),
+                "verdict": "OK",
+                "problem": {"contestId": 1, "index": "A", "name": "Problem A"},
+            }],
+            [],
+        ]
+        self.authenticate()
+
+        response = self.client.post(reverse("platform-account-sync", args=[account.pk]))
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            [call.args[0] for call in mocked_get.call_args_list],
+            ["user.info", "user.status", "user.rating"],
+        )
+        stats.refresh_from_db()
+        self.assertEqual(
+            stats.accepted_daily_activity,
+            {
+                "counts": {"2025-01-02": 1},
+                "complete": True,
+                "covered_from": None,
+            },
+        )
+        self.assertNotIn("accepted_daily_activity", response.data["codeforces_stats"])
+
     def test_sync_fails_if_platform_is_not_supported(self):
         account = PlatformAccount.objects.create(
             user=self.user,
@@ -413,6 +453,54 @@ class PlatformAccountAPITests(APITestCase):
 
 
 class CodeforcesStatsCalculationTests(SimpleTestCase):
+    def test_daily_activity_deduplicates_accepted_submissions_and_uses_utc(self):
+        midnight = int(datetime(2025, 1, 2, tzinfo=UTC).timestamp())
+        before_midnight = {"id": 1, "creationTimeSeconds": midnight - 1, "verdict": "OK"}
+        submissions = [
+            before_midnight,
+            dict(before_midnight),
+            {"id": 2, "creationTimeSeconds": midnight, "verdict": "OK"},
+            {"id": 3, "creationTimeSeconds": midnight, "verdict": "WRONG_ANSWER"},
+        ]
+        with timezone.override(fixed_timezone(timedelta(hours=6))):
+            activity = normalize_accepted_daily_activity(submissions, submission_limit=10)
+
+        self.assertEqual(
+            activity,
+            {
+                "counts": {"2025-01-01": 1, "2025-01-02": 1},
+                "complete": True,
+                "covered_from": None,
+            },
+        )
+
+    def test_capped_activity_excludes_the_oldest_date_from_complete_coverage(self):
+        midnight = int(datetime(2025, 1, 2, tzinfo=UTC).timestamp())
+        submissions = [
+            {"id": 2, "creationTimeSeconds": midnight, "verdict": "OK"},
+            {"id": 1, "creationTimeSeconds": midnight - 1, "verdict": "WRONG_ANSWER"},
+        ]
+
+        self.assertEqual(
+            normalize_accepted_daily_activity(submissions, submission_limit=2),
+            {
+                "counts": {"2025-01-02": 1},
+                "complete": False,
+                "covered_from": "2025-01-02",
+            },
+        )
+
+    def test_malformed_accepted_timestamp_leaves_activity_dates_uncovered(self):
+        midnight = int(datetime(2025, 1, 2, tzinfo=UTC).timestamp())
+        submissions = [
+            {"id": 1, "creationTimeSeconds": float("inf"), "verdict": "OK"},
+            {"id": 2, "creationTimeSeconds": midnight, "verdict": "OK"},
+        ]
+        expected = {"counts": {"2025-01-02": 1}, "complete": False, "covered_from": None}
+        for limit in (2, 3):
+            with self.subTest(limit=limit):
+                self.assertEqual(normalize_accepted_daily_activity(submissions, limit), expected)
+
     def test_calculate_solved_stats_counts_unique_problems_and_accepted_submissions(self):
         submissions = [
             {

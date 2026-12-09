@@ -5,12 +5,14 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 
 from apps.connectors.models import (
+    LeetCodeAcceptedSubmission,
     LeetCodeStats,
     LeetCodeSyncState,
     PlatformAccount,
     PlatformStatsSnapshot,
 )
 from apps.connectors.providers.leetcode.domain import (
+    LeetCodeAcceptedSubmissionData,
     LeetCodeContestStatsData,
     LeetCodeProblemStatsData,
     LeetCodeProfileData,
@@ -26,6 +28,7 @@ from apps.connectors.providers.leetcode.sync_service import (
     LeetCodeSyncErrorCode,
     LeetCodeSyncService,
 )
+from apps.connectors.serializers import PlatformAccountSerializer
 
 User = get_user_model()
 
@@ -69,6 +72,7 @@ def configured_provider() -> Mock:
             attended=True,
         ),
     )
+    provider.get_accepted_submissions.return_value = ()
     return provider
 
 
@@ -144,6 +148,92 @@ class LeetCodeSyncServiceTests(TestCase):
         self.assertEqual(LeetCodeStats.objects.count(), 1)
         self.assertEqual(LeetCodeStats.objects.get().solved_total, 101)
         self.assertEqual(PlatformStatsSnapshot.objects.count(), 2)
+
+    def test_recent_accepted_submissions_accumulate_without_duplicates(self):
+        provider = configured_provider()
+        earlier = LeetCodeAcceptedSubmissionData(
+            problem_slug="two-sum",
+            submitted_at=datetime(2026, 12, 8, 10, tzinfo=timezone.utc),
+        )
+        recent = LeetCodeAcceptedSubmissionData(
+            problem_slug="valid-parentheses",
+            submitted_at=datetime(2026, 12, 9, 10, tzinfo=timezone.utc),
+        )
+        provider.get_accepted_submissions.return_value = (earlier,)
+        service = LeetCodeSyncService(provider=provider)
+        service.sync(self.account)
+
+        provider.get_accepted_submissions.return_value = (recent, earlier, recent)
+        service.sync(self.account)
+        provider.get_accepted_submissions.return_value = (recent,)
+        service.sync(self.account)
+
+        stats = LeetCodeStats.objects.get(platform_account=self.account)
+        self.assertCountEqual(
+            stats.accepted_submissions.values_list("problem_slug", "submitted_at"),
+            [
+                (earlier.problem_slug, earlier.submitted_at),
+                (recent.problem_slug, recent.submitted_at),
+            ],
+        )
+
+    def test_optional_activity_failure_keeps_activity_and_refreshes_profile(self):
+        provider = configured_provider()
+        submission = LeetCodeAcceptedSubmissionData(
+            problem_slug="two-sum",
+            submitted_at=datetime(2026, 12, 9, 10, tzinfo=timezone.utc),
+        )
+        provider.get_accepted_submissions.return_value = (submission,)
+        service = LeetCodeSyncService(provider=provider)
+        service.sync(self.account)
+
+        provider.get_accepted_submissions.side_effect = LeetCodeProviderTimeoutError(
+            "timed out"
+        )
+        provider.get_problem_stats.return_value = LeetCodeProblemStatsData(
+            solved_total=101,
+            solved_easy=51,
+            solved_medium=40,
+            solved_hard=10,
+            stats_complete=True,
+        )
+        result = service.sync(self.account)
+
+        stats = LeetCodeStats.objects.get(platform_account=self.account)
+        self.assertEqual(result.status, LeetCodeSyncState.Status.SUCCESS)
+        self.assertEqual(stats.solved_total, 101)
+        self.assertEqual(
+            stats.accepted_submissions.get().submitted_at, submission.submitted_at
+        )
+
+    def test_relink_removes_cached_activity_and_rejects_in_flight_results(self):
+        provider = configured_provider()
+        submission = LeetCodeAcceptedSubmissionData(
+            problem_slug="two-sum",
+            submitted_at=datetime(2026, 12, 9, 10, tzinfo=timezone.utc),
+        )
+        provider.get_accepted_submissions.return_value = (submission,)
+        service = LeetCodeSyncService(provider=provider)
+        service.sync(self.account)
+        self.assertTrue(LeetCodeAcceptedSubmission.objects.exists())
+
+        def relink_during_sync(_handle):
+            stored_account = PlatformAccount.objects.get(pk=self.account.pk)
+            PlatformAccountSerializer().update(
+                stored_account, {"handle": "another-lc-user"}
+            )
+            return (submission,)
+
+        provider.get_accepted_submissions.side_effect = relink_during_sync
+        result = service.sync(self.account)
+
+        self.account.refresh_from_db()
+        self.assertEqual(result.error_code, LeetCodeSyncErrorCode.SYNC_SUPERSEDED)
+        self.assertEqual(self.account.handle, "another-lc-user")
+        self.assertFalse(
+            LeetCodeStats.objects.filter(platform_account=self.account).exists()
+        )
+        self.assertFalse(LeetCodeAcceptedSubmission.objects.exists())
 
     def test_supported_provider_failures_are_normalized(self):
         cases = (

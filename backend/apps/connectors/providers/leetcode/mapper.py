@@ -4,6 +4,7 @@ from typing import Any
 from urllib.parse import quote
 
 from apps.connectors.providers.leetcode.domain import (
+    LeetCodeAcceptedSubmissionData,
     LeetCodeContestStatsData,
     LeetCodeProblemStatsData,
     LeetCodeProfileData,
@@ -183,3 +184,49 @@ def map_alfa_rating_history(
 
     events.sort(key=lambda event: (event.occurred_at, event.contest_title))
     return tuple(events)
+
+
+def map_alfa_accepted_submissions(
+    payload: dict[str, Any],
+) -> tuple[LeetCodeAcceptedSubmissionData, ...]:
+    raw_submissions = payload.get("acSubmission") if isinstance(payload, dict) else None
+    if not isinstance(raw_submissions, list):
+        raise _error("accepted submissions", "acSubmission")
+
+    latest_timestamp = int(datetime.now(timezone.utc).timestamp())
+    submissions = []
+    for entry in raw_submissions:
+        if not isinstance(entry, dict):
+            continue
+
+        status = entry.get("statusDisplay")
+        if status is not None and (
+            not isinstance(status, str)
+            or status.strip().casefold() not in {"accepted", "ac", "ok"}
+        ):
+            continue
+
+        slug = entry.get("titleSlug")
+        if not isinstance(slug, str):
+            continue
+        slug = slug.strip()
+        if not slug or len(slug) > 255:
+            continue
+
+        timestamp = entry.get("timestamp")
+        if isinstance(timestamp, str) and timestamp.isdecimal():
+            try:
+                timestamp = int(timestamp)
+            except ValueError:
+                continue
+        if type(timestamp) is not int or not 0 < timestamp <= latest_timestamp:
+            continue
+
+        submissions.append(
+            LeetCodeAcceptedSubmissionData(
+                problem_slug=slug,
+                submitted_at=datetime.fromtimestamp(timestamp, tz=timezone.utc),
+            )
+        )
+
+    return tuple(dict.fromkeys(submissions))

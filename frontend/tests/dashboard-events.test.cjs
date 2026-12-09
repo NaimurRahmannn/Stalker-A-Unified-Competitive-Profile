@@ -76,6 +76,12 @@ test("right sidebar shows a full-width contest list and streak without the botto
   assert.match(document.body.textContent, /Live & upcoming contests/);
   assert.match(document.body.textContent, /Weekend Challenge/);
   assert.match(document.body.textContent, /Streak Summary/);
+  const streakSummary = document.querySelector('section[aria-labelledby="streak-summary-heading"]');
+  assert.equal(streakSummary.querySelector("figcaption").textContent, "12-week activity calendar");
+  assert.match(streakSummary.querySelector("figure").textContent, /Daily activity data is unavailable/);
+  assert.deepEqual([...streakSummary.querySelectorAll("dt")].map((label) => label.textContent), ["Current streak", "Longest streak"]);
+  assert.deepEqual([...streakSummary.querySelectorAll("dd .sr-only")].map((value) => value.textContent), ["Unavailable", "Unavailable"]);
+  assert.ok(streakSummary.querySelector('a[href="/competitive-programming"]'));
   assert.doesNotMatch(document.body.textContent, /Profile Completion|Next Steps/);
   assert.equal(document.querySelector("a[href='https://example.org/contest']").getAttribute("rel"), "noopener noreferrer");
   assert.ok(document.querySelector("a[href='/contests']"));
@@ -83,6 +89,59 @@ test("right sidebar shows a full-width contest list and streak without the botto
   assert.ok(document.querySelector("section[aria-labelledby='sidebar-contests-heading']"));
   assert.equal(document.querySelector("img[src='/images/stalker_right_bg.png']"), null);
   await act(async () => root.unmount());
+});
+
+test("streak calendar distinguishes submissions, inactive days, and incomplete coverage", () => {
+  const asOf = "2026-11-12";
+  const seenCounts = { "2026-11-10": 0, "2026-11-11": 2, "2026-11-12": 1 };
+  const days = Array.from({ length: 84 }, (_, day) => {
+    const date = new Date(Date.UTC(2026, 7, 24 + day)).toISOString().slice(0, 10);
+    return { date, count: date > asOf ? null : seenCounts[date] ?? 0 };
+  });
+  const streak = {
+    timezone: "UTC",
+    as_of: asOf,
+    status: "ready",
+    sources: ["codeforces", "atcoder"],
+    days,
+    current_streak: 2,
+    longest_streak: 7,
+  };
+  const renderStreak = (data) => JSDOM.fragment(renderToStaticMarkup(React.createElement(RightWidgetsPanel, { streak: data })))
+    .querySelector('section[aria-labelledby="streak-summary-heading"]');
+  const calendar = renderStreak(streak);
+  assert.equal(calendar.querySelectorAll("time").length, 84);
+  assert.match(calendar.textContent, /Codeforces, AtCoder · UTC/);
+  assert.match(calendar.querySelector('time[datetime="2026-11-10"]').title, /0 recorded accepted submissions/);
+  assert.match(calendar.querySelector('time[datetime="2026-11-11"]').title, /2 recorded accepted submissions/);
+  assert.match(calendar.querySelector('time[datetime="2026-11-12"]').title, /1 recorded accepted submission$/);
+  assert.match(calendar.querySelector('time[datetime="2026-11-13"]').title, /future date/);
+  assert.deepEqual([...calendar.querySelectorAll("dd")].map((value) => value.textContent), ["2 days", "7 days"]);
+
+  const partial = renderStreak({
+    ...streak,
+    status: "partial",
+    sources: [...streak.sources, "leetcode"],
+    days: days.map((day) => day.date === "2026-11-09" ? { ...day, count: null } : day),
+  });
+  assert.match(partial.textContent, /Codeforces, AtCoder, LeetCode · UTC/);
+  assert.match(partial.querySelector('time[datetime="2026-11-09"]').title, /activity unavailable/);
+  assert.match(partial.textContent, /Submission history is incomplete/);
+  assert.equal(partial.querySelector("dd .sr-only").textContent, "At least ");
+  assert.ok(partial.querySelector('a[href="/platforms"]'));
+
+  const unavailable = renderStreak({
+    ...streak,
+    status: "unavailable",
+    sources: [],
+    days: days.map(({ date }) => ({ date, count: null })),
+    current_streak: null,
+    longest_streak: null,
+  });
+  assert.match(unavailable.textContent, /Daily activity data is unavailable/);
+  assert.match(unavailable.textContent, /Codeforces, AtCoder, or LeetCode/);
+  assert.doesNotMatch(unavailable.textContent, /Fewer/);
+  assert.ok(unavailable.querySelector('a[href="/platforms"]'));
 });
 
 test("CLIST failure offers retry without hiding the streak section", async () => {

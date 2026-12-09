@@ -10,6 +10,7 @@ from apps.dashboard.serializers import (
     DashboardPlatformSerializer,
     DashboardUserSerializer,
 )
+from apps.dashboard.streaks import build_activity_streak
 from apps.datathons.overview import build_kaggle_overview
 from apps.hackathons.overview import build_hackathon_overview
 
@@ -33,6 +34,7 @@ class DashboardMeView(APIView):
                     request.user,
                     include_activity=False,
                 ),
+                "activity_streak": build_activity_streak(platforms),
                 "hackathons": build_hackathon_overview(request.user),
                 "datathons": build_kaggle_overview(request.user),
             }

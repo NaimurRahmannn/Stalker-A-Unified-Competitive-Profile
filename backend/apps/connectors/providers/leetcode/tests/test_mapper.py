@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 
 from apps.connectors.providers.leetcode.domain import (
+    LeetCodeAcceptedSubmissionData,
     LeetCodeContestStatsData,
     LeetCodeProblemStatsData,
     LeetCodeProfileData,
@@ -8,6 +9,7 @@ from apps.connectors.providers.leetcode.domain import (
 )
 from apps.connectors.providers.leetcode.exceptions import LeetCodeInvalidResponseError
 from apps.connectors.providers.leetcode.mapper import (
+    map_alfa_accepted_submissions,
     map_alfa_contest_stats,
     map_alfa_problem_stats,
     map_alfa_profile,
@@ -107,6 +109,58 @@ class AlfaLeetCodeMapperTests(SimpleTestCase):
 
         with self.assertRaisesRegex(LeetCodeInvalidResponseError, "hardSolved"):
             map_alfa_problem_stats(malformed)
+
+    def test_maps_unique_accepted_submissions_with_utc_timestamps(self):
+        submissions = [
+            {"titleSlug": "two-sum", "timestamp": "1710000000"},
+            {
+                "titleSlug": "two-sum",
+                "timestamp": 1710000000,
+                "statusDisplay": "Accepted",
+            },
+            {
+                "titleSlug": "two-sum",
+                "timestamp": "1710000001",
+                "statusDisplay": "Accepted",
+            },
+            {
+                "titleSlug": "three-sum",
+                "timestamp": "1710000000",
+                "statusDisplay": "Wrong Answer",
+            },
+            {"titleSlug": "four-sum", "timestamp": 1710000000.5},
+            {"titleSlug": "not-a-time", "timestamp": True},
+            {"titleSlug": "future", "timestamp": "3000000000"},
+            {"titleSlug": "milliseconds", "timestamp": "1710000000000"},
+            {"titleSlug": "empty-timestamp", "timestamp": ""},
+            {"titleSlug": "", "timestamp": "1710000000"},
+            {"titleSlug": "a" * 256, "timestamp": "1710000000"},
+            None,
+        ]
+
+        self.assertEqual(
+            map_alfa_accepted_submissions({"acSubmission": submissions}),
+            (
+                LeetCodeAcceptedSubmissionData(
+                    problem_slug="two-sum",
+                    submitted_at=datetime.fromtimestamp(1710000000, tz=timezone.utc),
+                ),
+                LeetCodeAcceptedSubmissionData(
+                    problem_slug="two-sum",
+                    submitted_at=datetime.fromtimestamp(1710000001, tz=timezone.utc),
+                ),
+            ),
+        )
+
+    def test_accepted_submissions_distinguish_empty_and_missing_feed(self):
+        self.assertEqual(map_alfa_accepted_submissions({"acSubmission": []}), ())
+
+        for payload in ({}, {"acSubmission": None}, {"acSubmission": {}}):
+            with self.subTest(payload=payload):
+                with self.assertRaisesRegex(
+                    LeetCodeInvalidResponseError, "acSubmission"
+                ):
+                    map_alfa_accepted_submissions(payload)
 
     def test_malformed_history_entry_is_rejected(self):
         with self.assertRaisesRegex(LeetCodeInvalidResponseError, "entry 0"):

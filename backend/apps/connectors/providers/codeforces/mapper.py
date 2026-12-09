@@ -1,4 +1,5 @@
-from datetime import datetime
+from collections import Counter
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 
 from django.utils import timezone
@@ -7,10 +8,15 @@ from django.utils import timezone
 RECENT_ACTIVITY_LIMIT = 20
 
 
-def _timestamp_to_datetime(timestamp: int | None) -> datetime | None:
+def _timestamp_to_datetime(
+    timestamp: int | float | None, tz: tzinfo | None = None
+) -> datetime | None:
     if not isinstance(timestamp, (int, float)) or isinstance(timestamp, bool):
         return None
-    return datetime.fromtimestamp(timestamp, tz=timezone.get_current_timezone())
+    try:
+        return datetime.fromtimestamp(timestamp, tz=tz or timezone.get_current_timezone())
+    except (OSError, OverflowError, ValueError):
+        return None
 
 
 def _timestamp_to_iso(timestamp: int | None) -> str | None:
@@ -145,11 +151,62 @@ def normalize_recent_activity(
     return normalized[: max(0, limit)]
 
 
+def normalize_accepted_daily_activity(
+    submissions: list[dict[str, Any]], submission_limit: int
+) -> dict[str, Any]:
+    counts: Counter[str] = Counter()
+    seen_accepted_ids: set[int] = set()
+    oldest_day: date | None = None
+    all_dates_known = True
+    all_accepted_dates_known = True
+
+    for submission in submissions:
+        if not isinstance(submission, dict):
+            all_dates_known = False
+            all_accepted_dates_known = False
+            continue
+
+        accepted = submission.get("verdict") == "OK"
+        submitted_at = _timestamp_to_datetime(submission.get("creationTimeSeconds"), UTC)
+        if submitted_at is None or submitted_at.year < 1970:
+            all_dates_known = False
+            if accepted:
+                all_accepted_dates_known = False
+            continue
+
+        day = submitted_at.date()
+        if oldest_day is None or day < oldest_day:
+            oldest_day = day
+        if not accepted:
+            continue
+
+        submission_id = submission.get("id")
+        if type(submission_id) is int and submission_id > 0:
+            if submission_id in seen_accepted_ids:
+                continue
+            seen_accepted_ids.add(submission_id)
+        counts[day.isoformat()] += 1
+
+    capped = len(submissions) >= submission_limit
+    covered_from = None
+    if capped and all_dates_known and oldest_day is not None and oldest_day < date.max:
+        # A capped page can omit submissions from its oldest calendar day.
+        covered_from = (oldest_day + timedelta(days=1)).isoformat()
+
+    return {
+        "counts": dict(counts),
+        "complete": not capped and all_accepted_dates_known,
+        "covered_from": covered_from,
+    }
+
+
 def map_codeforces_profile(
     raw_user: dict[str, Any],
     submissions: list[dict[str, Any]],
     rating_history: list[dict[str, Any]],
     handle: str,
+    *,
+    submission_limit: int,
 ) -> dict[str, Any]:
     canonical_handle = raw_user.get("handle") or handle
     solved_stats = calculate_solved_stats(submissions)
@@ -169,4 +226,7 @@ def map_codeforces_profile(
         "raw_user_info": raw_user,
         "raw_rating_history": rating_history,
         "recent_activity": normalize_recent_activity(submissions),
+        "accepted_daily_activity": normalize_accepted_daily_activity(
+            submissions, submission_limit
+        ),
     }

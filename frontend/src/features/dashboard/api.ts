@@ -55,6 +55,21 @@ export type DashboardPlatform = {
   sync_cooldown_seconds: number;
 };
 
+export type DashboardActivityDay = {
+  date: string;
+  count: number | null;
+};
+
+export type DashboardActivityStreak = {
+  timezone: "UTC";
+  as_of: string;
+  status: "unavailable" | "partial" | "ready";
+  sources: Array<"codeforces" | "atcoder" | "leetcode">;
+  days: DashboardActivityDay[];
+  current_streak: number | null;
+  longest_streak: number | null;
+};
+
 export type DashboardResponse = {
   user: DashboardUser;
   platforms: DashboardPlatform[];
@@ -64,6 +79,7 @@ export type DashboardResponse = {
   };
   hackathons: HackathonOverview;
   datathons?: KaggleOverviewResponse;
+  activity_streak?: DashboardActivityStreak;
 };
 
 export type DashboardEvent = {
