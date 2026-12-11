@@ -85,9 +85,10 @@ function reset() {
 }
 async function mount() { const root = createRoot(document.getElementById("root")); await act(async () => root.render(React.createElement(DatathonPageContent))); await settle(); return root; }
 async function settle() { await act(async () => new Promise((resolve) => setTimeout(resolve, 5))); }
-async function click(label) { const node = [...document.querySelectorAll("button")].find((item) => item.textContent.includes(label)); assert.ok(node, label); await act(async () => node.dispatchEvent(new MouseEvent("click", { bubbles: true }))); }
+async function click(label) { const node = [...document.querySelectorAll("button")].find((item) => !item.closest("[hidden]") && item.textContent.trim() === label); assert.ok(node, label); await act(async () => node.dispatchEvent(new MouseEvent("click", { bubbles: true }))); }
 async function type(value) { const node = document.getElementById("kaggle-handle"); await act(async () => { Object.getOwnPropertyDescriptor(node.constructor.prototype, "value").set.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); node.dispatchEvent(new Event("change", { bubbles: true })); }); }
-async function submit() { const form = document.querySelector("form"); await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))); await settle(); }
+function accountForm() { const form = document.getElementById("kaggle-handle")?.closest("form"); assert.ok(form); return form; }
+async function submit() { const form = accountForm(); await act(async () => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }))); await settle(); }
 
 test("rank and medal formatters preserve unknown, unranked, and known zero", () => {
   assert.equal(formatRank(1250, "ranked", true), "#1,250");
@@ -166,7 +167,7 @@ test("empty username is rejected and backend validation errors are shown", async
 test("duplicate form submissions create only one account request", async () => {
   reset(); const root = await mount();
   await type("pending_name");
-  const form = document.querySelector("form");
+  const form = accountForm();
   await act(async () => { form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
   assert.equal(calls.filter((item) => Array.isArray(item) && item[0] === "connect").length, 1);
   await act(async () => releaseConnect()); await settle();
@@ -213,14 +214,35 @@ test("cached partial rankings survive failed collection and tabs do not refetch"
   reset(); accounts = [account()]; overview = emptyOverview("example_user");
   overview.collection_status = "failed"; overview.last_successful_at = "2026-01-02T00:00:00Z";
   overview.tracks.competitions = track({ rank_status: "ranked", global_rank: 1200, tier: "master" });
+  overview.tracks.code = track({ rank_status: "ranked", global_rank: 4400 });
+  overview.manual_tracks.code = {
+    track: "code", rank_status: "ranked", global_rank: 3200, highest_rank: null, tier: "expert", points: null,
+    gold_medals: 0, silver_medals: null, bronze_medals: null, updated_at: "2026-01-03T00:00:00Z",
+  };
   const root = await mount();
-  assert.match(document.body.textContent, /#1,200/);
+  const summaryTab = document.getElementById("datathon-tab-overview");
+  const kaggleTab = document.getElementById("datathon-tab-kaggle");
+  const summaryPanel = document.getElementById("datathon-panel-overview");
+  const kagglePanel = document.getElementById("datathon-panel-kaggle");
+  assert.equal(summaryTab.getAttribute("aria-controls"), summaryPanel.id);
+  assert.equal(summaryPanel.getAttribute("aria-labelledby"), summaryTab.id);
+  assert.equal(summaryPanel.hidden, false);
+  assert.equal(kagglePanel.hidden, true);
+  assert.match(summaryPanel.textContent, /#1,200/);
+  assert.match(summaryPanel.textContent, /#3,200/);
+  assert.match(summaryPanel.textContent, /Self reported/);
+  assert.doesNotMatch(summaryPanel.textContent, /#4,400/);
   assert.match(document.body.textContent, /latest collection attempt failed/);
   const before = calls.filter((item) => item === "overview").length;
-  await click("Kaggle");
-  assert.match(document.body.textContent, /Competitions/);
-  assert.match(document.body.textContent, /Code/);
-  assert.match(document.body.textContent, /Datasets/);
+  summaryTab.focus();
+  await act(async () => summaryTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+  assert.equal(document.activeElement, kaggleTab);
+  assert.equal(kaggleTab.getAttribute("aria-selected"), "true");
+  assert.equal(summaryPanel.hidden, true);
+  assert.equal(kagglePanel.hidden, false);
+  assert.match(kagglePanel.textContent, /Competitions/);
+  assert.match(kagglePanel.textContent, /Code/);
+  assert.match(kagglePanel.textContent, /Datasets/);
   assert.equal(calls.filter((item) => item === "overview").length, before, JSON.stringify(calls));
   await act(async () => root.unmount());
 });
@@ -231,7 +253,7 @@ test("manual Kaggle entry updates the overview and can be removed", async () => 
   await click("Kaggle");
   assert.match(document.body.textContent, /Enter your Kaggle statistics/);
   assert.doesNotMatch(document.body.textContent, /Kaggle synchronization is not available yet/);
-  const rankInput = document.querySelector('input[type="number"]');
+  const rankInput = document.querySelector('#datathon-panel-kaggle input[type="number"]');
   await act(async () => {
     Object.getOwnPropertyDescriptor(rankInput.constructor.prototype, "value").set.call(rankInput, "1200");
     rankInput.dispatchEvent(new Event("input", { bubbles: true }));

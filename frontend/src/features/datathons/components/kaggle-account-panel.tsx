@@ -29,11 +29,84 @@ export function KaggleAccountPanel({ account, lastSuccessfulAt, busy, onConnect,
       reset({ platform: "kaggle", handle: "" });
     } catch { /* Parent presents the API error and keeps the input. */ }
   });
-  return <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="kaggle-account-heading">
-    <div className="flex items-center gap-3"><span className="grid size-11 shrink-0 place-items-center rounded-xl border border-slate-100 bg-white"><Image src="/images/kaggle_logo.png" alt="" width={30} height={30} /></span><div><h2 id="kaggle-account-heading" className="text-lg font-semibold text-slate-950">Kaggle account</h2><p className="text-sm text-slate-500">Your linked public profile</p></div></div>
-    {account ? <div className="mt-5 space-y-2 text-sm"><p className="break-all font-semibold text-slate-950">@{account.handle}</p><a className="inline-flex max-w-full items-center gap-1 break-all font-medium text-[#087EA4] underline-offset-2 hover:underline hover:text-[#008BB9] focus-visible:rounded focus-visible:outline-2 focus-visible:outline-[#20BEFF]" href={account.profile_url} target="_blank" rel="noopener noreferrer" aria-label={`Open Kaggle profile for ${account.handle}`}><span className="min-w-0 break-all">{account.profile_url}</span><ExternalLink className="size-4 shrink-0" /></a><p className="text-slate-600">Status: Linked public username · Ownership not verified</p>{lastSuccessfulAt && <p className="text-slate-600">Last successful collection: {formatTimestamp(lastSuccessfulAt)}</p>}</div> : <div className="mt-5"><p className="text-sm text-slate-600">Connect your Kaggle username to organize your data science profile in STALKER.</p><p className="mt-2 text-xs text-slate-500">Linking a username does not verify account ownership or automatically retrieve rankings.</p></div>}
-    {account && <p className="mt-4 text-xs text-slate-500">Changing or disconnecting this username removes its self reported statistics.</p>}
-    <form className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start" onSubmit={(event) => void submit(event)} noValidate><input type="hidden" {...form.register("platform")} value="kaggle" /><div className="min-w-0 flex-1"><label htmlFor="kaggle-handle" className="mb-1 block text-xs font-medium text-slate-600">{account ? "New Kaggle username or profile URL" : "Kaggle username or profile URL"}</label><input id="kaggle-handle" autoComplete="off" aria-invalid={!!form.formState.errors.handle} aria-describedby={form.formState.errors.handle ? "kaggle-handle-error" : undefined} placeholder="example_user" className="ui-input" {...form.register("handle")} />{form.formState.errors.handle && <p id="kaggle-handle-error" role="alert" className="mt-1 text-xs text-red-700">{form.formState.errors.handle.message}</p>}</div><button type="submit" disabled={busy || form.formState.isSubmitting} className="ui-button ui-button-primary shrink-0 sm:mt-5">{busy || form.formState.isSubmitting ? <Loader2 className="size-4 animate-spin" /> : <Link2 className="size-4" />}{account ? "Change account" : "Connect Kaggle"}</button></form>
-    {account ? <button type="button" onClick={() => void onDisconnect().catch(() => {})} disabled={busy} className="mt-4 text-xs font-semibold text-red-700 underline-offset-2 hover:underline focus-visible:rounded focus-visible:outline-2 focus-visible:outline-red-600 disabled:opacity-50">Disconnect Kaggle account</button> : <p className="mt-4 text-xs text-slate-500">You can also manage this link on the <Link href="/platforms" className="font-semibold text-[#087EA4] underline-offset-2 hover:underline hover:text-[#008BB9]">Platforms page</Link>.</p>}
-  </section>;
+  const handleError = form.formState.errors.handle;
+  const saving = busy || form.formState.isSubmitting;
+
+  return (
+    <section className="min-w-0" aria-labelledby="kaggle-account-heading">
+      <header className="flex min-w-0 items-center gap-2.5 border-b border-sidebar-rule pb-3">
+        <Image src="/images/kaggle_logo.png" alt="" width={26} height={26} className="size-6 shrink-0 object-contain" />
+        <h2 id="kaggle-account-heading" className="text-lg font-semibold tracking-tight">Kaggle account</h2>
+      </header>
+      {account ? (
+        <div className="space-y-1 border-b border-sidebar-rule py-3">
+          <a
+            className="inline-flex max-w-full items-center gap-1.5 font-mono text-sm font-semibold underline decoration-sidebar-rule underline-offset-4 hover:decoration-sidebar-ink"
+            href={account.profile_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Open Kaggle profile for ${account.handle}`}
+          >
+            <span className="min-w-0 [overflow-wrap:anywhere]">@{account.handle}</span>
+            <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+          </a>
+          <p className="text-xs leading-5 text-sidebar-muted">Ownership not verified</p>
+          {lastSuccessfulAt && (
+            <p className="text-xs leading-5 text-sidebar-muted">
+              Last successful collection <time dateTime={lastSuccessfulAt} className="block font-medium text-sidebar-ink">{formatTimestamp(lastSuccessfulAt)}</time>
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="mt-3 text-sm leading-6 text-sidebar-muted">Connect your Kaggle username to keep your rankings, tiers, and medals together in STALKER.</p>
+      )}
+
+      <form className="mt-4 flex max-w-lg flex-col items-start gap-2.5" onSubmit={(event) => void submit(event)} noValidate>
+        <input type="hidden" {...form.register("platform")} value="kaggle" />
+        <div className="w-full min-w-0">
+          <label htmlFor="kaggle-handle" className="mb-1.5 block text-xs font-medium text-sidebar-muted">
+            {account ? "New Kaggle username or profile URL" : "Kaggle username or profile URL"}
+          </label>
+          <input
+            id="kaggle-handle"
+            autoComplete="off"
+            aria-invalid={!!handleError}
+            aria-describedby={handleError ? "kaggle-handle-error" : undefined}
+            placeholder="example_user"
+            className="min-h-10 w-full min-w-0 rounded-sm border border-sidebar-rule bg-white px-2.5 text-sm text-sidebar-ink placeholder:text-sidebar-muted/80 aria-invalid:border-rose-800"
+            {...form.register("handle")}
+          />
+          {handleError && <p id="kaggle-handle-error" role="alert" className="mt-1.5 text-xs text-rose-800">{handleError.message}</p>}
+        </div>
+        <button
+          type="submit"
+          disabled={saving}
+          className={account
+            ? "inline-flex min-h-10 items-center gap-1.5 rounded-sm border border-sidebar-rule bg-white px-2.5 text-xs font-semibold hover:enabled:border-sidebar-ink hover:enabled:bg-[#f5f5ef]"
+            : "inline-flex min-h-10 items-center gap-2 rounded-sm bg-sidebar-ink px-3 text-sm font-semibold text-white hover:enabled:bg-[#3c4234]"}
+        >
+          {saving ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <Link2 aria-hidden="true" className="size-4" />}
+          {account ? "Change account" : "Connect Kaggle"}
+        </button>
+      </form>
+
+      {account ? (
+        <div className="mt-4 border-t border-sidebar-rule pt-3">
+          <p className="text-xs leading-5 text-sidebar-muted">Changing or disconnecting this username removes its self reported statistics.</p>
+          <button
+            type="button"
+            onClick={() => void onDisconnect().catch(() => {})}
+            disabled={busy}
+            className="mt-1 min-h-8 text-left text-xs font-semibold text-rose-800 underline-offset-4 hover:enabled:underline"
+          >
+            Disconnect Kaggle account
+          </button>
+        </div>
+      ) : (
+        <p className="mt-3 text-xs text-sidebar-muted">
+          Manage linked accounts on the <Link href="/platforms" className="font-semibold text-sidebar-ink underline decoration-sidebar-rule underline-offset-4 hover:decoration-sidebar-ink">Platforms page</Link>.
+        </p>
+      )}
+    </section>
+  );
 }

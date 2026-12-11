@@ -51,7 +51,7 @@ Module._load = function (request, parent, ...rest) {
       events: async (page, name, filters) => { dashboardCalls.push(["events", page, filters]); return { count: 0, next: null, previous: null, results: [] }; },
       projects: (page, size, title, filters) => { dashboardCalls.push(["projects", page, filters]); return dashboardProjects(page, filters); },
     } };
-    if (request === "./devpost-integration") return { DevpostIntegration: () => null };
+    if (request === "./devpost-integration") return { DevpostIntegration: () => require("react").createElement("textarea", { "aria-label": "Devpost draft" }) };
     if (request === "./hackathon-entry-form") return { HackathonEntryForm: () => null };
     if (request === "./hackathon-detail") return { HackathonDetail: () => null, Editor: () => null };
     if (request === "./project-management-card") return { ProjectManagementCard: ({ project }) => require("react").createElement("div", { "data-project": project.title }, project.title) };
@@ -74,7 +74,7 @@ const { HackathonPageContent } = require("../src/features/hackathons/components/
 
 function reset() { document.body.innerHTML = "<div id='root'></div>"; reviewChanges = []; }
 async function mount(element) { const root = createRoot(document.getElementById("root")); await act(async () => root.render(element)); return root; }
-async function click(label) { const button = [...document.querySelectorAll("button")].find((item) => item.textContent.includes(label)); assert.ok(button, label); await act(async () => button.dispatchEvent(new MouseEvent("click", { bubbles: true }))); }
+async function click(label, scope = document) { const button = [...scope.querySelectorAll("button")].find((item) => item.textContent.includes(label)); assert.ok(button, label); await act(async () => button.dispatchEvent(new MouseEvent("click", { bubbles: true }))); }
 async function type(node, value) { await act(async () => { Object.getOwnPropertyDescriptor(node.constructor.prototype, "value").set.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); node.dispatchEvent(new Event("change", { bubbles: true })); }); }
 function projectDetail() {
   return { project: { id: 4, title: "Shared build", description: "Full description", technologies: ["Python", "React"], source: "devpost",
@@ -104,8 +104,14 @@ test("public profile includes Devpost and DoraHacks accounts without changing co
 test("project and event filter controls expose all options and reset", async () => {
   reset(); const changes = [];
   const root = await mount(React.createElement(ProjectDiscoveryFilters, { filters: initialProjectFilters, onChange: (value) => changes.push(value), onReset: () => changes.push("reset") }));
-  assert.match(document.body.textContent, /All sources/);
+  const moreFilters = document.querySelector('button[aria-expanded]');
+  const advancedFilters = document.getElementById(moreFilters.getAttribute("aria-controls"));
+  assert.equal(advancedFilters.hidden, true);
   assert.match(document.body.textContent, /Title Z–A/);
+  await click("More filters");
+  assert.equal(moreFilters.getAttribute("aria-expanded"), "true");
+  assert.equal(advancedFilters.hidden, false);
+  assert.match(advancedFilters.textContent, /All sources/);
   await click("Reset project filters");
   assert.equal(changes.at(-1), "reset");
   await act(async () => root.unmount());
@@ -124,25 +130,68 @@ test("dashboard filters reset pagination and ignore late search responses", asyn
   };
   const root = await mount(React.createElement(HackathonPageContent));
   await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
-  const nextProject = [...document.querySelectorAll("button")].filter((item) => item.textContent === "Next").at(-1);
-  await act(async () => nextProject.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  const projectsTab = document.getElementById("hackathon-tab-projects");
+  assert.ok(projectsTab);
+  await act(async () => projectsTab.click());
+  const projectsPanel = document.getElementById("hackathon-panel-projects");
+  assert.ok(projectsPanel);
+  assert.equal(projectsPanel.hidden, false);
+  await click("Next", projectsPanel);
   await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
   assert.ok(dashboardCalls.some(([name, page]) => name === "projects" && page === 2));
-  const search = [...document.querySelectorAll("input")].find((item) => item.placeholder === "Title or description");
+  const search = projectsPanel.querySelector('input[placeholder="Title or description"]');
+  assert.ok(search);
   await type(search, "first");
   await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
   assert.ok(dashboardCalls.some(([name, page, filters]) => name === "projects" && page === 1 && filters.search === "first"));
   await type(search, "second");
   await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
   await act(async () => resolveSecond({ count: 1, results: [{ id: 9, title: "Second result" }], next: null, previous: null }));
-  assert.match(document.body.textContent, /Second result/);
+  assert.match(projectsPanel.textContent, /Second result/);
   await act(async () => resolveFirst({ count: 1, results: [{ id: 8, title: "First result" }], next: null, previous: null }));
-  assert.match(document.body.textContent, /Second result/);
-  assert.ok(!document.querySelector('[data-project="First result"]'));
-  await click("Reset project filters");
+  assert.match(projectsPanel.textContent, /Second result/);
+  assert.ok(!projectsPanel.querySelector('[data-project="First result"]'));
+  await click("More filters", projectsPanel);
+  await click("Reset project filters", projectsPanel);
   await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
   assert.equal(dashboardCalls.at(-1)[2].search, "");
   await act(async () => root.unmount());
+});
+
+test("hackathon tabs support keyboard navigation and keep a Devpost draft mounted after first visit", async (t) => {
+  reset();
+  dashboardProjects = async () => ({ count: 0, results: [], previous: null, next: null });
+  const root = await mount(React.createElement(HackathonPageContent));
+  t.after(() => act(async () => root.unmount()));
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 10)));
+  const eventsTab = document.getElementById("hackathon-tab-events");
+  const projectsTab = document.getElementById("hackathon-tab-projects");
+  const devpostTab = document.getElementById("hackathon-tab-devpost");
+  assert.ok(eventsTab && projectsTab && devpostTab);
+  const press = (tab, key) => act(async () => tab.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true })));
+
+  assert.equal(eventsTab.getAttribute("aria-selected"), "true");
+  assert.equal(document.querySelector('[aria-label="Devpost draft"]'), null);
+  await press(eventsTab, "ArrowRight");
+  assert.equal(document.activeElement, projectsTab);
+  assert.equal(projectsTab.getAttribute("aria-selected"), "true");
+  await press(projectsTab, "End");
+  assert.equal(document.activeElement, devpostTab);
+  assert.equal(devpostTab.getAttribute("aria-selected"), "true");
+
+  const devpostPanel = document.getElementById("hackathon-panel-devpost");
+  assert.ok(devpostPanel);
+  const draft = devpostPanel.querySelector('[aria-label="Devpost draft"]');
+  assert.ok(draft);
+  await type(draft, "saved draft while switching tabs");
+  await press(devpostTab, "Home");
+  assert.equal(document.activeElement, eventsTab);
+  assert.equal(devpostPanel.hidden, true);
+  await press(eventsTab, "ArrowLeft");
+  assert.equal(document.activeElement, devpostTab);
+  assert.equal(devpostPanel.hidden, false);
+  assert.equal(devpostPanel.querySelector('[aria-label="Devpost draft"]'), draft);
+  assert.equal(draft.value, "saved draft while switching tabs");
 });
 
 test("management card shows data and protects imported metadata controls", () => {
@@ -170,7 +219,7 @@ test("duplicate review changes decisions without a merge action", async () => {
     reviews: { count: 0, results: [], next: null, previous: null } };
   const root = await mount(React.createElement(DuplicateReviewPanel));
   await act(async () => new Promise((resolve) => setTimeout(resolve, 5)));
-  assert.match(document.body.textContent, /does not merge/);
+  assert.ok(![...document.querySelectorAll("button")].some((button) => /\bmerge\b/i.test(button.textContent)));
   await click("Mark related");
   assert.equal(reviewChanges[0].decision, "related");
   await click("Mark distinct");

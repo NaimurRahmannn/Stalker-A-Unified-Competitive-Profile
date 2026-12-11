@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { ArrowUpRight, Upload } from "lucide-react";
+import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { toast } from "sonner";
@@ -17,6 +19,10 @@ import { ImportPreviewDetails } from "./import-preview-details";
 
 const accountFormSchema = z.object({ reference: devpostAccountSchema });
 type AccountValues = z.infer<typeof accountFormSchema>;
+
+const outlineAction = "inline-flex min-h-10 items-center justify-center gap-2 rounded-sm border border-sidebar-rule bg-white px-3 text-sm font-semibold text-sidebar-ink hover:border-sidebar-ink hover:bg-[#f5f5ef] disabled:opacity-45";
+const primaryAction = "inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-sidebar-ink px-3 text-sm font-semibold text-white hover:bg-[#3d442f] disabled:opacity-45";
+const controlClass = "min-w-0 w-full rounded-sm border border-sidebar-rule bg-white px-3 py-2 text-sm text-sidebar-ink placeholder:text-sidebar-muted";
 
 export function DevpostIntegration({ onImported }: { onImported: () => Promise<void> }) {
   const [account, setAccount] = useState<PlatformAccount | null>(null);
@@ -121,45 +127,118 @@ export function DevpostIntegration({ onImported }: { onImported: () => Promise<v
     finally { setBusy(false); }
   };
 
-  return <section className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="devpost-heading">
-    <div><h2 id="devpost-heading" className="text-lg font-semibold text-slate-950">Devpost Integration</h2>
-      <p className="mt-1 text-sm text-slate-600">Link a profile and import your own structured JSON. Linking and uploaded data do not verify ownership or achievements. Automatic Devpost fetching is unavailable.</p></div>
-    {error && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{error}</div>}
-    {loading ? <p role="status" className="text-sm text-slate-500">Loading Devpost integration…</p> : <>
-      <div className="rounded-xl border border-slate-200 p-4">
-        <h3 className="font-semibold">Profile connection</h3>
-        {account && <p className="mt-2 text-sm text-slate-600">Linked: <a className="font-medium text-violet-700 underline" href={account.profile_url} target="_blank" rel="noreferrer">{account.profile_url}</a> · {account.ownership_verified ? "Ownership verified" : "Ownership not verified"}</p>}
-        <form onSubmit={saveAccount} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-start" noValidate>
-          <div className="min-w-0 flex-1"><label htmlFor="devpost-reference" className="text-xs font-semibold text-slate-600">Devpost username or profile URL</label>
-            <input id="devpost-reference" {...register("reference")} className="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="example_user or https://devpost.com/example_user" />
-            {errors.reference && <p className="mt-1 text-xs text-rose-700">{errors.reference.message}</p>}</div>
-          <button disabled={busy || isSubmitting} className="ui-button ui-button-primary sm:mt-5">{account ? "Change profile" : "Link profile"}</button>
-          {account && <button type="button" disabled={busy} onClick={() => void unlink()} className="rounded-lg border border-slate-300 px-4 py-2 text-sm disabled:opacity-50 sm:mt-5">Unlink</button>}
-        </form>
-        {account && <p className="mt-2 text-xs text-amber-800">Changing this handle invalidates pending previews. Historical records and manual achievements remain unchanged.</p>}
-      </div>
-      {account && <div className="rounded-xl border border-slate-200 p-4">
-        <h3 className="font-semibold">Import data</h3>
-        <p className="mt-1 text-xs text-slate-600">Use the STALKER JSON v1 format, not an official Devpost export. Maximum 1 MB of document data, 100 projects, and 20 submissions per project. Project-only entries are welcome.</p>
-        <p className="mt-1 text-xs text-amber-800">The schema example is demonstration data. Replace every placeholder with your own project and hackathon details before previewing.</p>
-        <div className="mt-3 flex flex-wrap gap-3"><label className="cursor-pointer rounded-lg border border-slate-300 px-3 py-2 text-sm">Choose JSON file<input type="file" accept=".json,application/json" className="sr-only" onChange={(event) => void selectFile(event.target.files?.[0])} /></label>
-          <button type="button" onClick={() => { clearPreview(); setDocumentText(JSON.stringify(exampleDocument(account.handle), null, 2)); }} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">Load schema example</button></div>
-        <label htmlFor="devpost-json" className="mt-3 block text-xs font-semibold text-slate-600">JSON document</label>
-        <textarea id="devpost-json" value={documentText} maxLength={DEVPOST_REQUEST_LIMIT} onChange={(event) => { clearPreview(); setDocumentText(event.target.value); }} rows={10} spellCheck={false} className="mt-1 w-full rounded-lg border border-slate-300 p-3 font-mono text-xs" placeholder="Paste STALKER JSON v1 here or choose a file" />
-        <button type="button" disabled={busy || !documentText.trim()} onClick={() => void previewImport()} className="ui-button ui-button-primary mt-3">{busy ? "Working…" : "Preview import"}</button>
-      </div>}
-      {preview && <div className="rounded-xl border border-violet-200 bg-violet-50 p-4">
-        <h3 className="font-semibold">Import preview</h3>
-        <ImportPreviewDetails preview={preview} />
-        <label className="mt-3 flex items-start gap-2 text-xs text-slate-700"><input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5" />I reviewed these changes and want to import this user-provided data.</label>
-        <button type="button" disabled={busy || !confirmed || preview.conflicts.length > 0} onClick={() => void applyImport()} className="ui-button ui-button-primary mt-3">Confirm import</button>
-      </div>}
-      {result && <div role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900"><h3 className="font-semibold">Import completed</h3><p>{result.created_count} created · {result.updated_count} updated · {result.skipped_count} skipped</p><p>{result.result.events_created ?? 0} hackathons, {result.result.participations_created ?? 0} participations, and {result.result.submissions_created ?? 0} submissions created.</p>{result.result.warnings?.map((warning, index) => <p key={`${index}-${warning}`} className="mt-1 text-xs">{warning}</p>)}</div>}
-      <DuplicateReviewPanel refreshKey={result?.id ?? 0} />
-      <div className="rounded-xl border border-slate-200 p-4"><h3 className="font-semibold">Import history</h3>
-        {history?.count ? <div className="mt-3 space-y-2">{history.results.map((run) => <div key={run.id} className="rounded-lg border border-slate-100 p-3 text-xs"><p className="font-medium">{run.status} · {run.profile_handle} · {new Date(run.started_at).toLocaleString()}</p><p>{run.projects_processed} projects · {run.created_count} created · {run.updated_count} updated · {run.skipped_count} skipped · {run.error_count} errors</p>{run.result.error && <p className="text-rose-700">{run.result.error}</p>}</div>)}</div> : <p className="mt-2 text-sm text-slate-500">No imports yet.</p>}
-        <div className="mt-3 flex items-center justify-between text-xs"><button disabled={!history?.previous} onClick={() => setHistoryPage((page) => page - 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Previous</button><span>Page {historyPage}</span><button disabled={!history?.next} onClick={() => setHistoryPage((page) => page + 1)} className="rounded-lg border border-slate-300 px-3 py-1.5 disabled:opacity-40">Next</button></div>
-      </div>
-    </>}
-  </section>;
+  return (
+    <section aria-labelledby="devpost-heading" className="min-w-0 space-y-7">
+      <header className="flex min-w-0 items-start gap-3.5">
+        <Image src="/images/devpost-logo.png" alt="" width={36} height={36} sizes="36px" className="size-9 shrink-0 object-contain" />
+        <div className="min-w-0">
+          <h2 id="devpost-heading" className="text-xl font-semibold tracking-tight">Import from Devpost</h2>
+          <p className="mt-1 text-sm leading-6 text-sidebar-muted">Link your Devpost profile and import your project records with STALKER JSON v1.</p>
+        </div>
+      </header>
+
+      {error && <p role="alert" className="border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 [overflow-wrap:anywhere]">{error}</p>}
+      {loading ? <p role="status" className="text-sm text-sidebar-muted">Loading Devpost integration…</p> : <>
+        <section aria-labelledby="devpost-profile-heading" className="grid min-w-0 gap-4 border-y border-sidebar-rule py-4 sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-6">
+          <div className="min-w-0 space-y-1.5">
+            <h3 id="devpost-profile-heading" className="font-semibold tracking-tight">Profile connection</h3>
+            {account ? (
+              <div className="space-y-1 text-xs leading-5 text-sidebar-muted">
+                <a href={account.profile_url} target="_blank" rel="noopener noreferrer" className="inline-flex max-w-full items-center gap-1 font-mono text-sidebar-ink underline decoration-sidebar-rule underline-offset-4 hover:decoration-sidebar-ink">
+                  <span className="min-w-0 [overflow-wrap:anywhere]">{account.profile_url}</span>
+                  <ArrowUpRight aria-hidden="true" className="size-3 shrink-0" />
+                </a>
+                <p>{account.ownership_verified ? "Ownership verified" : "Ownership not verified"}</p>
+              </div>
+            ) : <p className="text-sm leading-5 text-sidebar-muted">Connect a profile to start an import.</p>}
+          </div>
+          <form onSubmit={saveAccount} className="grid min-w-0 gap-y-3" noValidate>
+            <label htmlFor="devpost-reference" className="space-y-1 text-xs font-semibold text-sidebar-muted">
+              <span className="block">Devpost username or profile URL</span>
+              <input id="devpost-reference" {...register("reference")} className={`${controlClass} min-h-10 font-normal`} placeholder="example_user or https://devpost.com/example_user" />
+              {errors.reference && <span className="block font-medium text-rose-800">{errors.reference.message}</span>}
+            </label>
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="submit" disabled={busy || isSubmitting} className={account ? outlineAction : primaryAction}>{account ? "Change profile" : "Link profile"}</button>
+              {account && <button type="button" disabled={busy} onClick={() => void unlink()} className="min-h-10 px-3 text-sm font-semibold text-rose-800 hover:underline disabled:opacity-45">Unlink</button>}
+            </div>
+            {account && <p className="text-xs leading-5 text-sidebar-muted">Changing your profile invalidates pending previews.</p>}
+          </form>
+        </section>
+
+        <div className="grid min-w-0 items-start gap-7 xl:grid-cols-[minmax(0,1fr)_minmax(14rem,0.44fr)]">
+          <div className="min-w-0 space-y-7">
+            {account && (
+              <section aria-labelledby="devpost-import-heading" className="min-w-0">
+                <h3 id="devpost-import-heading" className="text-lg font-semibold tracking-tight">Import data</h3>
+                <p className="mt-1.5 text-sm leading-6 text-sidebar-muted">Use the STALKER JSON v1 format. Imports can include up to 100 projects and 20 submissions per project, with a 1 MB document limit. Projects can be imported on their own.</p>
+                <div className="mt-4 space-y-3 border-y border-sidebar-rule bg-[#f5f5ef] p-3 sm:p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <label className={`${outlineAction} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sidebar-ink`}>
+                      <Upload aria-hidden="true" className="size-4" />
+                      Choose JSON file
+                      <input type="file" accept=".json,application/json" className="sr-only" onChange={(event) => void selectFile(event.target.files?.[0])} />
+                    </label>
+                    <button type="button" onClick={() => { clearPreview(); setDocumentText(JSON.stringify(exampleDocument(account.handle), null, 2)); }} className={outlineAction}>Load schema example</button>
+                  </div>
+                  <p className="text-xs leading-5 text-sidebar-muted">The schema example is demonstration data. Replace its placeholders with your own details before previewing.</p>
+                  <label htmlFor="devpost-json" className="block space-y-1 text-xs font-semibold text-sidebar-muted">
+                    <span className="block">JSON document</span>
+                    <textarea id="devpost-json" value={documentText} maxLength={DEVPOST_REQUEST_LIMIT} onChange={(event) => { clearPreview(); setDocumentText(event.target.value); }} rows={9} spellCheck={false} className={`${controlClass} block resize-y font-mono font-normal`} placeholder="Paste STALKER JSON v1 here or choose a file" />
+                  </label>
+                  <button type="button" disabled={busy || !documentText.trim()} onClick={() => void previewImport()} className={primaryAction}>{busy ? "Working…" : "Preview import"}</button>
+                </div>
+              </section>
+            )}
+
+            {preview && (
+              <section aria-labelledby="devpost-preview-heading" className="min-w-0 border-t border-sidebar-rule pt-4">
+                <h3 id="devpost-preview-heading" className="text-lg font-semibold tracking-tight">Import preview</h3>
+                <ImportPreviewDetails preview={preview} />
+                <label className="mt-4 flex items-start gap-2 text-sm leading-5 text-sidebar-ink">
+                  <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-sidebar-ink" />
+                  I reviewed these changes and want to import this user-provided data.
+                </label>
+                <button type="button" disabled={busy || !confirmed || preview.conflicts.length > 0} onClick={() => void applyImport()} className={`${primaryAction} mt-3`}>Confirm import</button>
+              </section>
+            )}
+
+            {result && (
+              <div role="status" className="space-y-1 border-l-2 border-[#6f7c49] bg-[#f5f5ef] p-3 text-sm leading-5 text-sidebar-ink sm:p-4">
+                <h3 className="font-semibold">Import completed</h3>
+                <p className="font-mono text-xs tabular-nums">{result.created_count} created · {result.updated_count} updated · {result.skipped_count} skipped</p>
+                <p className="text-xs text-sidebar-muted">{result.result.events_created ?? 0} hackathons, {result.result.participations_created ?? 0} participations, and {result.result.submissions_created ?? 0} submissions created.</p>
+                {result.result.warnings?.map((warning, index) => <p key={`${index}-${warning}`} className="text-xs [overflow-wrap:anywhere]">{warning}</p>)}
+              </div>
+            )}
+
+            <DuplicateReviewPanel refreshKey={result?.id ?? 0} />
+          </div>
+
+          <section aria-labelledby="devpost-history-heading" className="min-w-0">
+            <h3 id="devpost-history-heading" className="mb-3 text-lg font-semibold tracking-tight">Import history</h3>
+            {history?.count ? (
+              <ol className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+                {history.results.map((run) => (
+                  <li key={run.id} className="space-y-1 py-3 text-xs leading-5">
+                    <p className="font-semibold capitalize [overflow-wrap:anywhere]">{run.status} <span className="font-normal normal-case text-sidebar-muted">· {run.profile_handle}</span></p>
+                    <time dateTime={run.started_at} className="block font-mono text-sidebar-muted">{new Date(run.started_at).toLocaleString()}</time>
+                    <p className="text-sidebar-muted">{run.projects_processed} projects · {run.created_count} created · {run.updated_count} updated · {run.skipped_count} skipped · {run.error_count} errors</p>
+                    {run.result.error && <p className="text-rose-800 [overflow-wrap:anywhere]">{run.result.error}</p>}
+                  </li>
+                ))}
+              </ol>
+            ) : <p className="border-y border-sidebar-rule py-3 text-sm text-sidebar-muted">No imports yet.</p>}
+            {history && (history.previous || history.next) && (
+              <nav aria-label="Import history pages" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-sidebar-muted">
+                <button type="button" disabled={!history.previous} onClick={() => setHistoryPage((page) => page - 1)} className={outlineAction}>Previous</button>
+                <span className="font-mono tabular-nums">Page {historyPage}</span>
+                <button type="button" disabled={!history.next} onClick={() => setHistoryPage((page) => page + 1)} className={outlineAction}>Next</button>
+              </nav>
+            )}
+          </section>
+        </div>
+      </>}
+    </section>
+  );
 }

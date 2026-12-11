@@ -16,6 +16,8 @@ const blank: Draft = {
   rank_status: "ranked", global_rank: "", highest_rank: "", tier: "", points: "",
   gold_medals: "", silver_medals: "", bronze_medals: "",
 };
+const controlClass = "min-h-10 w-full min-w-0 rounded-sm border border-sidebar-rule bg-white px-2.5 text-sm font-normal text-sidebar-ink";
+const labelClass = "block min-w-0 text-xs font-medium leading-5 text-sidebar-muted";
 
 function fromOverview(overview: KaggleOverviewResponse, track: KaggleTrack): Draft {
   const row = overview.manual_tracks?.[track];
@@ -92,19 +94,106 @@ export function KaggleManualEditor({ overview, onChanged }: {
     }
   }
 
-  const field = (name: Field, label: string, step = "1") => <label className="block min-w-0 text-xs font-medium text-slate-700" key={name}>
-    {label}<input type="number" min={name.includes("medals") || name === "points" ? "0" : "1"} step={step} value={draft[name]}
-      onChange={(event) => setField(name, event.target.value)} disabled={busy}
-      className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none focus-visible:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-200 disabled:opacity-60" />
-  </label>;
+  const field = (name: Field, label: string, step = "1") => (
+    <label className={labelClass}>
+      {label}
+      <input
+        type="number"
+        min={name.includes("medals") || name === "points" ? "0" : "1"}
+        step={step}
+        value={draft[name]}
+        onChange={(event) => setField(name, event.target.value)}
+        disabled={busy}
+        className={`mt-1 ${controlClass}`}
+      />
+    </label>
+  );
 
-  return <section className="rounded-2xl border border-sky-200/80 bg-white p-5 shadow-sm sm:p-6" aria-labelledby="manual-kaggle-heading">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><h2 id="manual-kaggle-heading" className="text-lg font-semibold text-slate-950">Enter your Kaggle statistics</h2><p className="mt-1 max-w-2xl text-sm text-slate-600">Add each track manually. These figures are self reported and are not verified against Kaggle. You can update or remove them anytime.</p></div><span className="rounded-full bg-[#E8F8FE] px-3 py-1 text-xs font-semibold text-[#087EA4] ring-1 ring-sky-200/60">Manual entry</span></div>
-    <form onSubmit={(event) => void save(event)} className="mt-5 space-y-4">
-      <div className="grid gap-4 sm:grid-cols-2"><label className="block text-xs font-medium text-slate-700">Track<select value={track} onChange={(event) => { const next = event.target.value as KaggleTrack; setTrack(next); setDraft(fromOverview(overview, next)); setError(null); }} disabled={busy} className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none focus-visible:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-200">{tracks.map((item) => <option value={item} key={item}>{trackLabels[item]}</option>)}</select></label><label className="block text-xs font-medium text-slate-700">Ranking status<select value={draft.rank_status} onChange={(event) => setDraft((current) => ({ ...current, rank_status: event.target.value as KaggleRankStatus }))} disabled={busy} className="mt-1 h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none focus-visible:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-200"><option value="ranked">Ranked</option><option value="unranked">Unranked</option><option value="unknown">Unknown</option></select></label></div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{draft.rank_status === "ranked" && field("global_rank", "Current global rank")}{field("highest_rank", "Highest global rank")}{draft.rank_status !== "unranked" && <label className="block text-xs font-medium text-slate-700">Tier<div className="mt-1 flex items-center gap-2"><select value={draft.tier} onChange={(event) => setDraft((current) => ({ ...current, tier: event.target.value }))} disabled={busy} className="h-10 min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-950 outline-none focus-visible:border-sky-500 focus-visible:ring-2 focus-visible:ring-sky-200"><option value="">Not available</option>{KAGGLE_TIERS.map((tier) => <option value={tier} key={tier}>{tier}</option>)}</select>{draft.tier && <KaggleTierIcon tier={draft.tier} className="size-8 shrink-0" />}</div></label>}{draft.rank_status !== "unranked" && field("points", "Ranking points", "0.0001")}{field("gold_medals", "Gold medals")}{field("silver_medals", "Silver medals")}{field("bronze_medals", "Bronze medals")}</div>
-      {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
-      <div className="flex flex-wrap items-center gap-3"><button type="submit" disabled={busy} className="ui-button ui-button-primary">{busy && <Loader2 className="size-4 animate-spin" />}Save {trackLabels[track]}</button>{existing && <button type="button" onClick={() => void remove()} disabled={busy} className="ui-button ui-button-secondary">Remove entry</button>}</div>
-    </form>
-  </section>;
+  return (
+    <section className="min-w-0 border-y border-sidebar-rule bg-[#f5f5ef] px-3.5 py-4 sm:px-5 sm:py-5" aria-labelledby="manual-kaggle-heading">
+      <h2 id="manual-kaggle-heading" tabIndex={-1} className="text-lg font-semibold tracking-tight">Enter your Kaggle statistics</h2>
+      <p className="mt-1 text-sm leading-5 text-sidebar-muted">Entries are self reported and can be edited or removed.</p>
+
+      <form onSubmit={(event) => void save(event)} className="mt-4 min-w-0 space-y-4">
+        <div className="grid min-w-0 grid-cols-2 gap-3 sm:gap-4">
+          <label className={labelClass}>
+            Track
+            <select
+              value={track}
+              onChange={(event) => {
+                const next = event.target.value as KaggleTrack;
+                setTrack(next);
+                setDraft(fromOverview(overview, next));
+                setError(null);
+              }}
+              disabled={busy}
+              className={`mt-1 ${controlClass}`}
+            >
+              {tracks.map((item) => <option value={item} key={item}>{trackLabels[item]}</option>)}
+            </select>
+          </label>
+          <label className={labelClass}>
+            Ranking status
+            <select
+              value={draft.rank_status}
+              onChange={(event) => setDraft((current) => ({ ...current, rank_status: event.target.value as KaggleRankStatus }))}
+              disabled={busy}
+              className={`mt-1 ${controlClass}`}
+            >
+              <option value="ranked">Ranked</option>
+              <option value="unranked">Unranked</option>
+              <option value="unknown">Unknown</option>
+            </select>
+          </label>
+        </div>
+
+        <div className="grid min-w-0 grid-cols-2 items-start gap-3 border-t border-sidebar-rule pt-3 sm:gap-4 2xl:grid-cols-4">
+          {draft.rank_status === "ranked" && field("global_rank", "Current global rank")}
+          {field("highest_rank", "Highest global rank")}
+          {draft.rank_status !== "unranked" && (
+            <label className={labelClass}>
+              Tier
+              <span className="mt-1 flex min-w-0 items-center gap-1.5">
+                <select
+                  value={draft.tier}
+                  onChange={(event) => setDraft((current) => ({ ...current, tier: event.target.value }))}
+                  disabled={busy}
+                  className={`flex-1 ${controlClass}`}
+                >
+                  <option value="">Not available</option>
+                  {KAGGLE_TIERS.map((tier) => <option value={tier} key={tier}>{tier}</option>)}
+                </select>
+                {draft.tier && <KaggleTierIcon tier={draft.tier} className="size-5 shrink-0" />}
+              </span>
+            </label>
+          )}
+          {draft.rank_status !== "unranked" && field("points", "Ranking points", "0.0001")}
+        </div>
+
+        <div className="grid min-w-0 grid-cols-3 gap-2.5 border-t border-sidebar-rule pt-3 sm:gap-4">
+          {field("gold_medals", "Gold medals")}
+          {field("silver_medals", "Silver medals")}
+          {field("bronze_medals", "Bronze medals")}
+        </div>
+
+        {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
+        <div className="flex flex-wrap items-center gap-2.5">
+          <button type="submit" disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-sidebar-ink px-3 text-sm font-semibold text-white hover:enabled:bg-[#3c4234]">
+            {busy && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
+            Save {trackLabels[track]}
+          </button>
+          {existing && (
+            <button
+              type="button"
+              onClick={() => void remove()}
+              disabled={busy}
+              className="inline-flex min-h-10 items-center rounded-sm border border-sidebar-rule bg-white px-3 text-sm font-semibold text-rose-800 hover:enabled:border-rose-800"
+            >
+              Remove entry
+            </button>
+          )}
+        </div>
+      </form>
+    </section>
+  );
 }

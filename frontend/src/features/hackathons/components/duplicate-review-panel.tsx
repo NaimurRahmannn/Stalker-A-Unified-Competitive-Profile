@@ -6,11 +6,14 @@ import type { DuplicateReview, DuplicateReviewListing } from "../types";
 import { getApiErrorMessage } from "@/lib/utils";
 
 function RecordSummary({ label, record }: { label: string; record: DuplicateReview["manual"] }) {
-  return <div className="min-w-0 rounded-lg border border-slate-200 bg-white p-3"><p className="text-[11px] font-semibold uppercase text-slate-500">{label}</p>
-    <p className="mt-1 wrap-break-word font-medium text-slate-900">{record.title || record.name}</p>
-    <p className="mt-1 break-all text-xs text-slate-500">{record.project_url || record.event_url || record.repository_url || "No primary URL"}</p>
-    {record.is_public != null && <p className="mt-1 text-xs text-slate-600">{record.is_public ? "Published" : "Private"}</p>}
-  </div>;
+  return (
+    <div className="min-w-0 space-y-1 bg-[#f5f5ef] p-3">
+      <p className="font-mono text-[11px] text-sidebar-muted">{label}</p>
+      <p className="text-sm font-semibold text-sidebar-ink [overflow-wrap:anywhere]">{record.title || record.name}</p>
+      <p className="font-mono text-xs leading-5 text-sidebar-muted [overflow-wrap:anywhere]">{record.project_url || record.event_url || record.repository_url || "No primary URL"}</p>
+      {record.is_public != null && <p className="text-xs text-sidebar-muted">{record.is_public ? "Published" : "Private"}</p>}
+    </div>
+  );
 }
 
 export function DuplicateReviewPanel({ refreshKey = 0 }: { refreshKey?: number }) {
@@ -47,21 +50,50 @@ export function DuplicateReviewPanel({ refreshKey = 0 }: { refreshKey?: number }
 
   const candidateIds = new Set(listing?.candidates.map((row) => row.id).filter(Boolean));
   const rows = [...(listing?.candidates ?? []), ...(listing?.reviews.results ?? []).filter((row) => !candidateIds.has(row.id))];
-  return <section aria-labelledby="duplicate-review-heading" className="rounded-xl border border-slate-200 p-4">
-    <h3 id="duplicate-review-heading" className="font-semibold">Possible duplicate review</h3>
-    <p className="mt-1 text-xs text-slate-600">URL matches are suggestions. Marking records related does not merge, delete, publish, or verify either record.</p>
-    {error && <p role="alert" className="mt-2 text-xs text-rose-700">{error} <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button></p>}
-    {loading ? <p role="status" className="mt-3 text-sm text-slate-500">Loading reviews…</p> : rows.length === 0 ?
-      <p className="mt-3 text-sm text-slate-500">No possible matches or saved reviews yet.</p> :
-      <div className="mt-3 space-y-3">{rows.map((row) => { const key = `${row.record_type}-${row.manual.id}-${row.imported.id}`; return <article key={key} className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-        <div className="flex flex-wrap justify-between gap-2"><p className="text-xs font-semibold capitalize text-violet-700">{row.record_type} · {row.reason}</p>
-          <p className="text-xs text-slate-600">Review: {row.decision}</p></div>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2"><RecordSummary label="Manual" record={row.manual} /><RecordSummary label="Devpost import" record={row.imported} /></div>
-        <div className="mt-3 flex flex-wrap gap-2">{([ ["related", "Mark related"], ["distinct", "Mark distinct"], ["unresolved", "Leave unresolved"] ] as const).map(([value, label]) =>
-          <button key={value} type="button" disabled={!!busy || row.decision === value} onClick={() => void decide(row, value)}
-            className="rounded-lg border border-violet-200 px-3 py-1.5 text-xs font-semibold text-violet-700 disabled:opacity-40">{busy === key ? "Saving…" : label}</button>)}</div>
-      </article>; })}</div>}
-    {listing && (listing.reviews.next || listing.reviews.previous) && <div className="mt-3 flex items-center justify-between text-xs"><button type="button" disabled={!listing.reviews.previous || !!busy} onClick={() => setPage((current) => current - 1)}>Previous reviews</button>
-      <span>Saved reviews page {page}</span><button type="button" disabled={!listing.reviews.next || !!busy} onClick={() => setPage((current) => current + 1)}>Next reviews</button></div>}
-  </section>;
+  return (
+    <section aria-labelledby="duplicate-review-heading" className="min-w-0">
+      <h3 id="duplicate-review-heading" className="text-lg font-semibold tracking-tight">Possible duplicate review</h3>
+      <p className="mt-1.5 text-xs leading-5 text-sidebar-muted">URL matches are suggestions. Marking records related does not merge, delete, publish, or verify either record.</p>
+      {error && <p role="alert" className="mt-2 text-xs leading-5 text-rose-800 [overflow-wrap:anywhere]">{error} <button type="button" onClick={() => void load()} className="font-semibold underline">Retry</button></p>}
+      {loading ? (
+        <p role="status" className="mt-3 border-y border-sidebar-rule py-3 text-sm text-sidebar-muted">Loading reviews…</p>
+      ) : rows.length === 0 ? (
+        <p className="mt-3 border-y border-sidebar-rule py-3 text-sm text-sidebar-muted">No possible matches or saved reviews yet.</p>
+      ) : (
+        <div className="mt-3 divide-y divide-sidebar-rule border-y border-sidebar-rule">
+          {rows.map((row) => {
+            const key = `${row.record_type}-${row.manual.id}-${row.imported.id}`;
+
+            return (
+              <article key={key} className="space-y-3 py-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-xs leading-5">
+                  <p className="font-semibold [overflow-wrap:anywhere]"><span className="capitalize">{row.record_type}</span> · {row.reason}</p>
+                  <p className="font-mono capitalize text-sidebar-muted">{row.decision}</p>
+                </div>
+                <div className="grid gap-px border border-sidebar-rule bg-sidebar-rule sm:grid-cols-2">
+                  <RecordSummary label="Manual" record={row.manual} />
+                  <RecordSummary label="Devpost import" record={row.imported} />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {([ ["related", "Mark related"], ["distinct", "Mark distinct"], ["unresolved", "Leave unresolved"] ] as const).map(([value, label]) => (
+                    <button key={value} type="button" aria-pressed={row.decision === value} disabled={!!busy || row.decision === value} onClick={() => void decide(row, value)}
+                      className="min-h-9 rounded-sm border border-sidebar-rule px-3 text-xs font-semibold hover:border-sidebar-ink hover:bg-[#f5f5ef] disabled:opacity-45 aria-pressed:border-sidebar-ink aria-pressed:bg-[#f5f5ef]">
+                      {busy === key ? "Saving…" : label}
+                    </button>
+                  ))}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+      {listing && (listing.reviews.next || listing.reviews.previous) && (
+        <nav aria-label="Saved review pages" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-sidebar-muted">
+          <button type="button" disabled={!listing.reviews.previous || !!busy} onClick={() => setPage((current) => current - 1)} className="min-h-9 px-1 font-semibold text-sidebar-ink hover:underline disabled:opacity-45">Previous reviews</button>
+          <span className="font-mono tabular-nums">Saved reviews page {page}</span>
+          <button type="button" disabled={!listing.reviews.next || !!busy} onClick={() => setPage((current) => current + 1)} className="min-h-9 px-1 font-semibold text-sidebar-ink hover:underline disabled:opacity-45">Next reviews</button>
+        </nav>
+      )}
+    </section>
+  );
 }
