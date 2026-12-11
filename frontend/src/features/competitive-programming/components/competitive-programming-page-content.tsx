@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
 import { isAxiosError } from "axios";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Code2, RefreshCw } from "lucide-react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
@@ -11,33 +12,117 @@ import { syncPlatformAccount } from "@/features/platforms/api";
 import { useAuth } from "@/hooks/use-auth";
 import { getApiErrorMessage } from "@/lib/utils";
 import { getAtCoderAnalytics, getCodeforcesAnalytics, getCompetitiveProgrammingOverview, getLeetCodeAnalytics } from "../api";
+import { competitivePlatforms, type CompetitivePlatform } from "../platforms";
 import type { AtCoderAnalyticsResponse, CodeforcesAnalyticsResponse, CompetitiveOverviewResponse, LeetCodeAnalyticsResponse } from "../types";
 import { AtCoderAnalyticsView } from "./atcoder-analytics-view";
 import { CodeforcesAnalyticsView } from "./codeforces-analytics-view";
 import { CompetitiveOverview } from "./competitive-overview";
 import { LeetCodeAnalyticsView } from "./leetcode-analytics-view";
 
-type Tab = "overview" | "codeforces" | "atcoder" | "leetcode";
+type Tab = "overview" | CompetitivePlatform;
+
+const tabs: readonly { id: Tab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "codeforces", label: competitivePlatforms.codeforces.name },
+  { id: "atcoder", label: competitivePlatforms.atcoder.name },
+  { id: "leetcode", label: competitivePlatforms.leetcode.name },
+];
 
 function DashboardShell({ children }: { children: ReactNode }) {
-  return <main className="min-h-screen bg-slate-50 text-slate-900"><div className="mx-auto grid min-h-screen w-full grid-cols-1 overflow-x-clip lg:grid-cols-[256px_minmax(0,1fr)]"><aside className="hidden bg-sidebar-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-width:thin] lg:border-r lg:border-sidebar-rule"><DashboardSidebar activeItem="competitive-programming" /></aside><div className="min-w-0 bg-slate-50"><DashboardMobileNav activeItem="competitive-programming" />{children}</div></div></main>;
+  return (
+    <main className="min-h-screen bg-sidebar-surface text-sidebar-ink">
+      <div className="mx-auto grid min-h-screen w-full grid-cols-1 overflow-x-clip lg:grid-cols-[256px_minmax(0,1fr)]">
+        <aside className="hidden bg-sidebar-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-width:thin] lg:border-r lg:border-sidebar-rule">
+          <DashboardSidebar activeItem="competitive-programming" />
+        </aside>
+        <div className="min-w-0">
+          <DashboardMobileNav activeItem="competitive-programming" />
+          <div className="mx-auto max-w-[76rem] px-4 pt-7 pb-10 sm:px-7 sm:pt-9 lg:px-9 lg:pt-12 xl:px-12">
+            {children}
+          </div>
+        </div>
+      </div>
+    </main>
+  );
 }
 
 function PageHeader({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
-  const tabs: Array<{ id: Tab; label: string }> = [{ id: "overview", label: "Overview" }, { id: "codeforces", label: "Codeforces" }, { id: "atcoder", label: "AtCoder" }, { id: "leetcode", label: "LeetCode" }];
-  function moveTab(event: React.KeyboardEvent<HTMLButtonElement>, current: Tab) {
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
     const index = tabs.findIndex((item) => item.id === current);
-    const next = event.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : event.key === "ArrowLeft" ? tabs[(index + tabs.length - 1) % tabs.length] : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[tabs.length - 1] : null;
-    if (!next) return;
+    const offset = event.key === "ArrowRight" ? 1 : -1;
+    let next: Tab;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowLeft":
+        next = tabs[(index + offset + tabs.length) % tabs.length].id;
+        break;
+      case "Home":
+        next = tabs[0].id;
+        break;
+      case "End":
+        next = tabs[tabs.length - 1].id;
+        break;
+      default:
+        return;
+    }
+
     event.preventDefault();
-    onTabChange(next.id);
-    document.getElementById(`cp-tab-${next.id}`)?.focus();
+    onTabChange(next);
+    document.getElementById(`cp-tab-${next}`)?.focus();
   }
-  return <header><div className="flex items-center gap-3"><h1 className="text-[25px] font-semibold leading-tight text-slate-950 sm:text-[28px]">Competitive Programming</h1><span className="grid size-9 shrink-0 place-items-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100"><Code2 className="size-5" /></span></div><p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">Track real Codeforces, AtCoder, and LeetCode progress from data cached by STALKER.</p><div role="tablist" aria-label="Competitive programming platform" className="mt-5 inline-flex rounded-xl border border-slate-200 bg-white p-1">{tabs.map((item) => <button key={item.id} id={`cp-tab-${item.id}`} type="button" role="tab" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} onClick={() => onTabChange(item.id)} onKeyDown={(event) => moveTab(event, item.id)} className="ui-tab">{item.label}</button>)}</div></header>;
+
+  return (
+    <header>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sidebar-ink pb-4 sm:pb-5">
+        <h1 className="text-[2rem] font-semibold leading-none tracking-[-0.045em] sm:text-[2.75rem] lg:text-5xl">Competitive programming</h1>
+        <Link href="/platforms" className="inline-flex min-h-7 items-center gap-2 text-xs font-semibold text-sidebar-ink hover:underline hover:underline-offset-4 sm:text-sm">
+          Manage platforms
+          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-sidebar-muted" />
+        </Link>
+      </div>
+      <div role="tablist" aria-label="Competitive programming platform" className="flex flex-wrap gap-x-4 border-b border-sidebar-rule sm:gap-x-7">
+        {tabs.map(({ id, label }) => (
+          <button
+            key={id}
+            id={`cp-tab-${id}`}
+            type="button"
+            role="tab"
+            aria-controls="cp-active-panel"
+            aria-selected={tab === id}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => onTabChange(id)}
+            onKeyDown={(event) => moveTab(event, id)}
+            className="min-h-11 border-b-2 border-transparent py-2 text-xs font-medium text-sidebar-muted hover:border-sidebar-rule hover:text-sidebar-ink focus-visible:outline-offset-1 aria-selected:border-sidebar-ink aria-selected:font-semibold aria-selected:text-sidebar-ink sm:min-h-12 sm:text-sm"
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+    </header>
+  );
 }
 
-function LoadingState({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
-  return <DashboardShell><section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"><PageHeader tab={tab} onTabChange={onTabChange} /></section><div className="animate-pulse p-5 sm:p-6 lg:p-8"><div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-25 rounded-2xl border border-slate-200 bg-white" />)}</div><div className="mt-6 h-62 rounded-2xl border border-slate-200 bg-white" /><div className="mt-6 h-90 rounded-2xl border border-slate-200 bg-white" /></div></DashboardShell>;
+function LoadingState() {
+  return (
+    <div role="status" aria-label="Loading competitive results" className="space-y-7">
+      <div className="grid grid-cols-2 gap-px border border-sidebar-rule bg-sidebar-rule sm:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="bg-[#f5f5ef] px-4 py-5">
+            <div className="h-6 w-16 animate-pulse bg-sidebar-rule" />
+            <div className="mt-3 h-3 w-20 animate-pulse bg-sidebar-hover" />
+          </div>
+        ))}
+      </div>
+      <div className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+        {Array.from({ length: 3 }, (_, index) => (
+          <div key={index} className="py-4">
+            <div className="h-4 w-28 animate-pulse bg-sidebar-hover" />
+            <div className="mt-2 h-3 w-20 animate-pulse bg-[#f5f5ef]" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 function retryAfterSeconds(error: unknown) {
@@ -129,9 +214,37 @@ export function CompetitiveProgrammingPageContent() {
     } finally { setSyncing(null); }
   };
 
-  if (isAuthLoading || isLoading || !user) return <LoadingState tab={tab} onTabChange={setTab} />;
+  const pending = isAuthLoading || isLoading || !user;
   const data = tab === "overview" ? overview : tab === "codeforces" ? codeforces : tab === "atcoder" ? atcoder : leetcode;
   const error = errors[tab];
 
-  return <DashboardShell><section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"><PageHeader tab={tab} onTabChange={setTab} /></section><div className="p-5 sm:p-6 lg:p-8">{error ? <div className="mb-5 flex flex-col gap-3 rounded-2xl border border-red-100 bg-red-50/70 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between"><span className="inline-flex items-center gap-2 font-medium"><AlertCircle className="size-4" />{error}{data ? " Cached data remains visible below." : ""}</span><button type="button" onClick={() => void loadAnalytics()} className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-xs font-semibold"><RefreshCw className="size-4" />Retry</button></div> : null}{tab === "overview" && overview ? <CompetitiveOverview overview={overview} onSelectPlatform={setTab} /> : null}{tab === "codeforces" && codeforces ? <CodeforcesAnalyticsView analytics={codeforces} onSync={() => void handleSync("codeforces")} isSyncing={syncing === "codeforces"} cooldownSeconds={cooldowns.codeforces} /> : null}{tab === "atcoder" && atcoder ? <AtCoderAnalyticsView analytics={atcoder} onSync={() => void handleSync("atcoder")} isSyncing={syncing === "atcoder"} cooldownSeconds={cooldowns.atcoder} /> : null}{tab === "leetcode" && leetcode ? <LeetCodeAnalyticsView analytics={leetcode} onSync={() => void handleSync("leetcode")} isSyncing={syncing === "leetcode"} cooldownSeconds={cooldowns.leetcode} /> : null}{!data ? <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center"><p className="text-sm font-semibold text-slate-900">Analytics are unavailable</p><p className="mt-2 text-xs text-slate-500">Try again to load this view.</p></div> : null}</div></DashboardShell>;
+  function openPlatform(platform: CompetitivePlatform) {
+    setTab(platform);
+    document.getElementById(`cp-tab-${platform}`)?.focus();
+  }
+
+  return (
+    <DashboardShell>
+      <PageHeader tab={tab} onTabChange={setTab} />
+      <div id="cp-active-panel" role="tabpanel" aria-labelledby={`cp-tab-${tab}`} aria-busy={pending} tabIndex={0} className="mt-5 min-w-0 sm:mt-7">
+        {pending ? <LoadingState /> : (
+          <>
+            {error ? (
+              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
+                <p>{error}{data ? " Showing the last synced data." : ""}</p>
+                <button type="button" onClick={() => void loadAnalytics()} className="inline-flex min-h-9 items-center gap-2 rounded-sm border border-rose-200 bg-white px-3 text-xs font-semibold hover:border-rose-800">
+                  <RefreshCw aria-hidden="true" className="size-3.5" />
+                  Retry
+                </button>
+              </div>
+            ) : null}
+            {tab === "overview" && overview ? <CompetitiveOverview overview={overview} onSelectPlatform={openPlatform} /> : null}
+            {tab === "codeforces" && codeforces ? <CodeforcesAnalyticsView analytics={codeforces} onSync={() => void handleSync("codeforces")} isSyncing={syncing === "codeforces"} cooldownSeconds={cooldowns.codeforces} /> : null}
+            {tab === "atcoder" && atcoder ? <AtCoderAnalyticsView analytics={atcoder} onSync={() => void handleSync("atcoder")} isSyncing={syncing === "atcoder"} cooldownSeconds={cooldowns.atcoder} /> : null}
+            {tab === "leetcode" && leetcode ? <LeetCodeAnalyticsView analytics={leetcode} onSync={() => void handleSync("leetcode")} isSyncing={syncing === "leetcode"} cooldownSeconds={cooldowns.leetcode} /> : null}
+          </>
+        )}
+      </div>
+    </DashboardShell>
+  );
 }

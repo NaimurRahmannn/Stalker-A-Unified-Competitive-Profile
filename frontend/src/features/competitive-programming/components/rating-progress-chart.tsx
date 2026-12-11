@@ -1,55 +1,135 @@
-import { TrendingUp } from "lucide-react";
+import { useId, useState } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { RatingChartPoint } from "../types";
 
-const WIDTH = 760;
-const HEIGHT = 300;
-const PADDING = { top: 28, right: 24, bottom: 42, left: 52 };
+const WIDTH = 520;
+const HEIGHT = 205;
+const PADDING = { top: 17, right: 22, bottom: 30, left: 46 };
+const ratingFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
+const changeFormat = new Intl.NumberFormat("en", { maximumFractionDigits: 0, signDisplay: "exceptZero" });
+const contestDateFormat = new Intl.DateTimeFormat(undefined, { day: "numeric", month: "short", year: "numeric" });
+const shortDateFormat = new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric" });
+const longDateFormat = new Intl.DateTimeFormat(undefined, { month: "short", year: "2-digit" });
 
-function formatChartDate(value: string) {
+function formatChartDate(value: string, formatter: Intl.DateTimeFormat) {
   const date = new Date(value);
-  return Number.isNaN(date.getTime())
-    ? value
-    : new Intl.DateTimeFormat("en", { month: "short", year: "2-digit" }).format(date);
+  return Number.isNaN(date.getTime()) ? value : formatter.format(date);
 }
 
 export function RatingProgressChart({ points: history, platformName }: { points: RatingChartPoint[]; platformName: string }) {
+  const headingId = useId();
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
   if (history.length === 0) {
     return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center gap-2"><TrendingUp className="size-4.5 text-emerald-600" /><h2 className="text-sm font-semibold text-slate-950">Rating Progress</h2></div>
-        <div className="mt-4 grid min-h-64 place-items-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 text-center"><div><p className="text-sm font-semibold text-slate-800">No rated contests yet</p><p className="mt-1 text-xs leading-5 text-slate-500">{platformName} rating changes will appear after a rated contest and the next sync.</p></div></div>
+      <section aria-labelledby={headingId} className="min-w-0">
+        <h2 id={headingId} className="mb-3 text-lg font-semibold tracking-tight">Rating history</h2>
+        <div className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-6">
+          <p className="text-sm font-semibold">No rating history available</p>
+          <p className="mt-1 text-xs leading-5 text-sidebar-muted">Sync after a rated {platformName} contest to see your rating here.</p>
+        </div>
       </section>
     );
   }
 
-  const ratings = history.map((item) => item.rating);
+  const ratings = history.map(({ rating }) => rating);
   const rawMin = Math.min(...ratings);
   const rawMax = Math.max(...ratings);
   const range = Math.max(100, rawMax - rawMin);
   const minRating = Math.max(0, Math.floor((rawMin - range * 0.15) / 100) * 100);
   const maxRating = Math.ceil((rawMax + range * 0.15) / 100) * 100;
   const chartWidth = WIDTH - PADDING.left - PADDING.right;
-  const chartHeight = HEIGHT - PADDING.top - PADDING.bottom;
-  const xFor = (index: number) => history.length === 1 ? PADDING.left + chartWidth / 2 : PADDING.left + (index / (history.length - 1)) * chartWidth;
+  const baseline = HEIGHT - PADDING.bottom;
+  const chartHeight = baseline - PADDING.top;
+  const lastIndex = history.length - 1;
+  const index = Math.min(selectedIndex ?? lastIndex, lastIndex);
+  const contest = history[index];
+  const xFor = (point: number) => lastIndex === 0 ? PADDING.left + chartWidth / 2 : PADDING.left + (point / lastIndex) * chartWidth;
   const yFor = (rating: number) => PADDING.top + ((maxRating - rating) / Math.max(1, maxRating - minRating)) * chartHeight;
-  const polylinePoints = history.map((item, index) => `${xFor(index)},${yFor(item.rating)}`).join(" ");
-  const gridValues = Array.from({ length: 5 }, (_, index) => Math.round(maxRating - ((maxRating - minRating) / 4) * index));
-  const xLabels = Array.from(new Set([0, Math.floor((history.length - 1) / 2), history.length - 1]));
+  const line = history.map((point, pointIndex) => `${xFor(pointIndex)},${yFor(point.rating)}`).join(" ");
+  const ticks = Array.from({ length: 5 }, (_, tick) => Math.round(maxRating - ((maxRating - minRating) / 4) * tick));
+  const labelIndexes = new Set([0, Math.floor(lastIndex / 2), lastIndex]);
+  const duration = Date.parse(history[lastIndex].occurredAt) - Date.parse(history[0].occurredAt);
+  const dateFormatter = duration > 180 * 24 * 60 * 60 * 1000 ? longDateFormat : shortDateFormat;
+  const change = contest.ratingChange;
+  const changeColor = change === null || change === 0 ? "text-sidebar-muted" : change < 0 ? "text-rose-800" : "text-[#44582a]";
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-3"><div className="flex items-center gap-2"><TrendingUp className="size-4.5 text-emerald-600" /><h2 className="text-sm font-semibold text-slate-950">Rating Progress</h2></div><p className="text-[11px] font-medium text-slate-500">{history.length} rated {history.length === 1 ? "contest" : "contests"}</p></div>
-      <div className="mt-4 overflow-hidden rounded-xl border border-slate-100 bg-[linear-gradient(to_bottom,#ffffff,#f8fafc)] p-2">
-        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${platformName} rating progression across ${history.length} rated contests`} className="h-auto min-h-64 w-full">
-          <defs><linearGradient id="rating-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#10b981" stopOpacity=".2" /><stop offset="1" stopColor="#10b981" stopOpacity="0" /></linearGradient></defs>
-          {gridValues.map((value) => { const y = yFor(value); return <g key={value}><line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y} y2={y} stroke="#e2e8f0" strokeDasharray="4 5" /><text x={PADDING.left - 10} y={y + 4} textAnchor="end" className="fill-slate-400 text-[10px]">{value}</text></g>; })}
-          <polygon points={`${PADDING.left},${HEIGHT - PADDING.bottom} ${polylinePoints} ${WIDTH - PADDING.right},${HEIGHT - PADDING.bottom}`} fill="url(#rating-area)" />
-          <polyline points={polylinePoints} fill="none" stroke="#059669" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          {history.map((item, index) => <circle key={`${item.contestId}-${item.occurredAt}`} cx={xFor(index)} cy={yFor(item.rating)} r={history.length === 1 ? 6 : 4} fill="#fff" stroke="#059669" strokeWidth="3"><title>{`${item.contestName}: ${item.rating}${item.ratingChange === null ? "" : ` (${item.ratingChange >= 0 ? "+" : ""}${item.ratingChange})`}${item.performance == null ? "" : `, performance ${item.performance}`}`}</title></circle>)}
-          {xLabels.map((index) => <text key={index} x={xFor(index)} y={HEIGHT - 15} textAnchor={index === 0 ? "start" : index === history.length - 1 ? "end" : "middle"} className="fill-slate-400 text-[10px]">{formatChartDate(history[index].occurredAt)}</text>)}
+    <section aria-labelledby={headingId} className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id={headingId} className="text-lg font-semibold tracking-tight">Rating history</h2>
+        <span className="font-mono text-[11px] tabular-nums text-sidebar-muted">{ratingFormat.format(history.length)} rated {history.length === 1 ? "contest" : "contests"}</span>
+      </div>
+      <div className="border-y border-sidebar-rule bg-[#f5f5ef] px-1 sm:px-2">
+        <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${platformName} ratings in contest order`} className="block h-auto w-full">
+          {ticks.map((value) => {
+            const y = yFor(value);
+            return (
+              <g key={value}>
+                <line x1={PADDING.left} x2={WIDTH - PADDING.right} y1={y} y2={y} className="stroke-sidebar-rule" vectorEffect="non-scaling-stroke" />
+                <text x={PADDING.left - 8} y={y + 4} textAnchor="end" className="fill-sidebar-muted font-mono text-[13px]">{value}</text>
+              </g>
+            );
+          })}
+          {lastIndex > 0 ? (
+            <>
+              <polygon points={`${PADDING.left},${baseline} ${line} ${WIDTH - PADDING.right},${baseline}`} fill="#e7edd2" />
+              <polyline points={line} fill="none" stroke="#52672d" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            </>
+          ) : null}
+          <line x1={xFor(index)} x2={xFor(index)} y1={PADDING.top} y2={baseline} stroke="#52672d" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+          {history.map((point, pointIndex) => (
+            <circle
+              key={`${point.contestId}-${point.occurredAt}-${pointIndex}`}
+              cx={xFor(pointIndex)}
+              cy={yFor(point.rating)}
+              r={pointIndex === index ? 5.5 : 3.5}
+              fill={pointIndex === index ? "#52672d" : "#f5f5ef"}
+              stroke="#52672d"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+              onPointerEnter={(event) => { if (event.pointerType === "mouse") setSelectedIndex(pointIndex); }}
+              onClick={() => setSelectedIndex(pointIndex)}
+            >
+              <title>{`${point.contestName}, rating ${ratingFormat.format(point.rating)}`}</title>
+            </circle>
+          ))}
+          {[...labelIndexes].map((label) => (
+            <text
+              key={label}
+              x={xFor(label)}
+              y={HEIGHT - 9}
+              textAnchor={lastIndex === 0 ? "middle" : label === 0 ? "start" : label === lastIndex ? "end" : "middle"}
+              className="fill-sidebar-muted font-mono text-[13px]"
+            >
+              {formatChartDate(history[label].occurredAt, dateFormatter)}
+            </text>
+          ))}
         </svg>
       </div>
-      <p className="mt-3 text-[11px] text-slate-500">Hover a point to see its contest and rating change.</p>
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-sidebar-rule py-3">
+        <div className="min-w-0 flex-1 basis-44">
+          <time dateTime={contest.occurredAt} className="font-mono text-[11px] text-sidebar-muted">{formatChartDate(contest.occurredAt, contestDateFormat)}</time>
+          <p className="text-sm font-semibold [overflow-wrap:anywhere]">{contest.contestName}</p>
+          {contest.performance != null ? <p className="mt-1 text-xs text-sidebar-muted">Performance {ratingFormat.format(contest.performance)}</p> : null}
+        </div>
+        <div className="flex shrink-0 items-center gap-3">
+          <p className="font-mono text-sm font-semibold tabular-nums">
+            <span className="sr-only">Rating </span>{ratingFormat.format(contest.rating)}
+            {change !== null ? <span className={`ml-2 text-xs ${changeColor}`}>{changeFormat.format(change)}</span> : null}
+          </p>
+          {lastIndex > 0 ? (
+            <div className="flex divide-x divide-sidebar-rule rounded-sm border border-sidebar-rule">
+              <button type="button" aria-label="Previous rated contest" onClick={() => setSelectedIndex(index - 1)} disabled={index === 0} className="grid size-9 place-items-center hover:enabled:bg-[#f5f5ef]">
+                <ChevronLeft aria-hidden="true" className="size-4" />
+              </button>
+              <button type="button" aria-label="Next rated contest" onClick={() => setSelectedIndex(index + 1)} disabled={index === lastIndex} className="grid size-9 place-items-center hover:enabled:bg-[#f5f5ef]">
+                <ChevronRight aria-hidden="true" className="size-4" />
+              </button>
+            </div>
+          ) : null}
+        </div>
+      </div>
     </section>
   );
 }

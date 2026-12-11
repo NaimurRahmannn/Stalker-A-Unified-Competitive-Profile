@@ -1,52 +1,152 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, BarChart3, CheckCircle2, Layers3, Target } from "lucide-react";
-import type { CompetitiveOverviewResponse, CompetitivePlatformSummary } from "../types";
+import { ArrowRight } from "lucide-react";
 import { overviewActivity } from "../adapters";
+import { competitivePlatforms, type CompetitivePlatform } from "../platforms";
+import { ratingColorClass } from "../rating-colors";
+import type { CompetitiveOverviewResponse, CompetitivePlatformSummary } from "../types";
 import { CompetitiveActivityList } from "./competitive-activity-list";
 
 const number = new Intl.NumberFormat("en");
+const rowColumns = "md:grid-cols-[minmax(0,1.15fr)_minmax(0,1.6fr)_4.5rem]";
+const metricColumns = "grid-cols-[minmax(0,1.1fr)_minmax(0,0.85fr)_minmax(0,0.85fr)]";
 
-function SummaryMetric({ label, value, note, icon: Icon, style }: { label: string; value: string; note?: string; icon: typeof Target; style: string }) {
-  return <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_12px_30px_rgba(15,23,42,0.035)]"><div className="flex min-h-16 items-center gap-4"><span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${style}`}><Icon className="size-5" /></span><div className="min-w-0"><strong className="block truncate text-2xl font-semibold text-slate-950">{value}</strong><span className="mt-1 block text-xs font-medium text-slate-600">{label}</span>{note ? <span className="mt-0.5 block text-[9px] text-amber-700">{note}</span> : null}</div></div></article>;
+function countLabel(value: number | null, complete = true) {
+  return value === null ? "—" : `${number.format(value)}${complete ? "" : "+"}`;
 }
 
-function platformDisplayName(slug: string) {
-  if (slug === "codeforces") return "Codeforces";
-  if (slug === "atcoder") return "AtCoder";
-  if (slug === "leetcode") return "LeetCode";
-  return slug;
+function OverviewTotals({ overview }: { overview: CompetitiveOverviewResponse }) {
+  const { summary, platforms } = overview;
+  if (!summary.active_platforms) return null;
+
+  const totals = [
+    {
+      label: "Problems solved",
+      value: countLabel(platforms.some(({ solved_count }) => solved_count !== null) ? summary.solved_count : null, summary.solved_count_complete),
+    },
+    {
+      label: "Contest participations",
+      value: countLabel(platforms.some(({ contest_count }) => contest_count !== null) ? summary.contest_count : null, summary.contest_count_complete),
+    },
+    {
+      label: "Accepted submissions",
+      value: countLabel(platforms.some(({ accepted_submission_count }) => accepted_submission_count !== null) ? summary.accepted_submission_count : null, summary.accepted_submission_count_complete),
+    },
+    { label: "Linked platforms", value: countLabel(summary.active_platforms) },
+  ];
+
+  return (
+    <section aria-label="Overall results" className="mb-8 sm:mb-10">
+      <dl className="grid grid-cols-2 gap-px bg-sidebar-rule border border-sidebar-rule sm:grid-cols-4">
+        {totals.map(({ label, value }) => (
+          <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-2 bg-[#f5f5ef] px-3 py-4 sm:px-5 sm:py-5">
+            <dt className="text-xs font-medium leading-snug text-sidebar-muted sm:text-sm">{label}</dt>
+            <dd className="font-mono text-xl font-semibold leading-none tracking-tight tabular-nums sm:text-2xl lg:text-3xl">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      {totals.some(({ value }) => value.endsWith("+")) ? (
+        <p className="mt-2 text-xs leading-5 text-sidebar-muted">A plus marks a total based on partial platform data.</p>
+      ) : null}
+    </section>
+  );
 }
 
-function platformLogo(slug: string) {
-  if (slug === "codeforces") return "/images/codeforces_logo.png";
-  if (slug === "atcoder") return "/images/atcoder_logo.png";
-  if (slug === "leetcode") return "/images/leetcode_logo.png";
-  return "/images/codeforces_logo.png";
+function PlatformResult({ platform, onView }: { platform: CompetitivePlatformSummary; onView: () => void }) {
+  const { name, logo } = competitivePlatforms[platform.platform];
+  const awaitingSync = platform.connected && platform.rating === null && platform.solved_count === null && platform.contest_count === null;
+  const status = platform.connected ? awaitingSync ? "Awaiting sync" : null : "Not linked";
+  const rating = platform.rating === null ? status ? "—" : "Unrated" : number.format(platform.rating);
+  const ratingColor = ratingColorClass(platform.platform, platform.rating, platform.rank);
+
+  return (
+    <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-3 py-3.5 sm:px-4 md:gap-y-0 md:py-4 ${rowColumns}`}>
+      <div className="flex min-w-0 items-center gap-2.5">
+        <Image src={logo} alt="" width={24} height={24} className="size-6 shrink-0 object-contain" />
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold leading-5">{name}</h3>
+          <p className="text-xs leading-5 text-sidebar-muted [overflow-wrap:anywhere]">
+            {platform.handle ? <span className="font-mono">{`@${platform.handle}`}</span> : status}
+          </p>
+          {platform.handle && status ? <p className="text-xs text-sidebar-muted">{status}</p> : null}
+        </div>
+      </div>
+
+      <dl className={`col-span-full grid gap-2 md:col-span-1 md:col-start-2 md:row-start-1 ${metricColumns}`}>
+        <div className="min-w-0">
+          <dt className="text-[11px] text-sidebar-muted md:sr-only">Rating</dt>
+          <dd className={`font-mono text-sm font-semibold tabular-nums ${ratingColor ?? ""}`}>{rating}</dd>
+          {platform.rank ? <dd className={`text-[11px] leading-4 capitalize ${ratingColor ?? "text-sidebar-muted"}`}>{platform.rank}</dd> : null}
+        </div>
+        <div className="min-w-0">
+          <dt className="text-[11px] text-sidebar-muted md:sr-only">Solved</dt>
+          <dd className="font-mono text-sm font-semibold tabular-nums">{countLabel(platform.solved_count, platform.solved_count_complete)}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-[11px] text-sidebar-muted md:sr-only">{platform.contest_label}</dt>
+          <dd className="font-mono text-sm font-semibold tabular-nums">{countLabel(platform.contest_count)}</dd>
+          {platform.contest_label === "Rated contests" ? <dd aria-hidden="true" className="hidden text-[11px] leading-4 text-sidebar-muted md:block">Rated</dd> : null}
+        </div>
+      </dl>
+
+      <div className="col-start-2 row-start-1 justify-self-end md:col-start-3">
+        {platform.connected ? (
+          <button
+            type="button"
+            aria-label={`View ${name} analytics`}
+            onClick={onView}
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold hover:underline hover:underline-offset-4"
+          >
+            View
+            <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+          </button>
+        ) : (
+          <Link
+            href="/platforms"
+            aria-label={`Connect ${name}`}
+            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold hover:underline hover:underline-offset-4"
+          >
+            Connect
+            <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
+          </Link>
+        )}
+      </div>
+    </li>
+  );
 }
 
-function PlatformCard({ platform, onView }: { platform: CompetitivePlatformSummary; onView: () => void }) {
-  const name = platformDisplayName(platform.platform);
-  const logo = platformLogo(platform.platform);
-  if (!platform.connected) {
-    return <article className="flex min-h-54 flex-col rounded-2xl border border-dashed border-slate-300 bg-white p-5"><div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-slate-50"><Image src={logo} alt={`${name} logo`} width={32} height={32} className="size-8 object-contain" /></span><h3 className="font-semibold text-slate-950">{name}</h3></div><p className="mt-5 text-sm font-medium text-slate-700">Not connected</p><p className="mt-1 text-xs leading-5 text-slate-500">Connect {name} to include it in your competitive profile.</p><Link href="/platforms" className="mt-auto inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-emerald-200 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">Connect {name}<ArrowRight className="size-3.5" /></Link></article>;
-  }
-  const solved = platform.solved_count === null ? "Not synced" : `${number.format(platform.solved_count)}${platform.solved_count_complete ? " solved" : "+ indexed"}`;
-  return <article className="flex min-h-54 flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_12px_30px_rgba(15,23,42,0.035)]"><div className="flex items-center gap-3"><span className="grid size-11 place-items-center rounded-2xl bg-slate-50"><Image src={logo} alt={`${name} logo`} width={32} height={32} className="size-8 object-contain" /></span><div><h3 className="font-semibold text-slate-950">{name}</h3><p className="text-[10px] text-slate-500">@{platform.handle}</p></div></div><div className="mt-5"><p className="text-2xl font-semibold capitalize text-slate-950">{platform.rating === null ? "Unrated" : number.format(platform.rating)}{platform.rank ? <span className="text-sm font-medium text-slate-500"> · {platform.rank}</span> : null}</p><p className="mt-2 text-xs font-medium text-slate-600">{solved}</p><p className="mt-1 text-xs text-slate-500">{platform.contest_count ?? "—"} {platform.contest_label.toLowerCase()}</p></div><button type="button" onClick={onView} className="mt-auto inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-emerald-200 text-xs font-semibold text-emerald-700 hover:bg-emerald-50">View analytics<ArrowRight className="size-3.5" /></button></article>;
-}
-
-export function CompetitiveOverview({ overview, onSelectPlatform }: { overview: CompetitiveOverviewResponse; onSelectPlatform: (platform: "codeforces" | "atcoder" | "leetcode") => void }) {
-  const summary = overview.summary;
-  const hasIncompleteSolved = !summary.solved_count_complete;
-  return <>
-    {summary.active_platforms === 0 ? <div className="mb-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center"><h2 className="text-lg font-semibold text-slate-950">Build your competitive programming profile</h2><p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">Connect Codeforces or AtCoder to bring your real competitive progress into one place.</p><Link href="/platforms" className="ui-button ui-button-primary mt-5">Connect a platform</Link></div> : null}
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      <SummaryMetric label={hasIncompleteSolved ? "Known Problems Solved" : "Problems Solved"} value={`${number.format(summary.solved_count)}${hasIncompleteSolved ? "+" : ""}`} note={hasIncompleteSolved ? "AtCoder history still indexing" : undefined} icon={Target} style="bg-emerald-50 text-emerald-600" />
-      <SummaryMetric label="Tracked Contest Participations" value={number.format(summary.contest_count)} icon={BarChart3} style="bg-blue-50 text-blue-600" />
-      <SummaryMetric label="Active Platforms" value={number.format(summary.active_platforms)} icon={Layers3} style="bg-violet-50 text-violet-600" />
-      <SummaryMetric label={summary.accepted_submission_count_complete ? "Accepted Submissions" : "Known Accepted Submissions"} value={`${number.format(summary.accepted_submission_count)}${summary.accepted_submission_count_complete ? "" : "+"}`} icon={CheckCircle2} style="bg-orange-50 text-orange-600" />
-    </div>
-    <section className="mt-6"><h2 className="text-sm font-semibold text-slate-950">Platform Performance</h2><div className="mt-3 grid gap-4 md:grid-cols-2">{overview.platforms.map((platform) => <PlatformCard key={platform.platform} platform={platform} onView={() => onSelectPlatform(platform.platform)} />)}</div></section>
-    <div className="mt-6"><CompetitiveActivityList title="Recent Competitive Activity" activity={overviewActivity(overview)} showPlatform /></div>
-  </>;
+export function CompetitiveOverview({
+  overview,
+  onSelectPlatform,
+}: {
+  overview: CompetitiveOverviewResponse;
+  onSelectPlatform: (platform: CompetitivePlatform) => void;
+}) {
+  return (
+    <>
+      <OverviewTotals overview={overview} />
+      <div className="grid min-w-0 content-start items-start gap-8 xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <section aria-labelledby="cp-platform-results" className="min-w-0">
+          <h2 id="cp-platform-results" className="mb-3 text-lg font-semibold tracking-tight">Platform results</h2>
+          {!overview.summary.active_platforms ? (
+            <p className="mb-3 text-sm leading-6 text-sidebar-muted">Link a platform to track your rating, solves, and contests.</p>
+          ) : null}
+          <div aria-hidden="true" className={`hidden items-center gap-x-3 border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-2 text-xs font-medium text-sidebar-muted md:grid ${rowColumns}`}>
+            <span>Platform</span>
+            <div className={`grid gap-2 ${metricColumns}`}>
+              <span>Rating</span>
+              <span>Solved</span>
+              <span>Contests</span>
+            </div>
+          </div>
+          <ul role="list" className="divide-y divide-sidebar-rule border-y border-sidebar-rule md:border-t-0">
+            {overview.platforms.map((platform) => (
+              <PlatformResult key={platform.platform} platform={platform} onView={() => onSelectPlatform(platform.platform)} />
+            ))}
+          </ul>
+        </section>
+        <CompetitiveActivityList title="Recent activity" activity={overviewActivity(overview)} showPlatform />
+      </div>
+    </>
+  );
 }

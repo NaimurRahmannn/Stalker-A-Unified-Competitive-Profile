@@ -1,6 +1,10 @@
-import { CheckCircle2, CircleX, History, TrendingUp } from "lucide-react";
+import Image from "next/image";
+import { useId } from "react";
 import { formatRelativeTime } from "@/lib/utils";
+import { competitivePlatforms } from "../platforms";
 import type { CompetitiveActivity } from "../types";
+
+const deltaFormat = new Intl.NumberFormat("en", { signDisplay: "exceptZero" });
 
 function verdictLabel(verdict: string | null) {
   if (!verdict) return null;
@@ -10,38 +14,51 @@ function verdictLabel(verdict: string | null) {
 
 export function CompetitiveActivityList({
   activity,
-  title = "Recent Activity",
+  title = "Recent activity",
   showPlatform = false,
 }: {
   activity: CompetitiveActivity[];
   title?: string;
   showPlatform?: boolean;
 }) {
+  const headingId = useId();
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2"><History className="size-4.5 text-blue-600" /><h2 className="text-sm font-semibold text-slate-950">{title}</h2></div>
-        {activity.length ? <span className="text-[11px] font-medium text-slate-500">Latest {activity.length}</span> : null}
-      </div>
+    <section aria-labelledby={headingId} className="min-w-0">
+      <h2 id={headingId} className="mb-3 text-lg font-semibold tracking-tight">{title}</h2>
       {activity.length ? (
-        <div className="mt-4 divide-y divide-slate-100">
+        <ol role="list" className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
           {activity.map((item) => {
-            const Icon = item.type === "rating_change" ? TrendingUp : item.accepted ? CheckCircle2 : CircleX;
-            const positive = item.type === "rating_change" ? (item.ratingChange ?? 0) >= 0 : item.accepted;
+            const platform = competitivePlatforms[item.platform];
+            const outcome = item.ratingChange === null
+              ? verdictLabel(item.verdict) ?? (item.type === "contest" ? "Contest" : null)
+              : `${deltaFormat.format(item.ratingChange)} rating`;
+            const negative = item.ratingChange === null ? item.accepted === false : item.ratingChange < 0;
+            const positive = item.ratingChange === null ? item.accepted === true : item.ratingChange > 0;
+            const outcomeStyle = outcome === "Accepted"
+              ? "font-semibold text-emerald-700"
+              : `font-medium ${negative ? "text-rose-800" : positive ? "text-[#44582a]" : "text-sidebar-muted"}`;
+
             return (
-              <article key={item.id} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
-                {showPlatform ? <span className="mt-1 inline-flex h-6 min-w-7 items-center justify-center rounded-md bg-slate-100 px-1 text-[9px] font-bold text-slate-600">{item.platform === "codeforces" ? "CF" : item.platform === "leetcode" ? "LC" : "AC"}</span> : null}
-                <span className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-xl ${positive ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-500"}`}><Icon className="size-4" /></span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1"><h3 className="min-w-0 truncate text-xs font-semibold text-slate-900">{item.title}</h3><time dateTime={item.occurredAt} className="shrink-0 text-[10px] text-slate-500">{formatRelativeTime(item.occurredAt)}</time></div>
-                  <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-[10px] text-slate-500">{item.verdict ? <span className={positive ? "font-semibold text-emerald-600" : "font-semibold text-red-500"}>{verdictLabel(item.verdict)}</span> : null}{item.ratingChange !== null ? <span className="font-semibold text-emerald-600">{item.ratingChange >= 0 ? "+" : ""}{item.ratingChange} rating</span> : null}{item.subtitle ? <span>{item.subtitle}</span> : null}</div>
+              <li key={item.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-3">
+                <h3 className="min-w-0 text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{item.title}</h3>
+                <time dateTime={item.occurredAt} className="mt-0.5 text-right font-mono text-[10px] leading-4 text-sidebar-muted">{formatRelativeTime(item.occurredAt)}</time>
+                <div className="col-span-full flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs leading-5 text-sidebar-muted">
+                  {showPlatform ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Image src={platform.logo} alt="" width={14} height={14} className="size-3.5 shrink-0 object-contain" />
+                      {platform.name}
+                    </span>
+                  ) : null}
+                  {outcome ? <span className={outcomeStyle}>{outcome}</span> : null}
+                  {item.subtitle ? <span className="[overflow-wrap:anywhere]">{item.subtitle}</span> : null}
                 </div>
-              </article>
+              </li>
             );
           })}
-        </div>
+        </ol>
       ) : (
-        <div className="mt-4 grid min-h-44 place-items-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 text-center"><div><p className="text-sm font-semibold text-slate-800">No recent activity</p><p className="mt-1 text-xs leading-5 text-slate-500">Recent submissions will appear after syncing.</p></div></div>
+        <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-3 py-5 text-sm text-sidebar-muted">No recent activity to show.</p>
       )}
     </section>
   );

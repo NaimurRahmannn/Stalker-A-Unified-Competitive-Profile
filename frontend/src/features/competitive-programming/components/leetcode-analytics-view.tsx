@@ -1,34 +1,29 @@
-import Link from "next/link";
-import { BarChart3, Code2, Target, Trophy } from "lucide-react";
 import type { LeetCodeAnalyticsResponse } from "../types";
 import { leetcodeRatingPoints } from "../adapters";
 import { LeetCodePerformanceCard } from "./leetcode-performance-card";
 import { LeetCodeSyncHealth } from "./leetcode-sync-health";
 import { LeetCodeDifficultyBreakdown } from "./leetcode-difficulty-breakdown";
+import { ConnectProvider } from "./provider-results";
 import { RatingProgressChart } from "./rating-progress-chart";
 
-const metrics = [
-  { key: "solved", label: "Total Solved", Icon: Target, style: "bg-emerald-50 text-emerald-600" },
-  { key: "contests", label: "Contests Attended", Icon: BarChart3, style: "bg-blue-50 text-blue-600" },
-  { key: "rating", label: "Contest Rating", Icon: Code2, style: "bg-violet-50 text-violet-600" },
-  { key: "max", label: "Global Ranking", Icon: Trophy, style: "bg-orange-50 text-orange-600" },
-] as const;
-
-export function LeetCodeAnalyticsView({ analytics, onSync, isSyncing, cooldownSeconds }: { analytics: LeetCodeAnalyticsResponse; onSync: () => void; isSyncing: boolean; cooldownSeconds: number }) {
+export function LeetCodeAnalyticsView({ analytics, onSync, isSyncing, cooldownSeconds }: {
+  analytics: LeetCodeAnalyticsResponse;
+  onSync: () => void;
+  isSyncing: boolean;
+  cooldownSeconds: number;
+}) {
   if (!analytics.account) {
-    return <div className="ui-card border-dashed px-6 py-16 text-center"><h2 className="text-lg font-semibold text-slate-950">Connect LeetCode to start tracking your progress</h2><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">Add your LeetCode username, then sync to load problem statistics, contest data, and rating history.</p><Link href="/platforms" className="ui-button ui-button-primary mt-6">Connect LeetCode</Link></div>;
+    return <ConnectProvider platform="leetcode" description="Add your LeetCode username, then sync your problem statistics and contest history." />;
   }
-  const stats = analytics.stats;
-  const values = {
-    solved: stats ? String(stats.solved_total) : "—",
-    contests: stats ? String(stats.attended_contest_count) : "—",
-    rating: stats ? (stats.current_contest_rating === null ? "Unrated" : String(Math.round(stats.current_contest_rating))) : "—",
-    max: stats ? (stats.global_problem_ranking === null ? "—" : `#${new Intl.NumberFormat("en").format(stats.global_problem_ranking)}`) : "—",
-  };
-  return <>
-    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">{metrics.map(({ key, label, Icon, style }) => <article key={key} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_12px_30px_rgba(15,23,42,0.035)]"><div className="flex min-h-16 items-center gap-4"><span className={`grid size-12 shrink-0 place-items-center rounded-2xl ${style}`}><Icon className="size-5" /></span><div className="min-w-0"><strong className="block truncate text-2xl font-semibold text-slate-950">{values[key]}</strong><span className="mt-1 block truncate text-xs font-medium text-slate-600">{label}</span></div></div></article>)}</div>
-    <div className="mt-6"><LeetCodeSyncHealth sync={analytics.sync} /></div>
-    <div className="mt-6"><LeetCodePerformanceCard account={analytics.account} stats={stats} onSync={onSync} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} /></div>
-    <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]"><div className="min-w-0 space-y-6"><RatingProgressChart points={leetcodeRatingPoints(analytics)} platformName="LeetCode" /></div><LeetCodeDifficultyBreakdown stats={stats} /></div>
-  </>;
+
+  return (
+    <div className="space-y-7">
+      <LeetCodePerformanceCard account={analytics.account} stats={analytics.stats} onSync={onSync} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} />
+      <LeetCodeSyncHealth sync={analytics.sync} />
+      <div className="grid min-w-0 items-start gap-7 xl:grid-cols-[minmax(0,1fr)_17rem]">
+        <RatingProgressChart points={leetcodeRatingPoints(analytics)} platformName="LeetCode" />
+        <LeetCodeDifficultyBreakdown stats={analytics.stats} />
+      </div>
+    </div>
+  );
 }
