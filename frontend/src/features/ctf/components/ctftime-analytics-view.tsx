@@ -1,173 +1,244 @@
-import Image from "next/image";
-import Link from "next/link";
-import { CheckCircle2, ExternalLink, History, RefreshCw, ShieldAlert, TrendingUp } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import type { CTFYearlyRanking, PlatformAccount } from "@/features/platforms/types";
 import { formatRelativeTime } from "@/lib/utils";
+import { formatCTFPoints, formatCTFRank } from "../rankings";
+import { CTFConnectState, CTFTeamIdentity } from "./ctf-team";
 
-function TeamPerformanceCard({ account, onSync, isSyncing, cooldownSeconds }: {
-  account: PlatformAccount;
+type SyncAction = {
   onSync: () => void;
   isSyncing: boolean;
   cooldownSeconds: number;
-}) {
+};
+
+const syncButtonClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-sm border border-sidebar-rule px-3 text-xs font-semibold text-sidebar-ink hover:border-sidebar-ink hover:bg-[#f5f5ef] disabled:hover:border-sidebar-rule disabled:hover:bg-transparent";
+const axisNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 1, useGrouping: false });
+
+function TeamSyncHeader({ account, onSync, isSyncing, cooldownSeconds }: SyncAction & { account: PlatformAccount }) {
   const profile = account.ctf_team_profile;
   const unavailable = !account.can_sync && account.sync_cooldown_seconds === 0;
   const disabled = isSyncing || cooldownSeconds > 0 || unavailable;
-  const syncLabel = isSyncing ? "Syncing CTFtime..." : cooldownSeconds > 0
-    ? `Sync available in ${cooldownSeconds}s`
-    : unavailable ? "Sync unavailable" : profile ? "Sync now" : "Run first sync";
+  const syncLabel = isSyncing
+    ? "Syncing CTFtime..."
+    : cooldownSeconds > 0
+      ? `Sync available in ${cooldownSeconds}s`
+      : unavailable
+        ? "Sync unavailable"
+        : profile
+          ? "Sync now"
+          : "Run first sync";
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div className="flex min-w-0 items-center gap-3">
-          <span className="grid size-12 shrink-0 place-items-center rounded-2xl bg-slate-50 ring-1 ring-slate-100">
-            <Image src="/images/ctf_time.png" alt="CTFtime logo" width={34} height={34} className="size-8 object-contain" />
+    <section aria-label="Team account" className="border-b border-sidebar-rule pb-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-5 gap-y-3">
+        <CTFTeamIdentity account={account} />
+        <div className="flex flex-wrap items-center gap-3">
+          <button type="button" onClick={onSync} disabled={disabled} className={syncButtonClass}>
+            <RefreshCw aria-hidden="true" className={`size-3.5 ${isSyncing ? "animate-spin" : ""}`} />
+            {syncLabel}
+          </button>
+          <span className="text-xs text-sidebar-muted">
+            {account.last_synced_at ? (
+              <>Synced <time dateTime={account.last_synced_at}>{formatRelativeTime(account.last_synced_at)}</time></>
+            ) : "Never synced"}
           </span>
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-base font-semibold text-slate-950">CTFtime Performance</h2>
-              <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[10px] font-semibold ${account.handle_validated ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200" : "bg-orange-50 text-orange-700 ring-1 ring-orange-200"}`}>
-                {account.handle_validated ? <CheckCircle2 className="size-3" /> : <ShieldAlert className="size-3" />}
-                {account.handle_validated ? "Team found" : "Team not validated"}
-              </span>
-            </div>
-            {account.profile_url ? (
-              <a href={account.profile_url} target="_blank" rel="noreferrer" className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-blue-700 hover:text-blue-800">
-                Team #{account.handle} <ExternalLink className="size-3" />
-              </a>
-            ) : <p className="mt-1 text-xs font-medium text-slate-500">Team #{account.handle}</p>}
-            {profile ? <p className="mt-1 truncate text-[10px] text-slate-500">{profile.name}{profile.country ? ` · ${profile.country}` : ""}</p> : null}
-          </div>
         </div>
-        <button type="button" onClick={onSync} disabled={disabled} className="ui-button ui-button-primary shrink-0">
-          <RefreshCw className={`size-4 ${isSyncing ? "animate-spin" : ""}`} />{syncLabel}
-        </button>
       </div>
-      {profile ? (
-        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 border-t border-slate-100 pt-4 text-[11px] text-slate-500">
-          <span>Ranked years <strong className="font-semibold text-slate-800">{profile.yearly_rankings.length}</strong></span>
-          <span>Last synced <strong className="font-semibold text-slate-800">{account.last_synced_at ? formatRelativeTime(account.last_synced_at) : "Never"}</strong></span>
-          {profile.data_updated_at ? <span>CTFtime data updated <strong className="font-semibold text-slate-800">{formatRelativeTime(profile.data_updated_at)}</strong></span> : null}
-        </div>
-      ) : (
-        <div className="mt-5 rounded-xl border border-dashed border-emerald-200 bg-emerald-50/40 px-5 py-5">
-          <p className="text-sm font-semibold text-emerald-800">CTFtime is connected and ready to sync</p>
-          <p className="mt-1 text-xs leading-5 text-emerald-700/80">Run the first sync to find team #{account.handle} and load its yearly rankings.</p>
-        </div>
-      )}
+      <p className="mt-3 text-xs text-sidebar-muted">{account.handle_validated ? "Team found" : "Team not validated"}</p>
+      {!profile ? (
+        <p className="mt-4 border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-3 text-sm text-sidebar-muted">
+          {unavailable
+            ? "Team results will appear after a successful sync."
+            : "Run the first sync to load this team’s profile and yearly rankings."}
+        </p>
+      ) : null}
     </section>
   );
 }
 
 function YearlyRatingChart({ rankings }: { rankings: CTFYearlyRanking[] }) {
-  const history = [...rankings].sort((a, b) => a.year - b.year);
-  if (!history.length) {
-    return (
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-        <div className="flex items-center gap-2"><TrendingUp className="size-4.5 text-emerald-600" /><h2 className="text-sm font-semibold text-slate-950">Rating Progress</h2></div>
-        <div className="mt-4 grid min-h-64 place-items-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 text-center">
-          <div><p className="text-sm font-semibold text-slate-800">No yearly ratings yet</p><p className="mt-1 text-xs leading-5 text-slate-500">CTFtime ratings will appear here when this team has a ranked year.</p></div>
-        </div>
-      </section>
-    );
-  }
+  const history = [...rankings].reverse();
+  const firstYear = history[0].year;
+  const lastYear = history[history.length - 1].year;
+  const yearSpan = lastYear - firstYear;
+  const yearLabels = new Set([firstYear, firstYear + Math.floor(yearSpan / 2), lastYear]);
 
-  const width = 760;
-  const height = 300;
-  const left = 52;
-  const right = 24;
-  const top = 28;
-  const bottom = 42;
-  const ratings = history.map((item) => item.rating_points);
+  const width = 520;
+  const height = 205;
+  const left = 68;
+  const right = 16;
+  const top = 16;
+  const bottom = 32;
+  const baseline = height - bottom;
+  const ratings = history.map(({ rating_points }) => rating_points);
   const rawMin = Math.min(...ratings);
   const rawMax = Math.max(...ratings);
-  const range = Math.max(100, rawMax - rawMin);
-  const min = Math.max(0, Math.floor((rawMin - range * 0.15) / 100) * 100);
-  const max = Math.ceil((rawMax + range * 0.15) / 100) * 100;
-  const xFor = (index: number) => history.length === 1 ? left + (width - left - right) / 2 : left + (index / (history.length - 1)) * (width - left - right);
-  const yFor = (rating: number) => top + ((max - rating) / Math.max(1, max - min)) * (height - top - bottom);
-  const linePoints = history.map((item, index) => `${xFor(index)},${yFor(item.rating_points)}`).join(" ");
-  const areaPoints = `${xFor(0)},${height - bottom} ${linePoints} ${xFor(history.length - 1)},${height - bottom}`;
-  const gridValues = Array.from({ length: 5 }, (_, index) => Math.round(max - ((max - min) / 4) * index));
-  const yearLabels = Array.from(new Set([0, Math.floor((history.length - 1) / 2), history.length - 1]));
+  const padding = Math.max(10, rawMax - rawMin) * 0.15;
+  const unit = 10 ** Math.floor(Math.log10(padding));
+  const floor = Math.floor((rawMin - padding) / unit) * unit;
+  const min = rawMin < 0 ? floor : Math.max(0, floor);
+  const max = Math.ceil((rawMax + padding) / unit) * unit;
+  const xFor = (year: number) => yearSpan === 0 ? (left + width - right) / 2 : left + ((year - firstYear) / yearSpan) * (width - left - right);
+  const yFor = (rating: number) => top + ((max - rating) / (max - min)) * (baseline - top);
+  const line = history.map(({ year, rating_points }) => `${xFor(year)},${yFor(rating_points)}`).join(" ");
+  const axisValues = Array.from({ length: 4 }, (_, index) => max - ((max - min) / 3) * index);
 
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2"><TrendingUp className="size-4.5 text-emerald-600" /><h2 className="text-sm font-semibold text-slate-950">Rating Progress</h2></div>
-        <p className="text-[11px] font-medium text-slate-500">{history.length} ranked {history.length === 1 ? "year" : "years"}</p>
+    <section aria-labelledby="ctftime-rating-history" className="min-w-0">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+        <h2 id="ctftime-rating-history" className="text-lg font-semibold tracking-tight">Rating history</h2>
+        <span className="font-mono text-[11px] tabular-nums text-sidebar-muted">
+          {history.length} ranked {history.length === 1 ? "year" : "years"}
+        </span>
       </div>
-      <div className="mt-4 overflow-hidden rounded-xl border border-slate-100 bg-[linear-gradient(to_bottom,#ffffff,#f8fafc)] p-2">
-        <svg viewBox={`0 0 ${width} ${height}`} role="img" aria-label={`CTFtime rating points across ${history.length} ranked years`} className="h-auto min-h-64 w-full">
-          <defs><linearGradient id="ctf-rating-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#10b981" stopOpacity=".2" /><stop offset="1" stopColor="#10b981" stopOpacity="0" /></linearGradient></defs>
-          {gridValues.map((value, index) => <g key={index}><line x1={left} x2={width - right} y1={yFor(value)} y2={yFor(value)} stroke="#e2e8f0" strokeDasharray="4 5" /><text x={left - 10} y={yFor(value) + 4} textAnchor="end" className="fill-slate-400 text-[10px]">{value}</text></g>)}
-          <polygon points={areaPoints} fill="url(#ctf-rating-area)" />
-          <polyline points={linePoints} fill="none" stroke="#059669" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          {history.map((item, index) => <circle key={item.year} cx={xFor(index)} cy={yFor(item.rating_points)} r={history.length === 1 ? 6 : 4} fill="#fff" stroke="#059669" strokeWidth="3"><title>{`${item.year}: ${item.rating_points.toFixed(2)} rating points`}</title></circle>)}
-          {yearLabels.map((index) => <text key={index} x={xFor(index)} y={height - 15} textAnchor={index === 0 ? "start" : index === history.length - 1 ? "end" : "middle"} className="fill-slate-400 text-[10px]">{history[index].year}</text>)}
+      <div className="border-y border-sidebar-rule bg-[#f5f5ef] px-1 sm:px-2">
+        <svg
+          viewBox={`0 0 ${width} ${height}`}
+          role="img"
+          aria-label={`CTFtime rating points across ${history.length} ranked ${history.length === 1 ? "year" : "years"}`}
+          className="block h-auto w-full"
+        >
+          {axisValues.map((value) => {
+            const y = yFor(value);
+            return (
+              <g key={value}>
+                <line x1={left} x2={width - right} y1={y} y2={y} className="stroke-sidebar-rule" vectorEffect="non-scaling-stroke" />
+                <text x={left - 8} y={y + 5} textAnchor="end" className="fill-sidebar-muted font-mono text-[16px] sm:text-[13px]">{axisNumber.format(value)}</text>
+              </g>
+            );
+          })}
+          {yearSpan > 0 ? (
+            <>
+              <polygon points={`${xFor(firstYear)},${baseline} ${line} ${xFor(lastYear)},${baseline}`} fill="#e7edd2" />
+              <polyline points={line} fill="none" stroke="#52672d" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+            </>
+          ) : null}
+          {history.map(({ year, rating_points }) => (
+            <circle
+              key={year}
+              cx={xFor(year)}
+              cy={yFor(rating_points)}
+              r={year === lastYear ? 5.5 : 4}
+              fill={year === lastYear ? "#52672d" : "#f5f5ef"}
+              stroke="#52672d"
+              strokeWidth="1.5"
+              vectorEffect="non-scaling-stroke"
+            >
+              <title>{`${year}, ${formatCTFPoints(rating_points)} rating points`}</title>
+            </circle>
+          ))}
+          {[...yearLabels].map((year) => (
+            <text
+              key={year}
+              x={xFor(year)}
+              y={height - 10}
+              textAnchor={yearSpan === 0 ? "middle" : year === firstYear ? "start" : year === lastYear ? "end" : "middle"}
+              className="fill-sidebar-muted font-mono text-[16px] sm:text-[13px]"
+            >
+              {year}
+            </text>
+          ))}
         </svg>
       </div>
-      <p className="mt-3 text-[11px] text-slate-500">Hover a point to see that year&apos;s rating.</p>
     </section>
   );
 }
 
 function SyncSummary({ account }: { account: PlatformAccount }) {
   const state = account.ctftime_sync_state;
-  const entries = [
-    { label: "Sync status", value: state?.status ? state.status.charAt(0).toUpperCase() + state.status.slice(1) : "Never synced" },
-    { label: "Last attempt", value: state?.last_attempted_at ? formatRelativeTime(state.last_attempted_at) : "Never" },
-    { label: "Last success", value: state?.last_successful_at ? formatRelativeTime(state.last_successful_at) : "Never" },
-    { label: "Team country", value: account.ctf_team_profile?.country ?? "Not available" },
+  const status = state ? {
+    pending: "Pending",
+    running: "Running",
+    success: "Completed",
+    failed: "Failed",
+  }[state.status] : "Never synced";
+  const times = [
+    { label: "Last attempt", value: state?.last_attempted_at, empty: "Never" },
+    { label: "Last success", value: state?.last_successful_at, empty: "Never" },
+    { label: "CTFtime data updated", value: account.ctf_team_profile?.data_updated_at, empty: "Unavailable" },
   ];
+
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-      <div className="flex items-center gap-2"><History className="size-4.5 text-blue-600" /><h2 className="text-sm font-semibold text-slate-950">Team and Sync</h2></div>
-      <dl className="mt-4 divide-y divide-slate-100">
-        {entries.map(({ label, value }) => <div key={label} className="flex items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"><dt className="text-xs text-slate-500">{label}</dt><dd className="text-right text-xs font-semibold text-slate-900">{value}</dd></div>)}
+    <section aria-labelledby="ctftime-sync-history">
+      <h2 id="ctftime-sync-history" className="mb-3 text-lg font-semibold tracking-tight">Sync history</h2>
+      <dl className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+        <div className="flex justify-between gap-3 py-2.5 text-sm">
+          <dt className="text-sidebar-muted">Sync status</dt>
+          <dd className={`text-right font-medium ${state?.status === "failed" ? "text-rose-800" : ""}`}>{status}</dd>
+        </div>
+        {times.map(({ label, value, empty }) => (
+          <div key={label} className="flex justify-between gap-3 py-2.5 text-sm">
+            <dt className="text-sidebar-muted">{label}</dt>
+            <dd className="text-right">
+              {value ? <time dateTime={value}>{formatRelativeTime(value)}</time> : empty}
+            </dd>
+          </div>
+        ))}
       </dl>
     </section>
   );
 }
 
+const columns = ["Year", "Global rank", "Country rank", "Rating points", "Organizer points"];
+
 function YearlyRankingsTable({ rankings }: { rankings: CTFYearlyRanking[] }) {
-  const sorted = [...rankings].sort((a, b) => b.year - a.year);
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
-      <h2 className="text-sm font-semibold text-slate-950">Yearly Rankings</h2>
-      {sorted.length ? (
-        <div className="mt-4 overflow-x-auto">
-          <table className="w-full min-w-130 text-left text-xs">
-            <thead className="border-b border-slate-200 text-slate-500"><tr><th className="pb-3 font-semibold">Year</th><th className="pb-3 font-semibold">Global rank</th><th className="pb-3 font-semibold">Country rank</th><th className="pb-3 font-semibold">Rating points</th><th className="pb-3 font-semibold">Organizer points</th></tr></thead>
-            <tbody>{sorted.map((ranking) => <tr key={ranking.year} className="border-b border-slate-100 last:border-0"><td className="py-3 font-semibold text-slate-900">{ranking.year}</td><td className="py-3">{ranking.global_rank === null ? "—" : `#${ranking.global_rank}`}</td><td className="py-3">{ranking.country_rank === null ? "—" : `#${ranking.country_rank}`}</td><td className="py-3">{ranking.rating_points.toFixed(2)}</td><td className="py-3">{ranking.organizer_points.toFixed(2)}</td></tr>)}</tbody>
-          </table>
-        </div>
-      ) : (
-        <div className="mt-4 grid min-h-36 place-items-center rounded-xl border border-dashed border-slate-200 bg-slate-50/60 px-6 text-center"><div><p className="text-sm font-semibold text-slate-800">No yearly rankings yet</p><p className="mt-1 text-xs text-slate-500">Rankings will appear when CTFtime publishes them for this team.</p></div></div>
-      )}
+    <section aria-labelledby="ctftime-yearly-rankings">
+      <h2 id="ctftime-yearly-rankings" className="mb-3 text-lg font-semibold tracking-tight">Yearly rankings</h2>
+      <table aria-labelledby="ctftime-yearly-rankings" className="w-full table-fixed border-y border-sidebar-rule text-left text-xs sm:text-sm">
+        <colgroup>
+          <col className="w-[15%]" />
+          <col className="w-[19%]" />
+          <col className="w-[20%]" />
+          <col className="w-[22%]" />
+          <col className="w-[24%]" />
+        </colgroup>
+        <thead className="bg-[#f5f5ef] text-sidebar-muted">
+          <tr>
+            {columns.map((label, index) => (
+              <th key={label} scope="col" className={`px-1.5 py-2 font-medium sm:px-3 ${index ? "text-right" : ""}`}>{label}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-sidebar-rule border-t border-sidebar-rule font-mono tabular-nums">
+          {rankings.map((ranking) => (
+            <tr key={ranking.year}>
+              <th scope="row" className="px-1.5 py-3 font-semibold sm:px-3">{ranking.year}</th>
+              {[
+                formatCTFRank(ranking.global_rank),
+                formatCTFRank(ranking.country_rank),
+                formatCTFPoints(ranking.rating_points),
+                formatCTFPoints(ranking.organizer_points),
+              ].map((value, index) => (
+                <td key={columns[index + 1]} className="px-1.5 py-3 text-right [overflow-wrap:anywhere] sm:px-3">{value}</td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </section>
   );
 }
 
-export function CTFtimeAnalyticsView({ account, onSync, isSyncing, cooldownSeconds }: {
-  account: PlatformAccount | null;
-  onSync: () => void;
-  isSyncing: boolean;
-  cooldownSeconds: number;
-}) {
-  if (!account) {
-    return <div className="ui-card border-dashed px-6 py-16 text-center"><h2 className="text-lg font-semibold text-slate-950">Connect CTFtime to start tracking your team</h2><p className="mx-auto mt-2 max-w-lg text-sm leading-6 text-slate-500">Add your numeric team ID, then sync to load the team profile and yearly rankings.</p><Link href="/platforms" className="ui-button ui-button-primary mt-6">Connect CTFtime</Link></div>;
-  }
+export function CTFtimeAnalyticsView({ account, onSync, isSyncing, cooldownSeconds }: SyncAction & { account: PlatformAccount | null }) {
+  if (!account) return <CTFConnectState />;
+
+  const profile = account.ctf_team_profile;
+  const rankings = [...(profile?.yearly_rankings ?? [])].sort((a, b) => b.year - a.year);
 
   return (
-    <>
-      <TeamPerformanceCard account={account} onSync={onSync} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} />
-      <div className="mt-6 grid min-w-0 gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
-        <YearlyRatingChart rankings={account.ctf_team_profile?.yearly_rankings ?? []} />
+    <div className="space-y-7">
+      <TeamSyncHeader account={account} onSync={onSync} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} />
+      <div className="grid min-w-0 gap-7 md:grid-cols-[minmax(0,1fr)_minmax(13rem,0.45fr)]">
+        {rankings.length > 0 ? <YearlyRatingChart rankings={rankings} /> : null}
+        {profile && rankings.length === 0 ? (
+          <section aria-labelledby="ctftime-yearly-rankings">
+            <h2 id="ctftime-yearly-rankings" className="mb-3 text-lg font-semibold tracking-tight">Yearly rankings</h2>
+            <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-4 text-sm text-sidebar-muted">No yearly rankings published for this team.</p>
+          </section>
+        ) : null}
         <SyncSummary account={account} />
       </div>
-      <div className="mt-6"><YearlyRankingsTable rankings={account.ctf_team_profile?.yearly_rankings ?? []} /></div>
-    </>
+      {rankings.length ? <YearlyRankingsTable rankings={rankings} /> : null}
+    </div>
   );
 }

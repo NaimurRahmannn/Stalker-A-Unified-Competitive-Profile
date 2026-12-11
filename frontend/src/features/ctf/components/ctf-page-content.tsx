@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AlertCircle, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
 import { listPlatformAccounts, syncPlatformAccount } from "@/features/platforms/api";
@@ -14,16 +15,23 @@ import { CTFtimeAnalyticsView } from "./ctftime-analytics-view";
 
 type Tab = "overview" | "ctftime";
 
+const tabs: readonly { id: Tab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "ctftime", label: "CTFtime" },
+];
+
 function DashboardShell({ children }: { children: ReactNode }) {
   return (
-    <main className="min-h-screen bg-slate-50 text-slate-900">
+    <main className="min-h-screen bg-sidebar-surface text-sidebar-ink">
       <div className="mx-auto grid min-h-screen w-full grid-cols-1 overflow-x-clip lg:grid-cols-[256px_minmax(0,1fr)]">
         <aside className="hidden bg-sidebar-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-width:thin] lg:border-r lg:border-sidebar-rule">
           <DashboardSidebar activeItem="ctf" />
         </aside>
-        <div className="min-w-0 bg-slate-50">
+        <div className="min-w-0">
           <DashboardMobileNav activeItem="ctf" />
-          {children}
+          <div className="mx-auto max-w-[76rem] px-4 pt-7 pb-10 sm:px-7 sm:pt-9 lg:px-9 lg:pt-12 xl:px-12">
+            {children}
+          </div>
         </div>
       </div>
     </main>
@@ -31,31 +39,52 @@ function DashboardShell({ children }: { children: ReactNode }) {
 }
 
 function PageHeader({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
-  const tabs: Array<{ id: Tab; label: string }> = [
-    { id: "overview", label: "Overview" },
-    { id: "ctftime", label: "CTFtime" },
-  ];
-  function moveTab(event: React.KeyboardEvent<HTMLButtonElement>, current: Tab) {
-    const index = tabs.findIndex((item) => item.id === current);
-    const next = event.key === "ArrowRight" ? tabs[(index + 1) % tabs.length] : event.key === "ArrowLeft" ? tabs[(index + tabs.length - 1) % tabs.length] : event.key === "Home" ? tabs[0] : event.key === "End" ? tabs[tabs.length - 1] : null;
-    if (!next) return;
+  function moveTab(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
+    let next: Tab;
+    switch (event.key) {
+      case "ArrowRight":
+      case "ArrowLeft":
+        next = current === "overview" ? "ctftime" : "overview";
+        break;
+      case "Home":
+        next = "overview";
+        break;
+      case "End":
+        next = "ctftime";
+        break;
+      default:
+        return;
+    }
+
     event.preventDefault();
-    onTabChange(next.id);
-    document.getElementById(`ctf-tab-${next.id}`)?.focus();
+    onTabChange(next);
+    document.getElementById(`ctf-tab-${next}`)?.focus();
   }
+
   return (
     <header>
-      <div className="flex items-center gap-3">
-        <h1 className="text-[25px] font-semibold leading-tight text-slate-950 sm:text-[28px]">CTF / Cybersecurity</h1>
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100"><ShieldCheck className="size-5" /></span>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sidebar-ink pb-4 sm:pb-5">
+        <h1 className="text-[2rem] font-semibold leading-none tracking-[-0.045em] sm:text-[2.75rem] lg:text-5xl">CTF / Cybersecurity</h1>
+        <Link href="/platforms" className="inline-flex min-h-7 items-center gap-2 text-xs font-semibold hover:underline hover:underline-offset-4 sm:text-sm">
+          Manage platforms
+          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-sidebar-muted" />
+        </Link>
       </div>
-      <p className="mt-2 max-w-3xl text-sm leading-6 text-slate-600 sm:text-base">
-        Track your CTFtime team profile and yearly rankings from data cached by STALKER.
-      </p>
-      <div role="tablist" aria-label="CTF platform" className="mt-5 inline-flex rounded-xl border border-slate-200 bg-white p-1">
-        {tabs.map((item) => (
-          <button key={item.id} id={`ctf-tab-${item.id}`} type="button" role="tab" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} onClick={() => onTabChange(item.id)} onKeyDown={(event) => moveTab(event, item.id)} className="ui-tab">
-            {item.label}
+      <div role="tablist" aria-label="CTF platform" className="flex flex-wrap gap-x-5 border-b border-sidebar-rule sm:gap-x-7">
+        {tabs.map(({ id, label }) => (
+          <button
+            key={id}
+            id={`ctf-tab-${id}`}
+            type="button"
+            role="tab"
+            aria-controls="ctf-active-panel"
+            aria-selected={tab === id}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => onTabChange(id)}
+            onKeyDown={(event) => moveTab(event, id)}
+            className="min-h-11 border-b-2 border-transparent py-2 text-xs font-medium text-sidebar-muted hover:border-sidebar-rule hover:text-sidebar-ink focus-visible:outline-offset-1 aria-selected:border-sidebar-ink aria-selected:font-semibold aria-selected:text-sidebar-ink sm:min-h-12 sm:text-sm"
+          >
+            {label}
           </button>
         ))}
       </div>
@@ -63,18 +92,25 @@ function PageHeader({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) =>
   );
 }
 
-function LoadingState({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
+function LoadingState() {
   return (
-    <DashboardShell>
-      <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"><PageHeader tab={tab} onTabChange={onTabChange} /></section>
-      <div className="animate-pulse p-5 sm:p-6 lg:p-8">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, index) => <div key={index} className="h-25 rounded-2xl border border-slate-200 bg-white" />)}
+    <div role="status" aria-label="Loading CTF results" className="space-y-5">
+      <div className="flex items-center gap-3">
+        <div className="size-10 animate-pulse bg-sidebar-hover" />
+        <div className="space-y-2">
+          <div className="h-5 w-40 animate-pulse bg-sidebar-rule" />
+          <div className="h-3 w-24 animate-pulse bg-sidebar-hover" />
         </div>
-        <div className="mt-6 h-62 rounded-2xl border border-slate-200 bg-white" />
-        <div className="mt-6 h-90 rounded-2xl border border-slate-200 bg-white" />
       </div>
-    </DashboardShell>
+      <div className="grid grid-cols-2 gap-px border border-sidebar-rule bg-sidebar-rule sm:grid-cols-4">
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="bg-[#f5f5ef] px-4 py-5">
+            <div className="h-6 w-16 animate-pulse bg-sidebar-rule" />
+            <div className="mt-3 h-3 w-20 animate-pulse bg-sidebar-hover" />
+          </div>
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -144,30 +180,43 @@ export function CTFPageContent() {
     }
   };
 
-  if (isAuthLoading || (isLoading && !account && !error) || !user) {
-    return <LoadingState tab={tab} onTabChange={setTab} />;
+  const pending = isAuthLoading || (isLoading && !account && !error) || !user;
+  const lastSyncState = account?.ctftime_sync_state;
+  const failureReason = lastSyncState?.failure_reason.replaceAll("_", " ");
+
+  function openAnalytics() {
+    setTab("ctftime");
+    document.getElementById("ctf-tab-ctftime")?.focus();
   }
 
   return (
     <DashboardShell>
-      <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8"><PageHeader tab={tab} onTabChange={setTab} /></section>
-      <div className="p-5 sm:p-6 lg:p-8">
-        {error ? (
-          <div role="alert" className="mb-5 flex flex-col gap-3 rounded-2xl border border-red-100 bg-red-50/70 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
-            <span className="inline-flex items-center gap-2 font-medium"><AlertCircle className="size-4" />{error}{account ? " Cached data remains visible below." : ""}</span>
-            <button type="button" onClick={() => void loadAccount()} className="inline-flex h-9 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-xs font-semibold"><RefreshCw className="size-4" />Retry</button>
-          </div>
-        ) : null}
-        {syncError ? <p role="alert" className="mb-5 rounded-2xl border border-red-100 bg-red-50/70 px-4 py-3 text-sm text-red-700">{syncError}</p> : null}
-        {account?.ctftime_sync_state?.status === "failed" && !syncError ? (
-          <p className="mb-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">The last sync failed: {account.ctftime_sync_state.failure_reason.replaceAll("_", " ")}.</p>
-        ) : null}
-        {error && !account ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center"><p className="text-sm font-semibold text-slate-900">Analytics are unavailable</p><p className="mt-2 text-xs text-slate-500">Try again to load this view.</p></div>
-        ) : tab === "overview" ? (
-          <CTFOverview account={account} onView={() => setTab("ctftime")} />
-        ) : (
-          <CTFtimeAnalyticsView account={account} onSync={() => void handleSync()} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} />
+      <PageHeader tab={tab} onTabChange={setTab} />
+      <div id="ctf-active-panel" role="tabpanel" aria-labelledby={`ctf-tab-${tab}`} aria-busy={pending || isLoading} tabIndex={0} className="mt-5 min-w-0 sm:mt-7">
+        {pending ? <LoadingState /> : (
+          <>
+            {error ? (
+              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
+                <p>{error}{account ? " Showing the last loaded team data." : ""}</p>
+                <button type="button" onClick={() => void loadAccount()} disabled={isLoading} className="inline-flex min-h-9 items-center gap-2 rounded-sm border border-rose-200 bg-white px-3 text-xs font-semibold hover:border-rose-800">
+                  <RefreshCw aria-hidden="true" className="size-3.5" />
+                  Retry
+                </button>
+              </div>
+            ) : null}
+            {syncError ? (
+              <p role="alert" className="mb-5 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">{syncError}</p>
+            ) : lastSyncState?.status === "failed" ? (
+              <p className="mb-5 border-l-2 border-amber-700 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 sm:px-4">
+                The last sync failed{failureReason ? ` (${failureReason})` : ""}.
+              </p>
+            ) : null}
+            {error && !account ? null : tab === "overview" ? (
+              <CTFOverview account={account} onView={openAnalytics} />
+            ) : (
+              <CTFtimeAnalyticsView account={account} onSync={() => void handleSync()} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} />
+            )}
+          </>
         )}
       </div>
     </DashboardShell>
