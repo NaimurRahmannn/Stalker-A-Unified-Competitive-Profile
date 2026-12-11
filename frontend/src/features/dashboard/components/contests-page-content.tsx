@@ -2,136 +2,160 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, Clock3, ExternalLink, Search } from "lucide-react";
+import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
 import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { getDashboardEvents, type DashboardEvent } from "../api";
+import { getContestCategory, type ContestCategory } from "../contest-categories";
 
 type ContestFilter = "all" | "live" | "upcoming";
+type CategoryFilter = "all" | ContestCategory;
+type CategorizedEvent = DashboardEvent & { category: ContestCategory };
+
+const categoryFilters = ["all", "hackathon", "ctf", "datathon", "competitive-programming", "other"] as const;
+const categoryLabels: Record<CategoryFilter, string> = {
+  all: "All categories",
+  hackathon: "Hackathon",
+  ctf: "CTF",
+  datathon: "Datathon",
+  "competitive-programming": "Competitive Programming",
+  other: "Other",
+};
+const eventGroupClass = "grid border-t border-sidebar-rule sm:grid-cols-[7.5rem_minmax(0,1fr)] xl:grid-cols-[8.5rem_minmax(0,1fr)]";
+const eventListClass = "min-w-0 divide-y divide-sidebar-rule/60 sm:border-l sm:border-sidebar-rule";
+const clockFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+const dateClockFormat = new Intl.DateTimeFormat(undefined, {
+  month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+});
+const weekdayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short" });
+const monthFormat = new Intl.DateTimeFormat(undefined, { month: "short" });
+const todayFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
 
 function eventPhase(event: DashboardEvent, now: number): "live" | "upcoming" | "ended" {
   if (Date.parse(event.end) <= now) return "ended";
   return Date.parse(event.start) <= now ? "live" : "upcoming";
 }
 
-function formatStart(value: string) {
-  return new Intl.DateTimeFormat(undefined, {
-    weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit",
-  }).format(new Date(value));
+function localDateKey(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
-function formatDuration(event: DashboardEvent) {
-  const minutes = Math.max(0, Math.round((Date.parse(event.end) - Date.parse(event.start)) / 60_000));
+function formatMinutes(minutes: number) {
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
   const remainingMinutes = minutes % 60;
-  if (days) return `${days}d ${hours}h`;
-  if (hours) return `${hours}h ${remainingMinutes}m`;
+  if (days) return hours ? `${days}d ${hours}h` : `${days}d`;
+  if (hours) return remainingMinutes ? `${hours}h ${remainingMinutes}m` : `${hours}h`;
   return `${remainingMinutes}m`;
 }
 
-function formatTimeLeft(event: DashboardEvent, now: number) {
-  const phase = eventPhase(event, now);
-  if (phase === "ended") return "Ended";
-  const milliseconds = Date.parse(phase === "live" ? event.end : event.start) - now;
-  const minutes = Math.ceil(milliseconds / 60_000);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor((minutes % 1440) / 60);
-  if (days) return `${days}d ${hours}h`;
-  if (hours) return `${hours}h ${minutes % 60}m`;
-  return `${Math.max(1, minutes)}m`;
-}
+function AgendaEvent({ event, now, live }: { event: CategorizedEvent; now: number; live: boolean }) {
+  const start = Date.parse(event.start);
+  const end = Date.parse(event.end);
+  const timestamp = live ? end : start;
+  const date = new Date(timestamp);
+  const clock = live && localDateKey(date) !== localDateKey(new Date(now)) ? dateClockFormat : clockFormat;
+  const duration = formatMinutes(Math.max(1, Math.round((end - start) / 60_000)));
+  const remaining = formatMinutes(Math.max(1, Math.ceil((timestamp - now) / 60_000)));
 
-function StatusBadge({ live }: { live: boolean }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold ${live ? "bg-emerald-50 text-emerald-700" : "bg-blue-50 text-blue-700"}`}>
-      <span className={`size-1.5 rounded-full ${live ? "bg-emerald-500" : "bg-blue-500"}`} />
-      {live ? "Live" : "Upcoming"}
-    </span>
+    <li>
+      <article className="grid min-w-0 gap-2 px-3 py-3.5 hover:bg-[#f9f9f6] sm:grid-cols-[minmax(0,1fr)_9rem] sm:items-center sm:gap-5 sm:px-5 sm:py-4">
+        <div className="min-w-0">
+          <h4 className="text-sm font-semibold leading-snug sm:text-base">
+            <a
+              href={event.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex max-w-full items-start gap-1.5 [overflow-wrap:anywhere] hover:underline hover:decoration-sidebar-muted hover:underline-offset-3"
+            >
+              <span>{event.title}</span>
+              <ArrowUpRight aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-sidebar-muted" />
+            </a>
+          </h4>
+          <div className="mt-1 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs leading-5 text-sidebar-muted">
+            <span className="[overflow-wrap:anywhere]">{event.platform}</span>
+            <span className="border-l border-sidebar-rule pl-2.5">{categoryLabels[event.category]}</span>
+            <span className="border-l border-sidebar-rule pl-2.5 tabular-nums"><span className="sr-only">Duration </span>{duration}</span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 font-mono leading-5 tabular-nums sm:flex-col sm:items-end sm:text-right">
+          <span className={`text-xs font-semibold ${live ? "text-[#3f5321]" : "text-sidebar-ink"}`}>
+            {live ? "Ends " : <span className="sr-only">Starts </span>}
+            <time dateTime={live ? event.end : event.start}>{clock.format(date)}</time>
+          </span>
+          <span className="text-[11px] text-sidebar-muted">{live ? `${remaining} left` : `In ${remaining}`}</span>
+        </div>
+      </article>
+    </li>
   );
 }
 
-function ContestLink({ event }: { event: DashboardEvent }) {
-  return (
-    <a
-      href={event.url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group inline-flex min-w-0 items-start gap-1.5 font-semibold leading-5 text-slate-900 hover:text-emerald-700 focus-visible:rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
-    >
-      <span className="min-w-0 break-words">{event.title}</span>
-      <ExternalLink aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-slate-400 group-hover:text-emerald-600" />
-    </a>
-  );
-}
+function ContestAgenda({ events, now }: { events: CategorizedEvent[]; now: number }) {
+  const today = new Date(now);
+  const tomorrow = new Date(now);
+  tomorrow.setDate(today.getDate() + 1);
+  const todayKey = localDateKey(today);
+  const tomorrowKey = localDateKey(tomorrow);
+  const live: CategorizedEvent[] = [];
+  const upcoming: CategorizedEvent[] = [];
 
-function ContestTable({ events, now }: { events: DashboardEvent[]; now: number }) {
-  return (
-    <div className="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_12px_30px_rgba(15,23,42,0.035)] xl:block">
-      <table className="w-full table-fixed text-left text-sm">
-        <caption className="sr-only">Live and upcoming contests across platforms</caption>
-        <colgroup>
-          <col className="w-[190px]" />
-          <col className="w-[120px]" />
-          <col className="w-[105px]" />
-          <col />
-          <col className="w-[170px]" />
-        </colgroup>
-        <thead className="bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-          <tr>
-            <th scope="col" className="px-5 py-3.5">Start time</th>
-            <th scope="col" className="px-3 py-3.5">Time left</th>
-            <th scope="col" className="px-3 py-3.5">Duration</th>
-            <th scope="col" className="px-3 py-3.5">Contest</th>
-            <th scope="col" className="px-5 py-3.5">Platform</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-slate-100">
-          {events.map((event) => {
-            const live = eventPhase(event, now) === "live";
-            return (
-              <tr key={event.id} className={`align-top transition hover:bg-slate-50/80 ${live ? "bg-emerald-50/30" : ""}`}>
-                <td className="px-5 py-4 font-medium text-slate-700"><time dateTime={event.start}>{formatStart(event.start)}</time></td>
-                <td className={`px-3 py-4 font-semibold tabular-nums ${live ? "text-emerald-700" : "text-slate-700"}`}>
-                  <span className="block text-[10px] font-medium uppercase tracking-wide text-slate-400">{live ? "Ends in" : "Starts in"}</span>
-                  {formatTimeLeft(event, now)}
-                </td>
-                <td className="px-3 py-4 tabular-nums text-slate-600">{formatDuration(event)}</td>
-                <td className="px-3 py-4">
-                  <ContestLink event={event} />
-                  <div className="mt-1.5"><StatusBadge live={live} /></div>
-                </td>
-                <td className="break-words px-5 py-4 text-xs font-semibold text-slate-600">{event.platform}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
-}
+  for (const event of events) {
+    (eventPhase(event, now) === "live" ? live : upcoming).push(event);
+  }
+  live.sort((a, b) => Date.parse(a.end) - Date.parse(b.end) || a.id - b.id);
+  upcoming.sort((a, b) => Date.parse(a.start) - Date.parse(b.start) || a.id - b.id);
 
-function ContestMobileList({ events, now }: { events: DashboardEvent[]; now: number }) {
+  const days = new Map<string, { date: Date; events: CategorizedEvent[] }>();
+  for (const event of upcoming) {
+    const date = new Date(event.start);
+    const key = localDateKey(date);
+    const group = days.get(key);
+    if (group) group.events.push(event);
+    else days.set(key, { date, events: [event] });
+  }
+
   return (
-    <div className="grid gap-3 xl:hidden">
-      {events.map((event) => {
-        const live = eventPhase(event, now) === "live";
+    <section aria-labelledby="contest-agenda-heading" className="border-b border-sidebar-rule">
+      <h2 id="contest-agenda-heading" className="sr-only">Contest schedule</h2>
+      {live.length ? (
+        <section aria-labelledby="live-contests-heading" className={eventGroupClass}>
+          <div className="bg-[#edf1df] px-3 py-2.5 sm:py-4">
+            <h3 id="live-contests-heading" className="flex items-center gap-2 text-sm font-semibold text-[#364821]">
+              <span aria-hidden="true" className="size-2 shrink-0 bg-[#668334]" />
+              Live now
+            </h3>
+          </div>
+          <ul className={eventListClass}>
+            {live.map((event) => <AgendaEvent key={event.id} event={event} now={now} live />)}
+          </ul>
+        </section>
+      ) : null}
+      {[...days].map(([key, { date, events: dayEvents }]) => {
+        const label = key === todayKey ? "Today" : key === tomorrowKey ? "Tomorrow" : weekdayFormat.format(date);
+        const dateLabel = monthFormat.format(date);
         return (
-          <article key={event.id} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_10px_25px_rgba(15,23,42,0.035)] sm:p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="break-all text-xs font-semibold text-slate-500">{event.platform}</span>
-              <StatusBadge live={live} />
-            </div>
-            <h3 className="mt-3 text-sm sm:text-base"><ContestLink event={event} /></h3>
-            <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-3 text-xs sm:grid-cols-3">
-              <div className="col-span-2 sm:col-span-1"><dt className="text-slate-500">Starts</dt><dd className="mt-1 font-semibold text-slate-800"><time dateTime={event.start}>{formatStart(event.start)}</time></dd></div>
-              <div><dt className="text-slate-500">{live ? "Ends in" : "Starts in"}</dt><dd className="mt-1 font-semibold tabular-nums text-emerald-700">{formatTimeLeft(event, now)}</dd></div>
-              <div><dt className="text-slate-500">Duration</dt><dd className="mt-1 font-semibold tabular-nums text-slate-800">{formatDuration(event)}</dd></div>
-            </dl>
-          </article>
+          <section key={key} aria-labelledby={`contests-${key}`} className={eventGroupClass}>
+            <h3 id={`contests-${key}`} className="bg-[#f5f5ef] px-3 py-2.5 sm:py-4">
+              <time dateTime={key} className="flex items-center gap-2.5 sm:items-start sm:gap-2">
+                <span className="font-mono text-xl font-semibold leading-none tracking-tight tabular-nums sm:text-2xl">{date.getDate()}</span>
+                <span className="flex items-baseline gap-1.5 leading-4 sm:flex-col sm:gap-0">
+                  <span className="text-xs font-semibold">{label}</span>
+                  <span className="text-[11px] font-normal text-sidebar-muted">
+                    {dateLabel}{date.getFullYear() !== today.getFullYear() ? ` ${date.getFullYear()}` : ""}
+                  </span>
+                </span>
+              </time>
+            </h3>
+            <ul className={eventListClass}>
+              {dayEvents.map((event) => <AgendaEvent key={event.id} event={event} now={now} live={false} />)}
+            </ul>
+          </section>
         );
       })}
-    </div>
+    </section>
   );
 }
 
@@ -149,6 +173,7 @@ export function ContestsPageContent() {
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState("");
   const [filter, setFilter] = useState<ContestFilter>("all");
+  const [category, setCategory] = useState<CategoryFilter>("all");
   const requestVersion = useRef(0);
   const loadInFlight = useRef(false);
 
@@ -203,111 +228,167 @@ export function ContestsPageContent() {
     }
   }
 
-  const activeEvents = useMemo(() => events.filter((event) => eventPhase(event, now) !== "ended"), [events, now]);
-  const platforms = useMemo(() => [...new Set(activeEvents.map((event) => event.platform))].sort((a, b) => a.localeCompare(b)), [activeEvents]);
-  const liveCount = activeEvents.filter((event) => eventPhase(event, now) === "live").length;
+  const categorizedEvents = useMemo(
+    () => events.map((event) => ({ ...event, category: getContestCategory(event) })),
+    [events],
+  );
+  const activeEvents = categorizedEvents.filter((event) => eventPhase(event, now) !== "ended");
+  const categoryEvents = category === "all" ? activeEvents : activeEvents.filter((event) => event.category === category);
+  const platforms = [...new Set(categoryEvents.map((event) => event.platform))].sort((a, b) => a.localeCompare(b));
   const search = query.trim().toLocaleLowerCase();
-  const visibleEvents = activeEvents.filter((event) =>
+  const visibleEvents = categoryEvents.filter((event) =>
     (filter === "all" || eventPhase(event, now) === filter)
     && (!platform || event.platform === platform)
     && (!search || `${event.title} ${event.platform}`.toLocaleLowerCase().includes(search)),
   );
-  const hasFilters = Boolean(query || platform || filter !== "all");
+  const hasFilters = Boolean(query || platform || filter !== "all" || category !== "all");
+
+  function selectCategory(value: CategoryFilter) {
+    setCategory(value);
+    const includesPlatform = activeEvents.some((event) =>
+      event.platform === platform && (value === "all" || event.category === value),
+    );
+    if (platform && !includesPlatform) {
+      setPlatform("");
+    }
+  }
+
+  function clearFilters() {
+    setCategory("all");
+    setFilter("all");
+    setPlatform("");
+    setQuery("");
+  }
+
+  const isPending = authLoading || !user || loading;
+  const isReady = !isPending && !error;
 
   return (
-    <div className="min-w-0 bg-slate-50">
+    <div className="min-w-0 bg-sidebar-surface text-sidebar-ink">
       <DashboardMobileNav activeItem="contests" />
-      <div className="mx-auto max-w-7xl space-y-6 p-5 sm:p-6 lg:p-8">
-        <header className="ui-card border-l-4 border-l-domain-cp p-5 sm:p-7">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-700">Contest schedule</p>
-              <h1 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 sm:text-3xl">All contests</h1>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Live and upcoming contests across platforms, in your local timezone.</p>
-            </div>
-            <span className="inline-flex items-center gap-2 rounded-xl border border-emerald-100 bg-white px-3 py-2 text-xs font-semibold text-emerald-800 shadow-sm">
-              <CalendarDays aria-hidden="true" className="size-4" />
-              Data from CLIST
-            </span>
-          </div>
-          {!loading && !error && user ? (
-            <div className="mt-6 flex flex-wrap gap-2 border-t border-emerald-100 pt-4 text-xs font-semibold">
-              <span className="rounded-lg bg-white px-3 py-2 text-emerald-700 ring-1 ring-emerald-100">{liveCount} live now</span>
-              <span className="rounded-lg bg-white px-3 py-2 text-blue-700 ring-1 ring-blue-100">{activeEvents.length - liveCount} upcoming</span>
-              <span className="rounded-lg bg-white px-3 py-2 text-slate-600 ring-1 ring-slate-200">{events.length} loaded</span>
+      <div className="mx-auto max-w-[76rem] px-4 pt-7 pb-10 sm:px-7 sm:pt-9 lg:px-9 lg:pt-12 xl:px-12">
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sidebar-ink pb-4 sm:pb-5">
+          <h1 className="text-[2rem] font-semibold leading-none tracking-[-0.045em] sm:text-[2.75rem] lg:text-5xl">Contest calendar</h1>
+          {isReady ? (
+            <div className="flex flex-wrap gap-x-2 font-mono text-[11px] leading-5 text-sidebar-muted sm:flex-col sm:items-end sm:text-xs">
+              <time dateTime={localDateKey(new Date(now))} className="font-semibold text-sidebar-ink">{todayFormat.format(now)}</time>
+              <span>Local time · {clockFormat.resolvedOptions().timeZone}</span>
             </div>
           ) : null}
         </header>
 
-        <section aria-labelledby="contest-list-heading">
-          <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <h2 id="contest-list-heading" className="text-lg font-semibold text-slate-950">Browse contests</h2>
-              <p className="mt-1 text-xs text-slate-500">Search and filters apply to the contests you have loaded.</p>
+        {isReady && events.length > 0 ? (
+          <>
+            <div role="group" aria-label="Contest category" className="flex flex-wrap gap-x-4 border-b border-sidebar-rule sm:gap-x-6">
+              {categoryFilters.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={category === value}
+                  onClick={() => selectCategory(value)}
+                  className="min-h-10 border-b-2 border-transparent py-2.5 text-left text-xs font-medium text-sidebar-muted hover:border-sidebar-rule hover:text-sidebar-ink focus-visible:outline-offset-1 aria-pressed:border-sidebar-ink aria-pressed:font-semibold aria-pressed:text-sidebar-ink sm:min-h-12 sm:text-sm"
+                >
+                  {categoryLabels[value]}
+                </button>
+              ))}
             </div>
-            {!loading && !error ? <p className="text-xs font-medium text-slate-500">Showing {visibleEvents.length} of {activeEvents.length} loaded contests</p> : null}
-          </div>
-
-          {!loading && !error && events.length > 0 ? (
-            <div className="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4 lg:grid-cols-[minmax(0,1fr)_auto_auto] lg:items-center">
-              <label className="relative block min-w-0">
+            <div className="grid gap-2 pt-3 min-[380px]:grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(8rem,11rem)_auto] sm:items-center sm:gap-3 sm:pt-4">
+              <label className="relative block min-w-0 min-[380px]:col-span-2 sm:col-span-1">
                 <span className="sr-only">Search loaded contests</span>
-                <Search aria-hidden="true" className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
-                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search loaded contests" className="ui-input pl-9" />
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-sidebar-muted" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search contests"
+                  className="h-10 w-full rounded-sm border border-sidebar-rule bg-white px-3 pl-9 text-sm placeholder:text-sidebar-muted"
+                />
               </label>
-              <div aria-label="Contest status" className="flex rounded-xl bg-slate-100 p-1">
-                {(["all", "live", "upcoming"] as const).map((value) => (
-                  <button key={value} type="button" aria-pressed={filter === value} onClick={() => setFilter(value)} className="ui-tab flex-1 capitalize lg:flex-none">
-                    {value}
-                  </button>
-                ))}
-              </div>
               <label className="block min-w-0">
                 <span className="sr-only">Filter loaded contests by platform</span>
-                <select value={platform} onChange={(event) => setPlatform(event.target.value)} className="ui-input max-w-full lg:w-44">
+                <select
+                  value={platform}
+                  onChange={(event) => setPlatform(event.target.value)}
+                  className="h-10 w-full truncate rounded-sm border border-sidebar-rule bg-white px-2.5 text-xs sm:text-sm"
+                >
                   <option value="">All platforms</option>
                   {platforms.map((name) => <option key={name} value={name}>{name}</option>)}
                 </select>
               </label>
-            </div>
-          ) : null}
-
-          {authLoading || !user || loading ? (
-            <div aria-label="Loading contests" role="status" className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-              {Array.from({ length: 5 }, (_, index) => <div key={index} className="h-18 animate-pulse border-b border-slate-100 p-4 last:border-b-0"><div className="h-4 w-2/3 rounded bg-slate-100" /><div className="mt-3 h-3 w-1/3 rounded bg-slate-100" /></div>)}
-            </div>
-          ) : error ? (
-            <div role="alert" className="rounded-2xl border border-slate-200 bg-white px-6 py-12 text-center">
-              <p className="text-sm font-semibold text-slate-900">Contests are unavailable right now.</p>
-              <button type="button" onClick={() => { setLoading(true); setRetryVersion((version) => version + 1); }} className="ui-button ui-button-primary mt-4">Try again</button>
-            </div>
-          ) : visibleEvents.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center text-sm text-slate-600">
-              <Clock3 aria-hidden="true" className="mx-auto mb-3 size-6 text-slate-400" />
-              {hasFilters ? "No loaded contests match your filters." : "No live or upcoming contests are available right now."}
-              {hasFilters ? <button type="button" onClick={() => { setQuery(""); setPlatform(""); setFilter("all"); }} className="ml-2 font-semibold text-emerald-700 hover:underline">Clear filters</button> : null}
-            </div>
-          ) : (
-            <>
-              <ContestTable events={visibleEvents} now={now} />
-              <ContestMobileList events={visibleEvents} now={now} />
-            </>
-          )}
-
-          {!loading && !error && user ? (
-            <>
-              {loadMoreError ? <p role="alert" className="mt-5 text-center text-sm text-rose-700">Could not load more contests. Try again.</p> : null}
-              {nextPage !== null ? (
-                <div className="mt-6 flex justify-center">
-                  <button type="button" onClick={() => void loadMore()} disabled={loadingMore} className="inline-flex items-center gap-2 rounded-xl border border-emerald-200 bg-white px-5 py-2.5 text-sm font-semibold text-emerald-700 shadow-sm hover:bg-emerald-50 disabled:cursor-wait disabled:opacity-60">
-                    {loadingMore ? "Loading contests..." : "Load more contests"}
-                    {!loadingMore ? <ArrowRight aria-hidden="true" className="size-4" /> : null}
+              <div role="group" aria-label="Contest status" className="flex min-w-0 divide-x divide-sidebar-rule rounded-sm border border-sidebar-rule">
+                {(["all", "live", "upcoming"] as const).map((value) => (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={filter === value}
+                    onClick={() => setFilter(value)}
+                    className="min-h-[2.375rem] flex-1 px-1.5 text-xs font-medium capitalize text-sidebar-muted hover:bg-[#f5f5ef] hover:text-sidebar-ink aria-pressed:bg-[#edf1df] aria-pressed:font-semibold aria-pressed:text-sidebar-ink sm:flex-none sm:px-3"
+                  >
+                    {value}
                   </button>
-                </div>
+                ))}
+              </div>
+            </div>
+            <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-3 py-1.5 text-xs text-sidebar-muted">
+              <p aria-live="polite" className="font-mono text-[11px] tabular-nums">{visibleEvents.length} of {activeEvents.length} loaded contests</p>
+              {hasFilters && visibleEvents.length > 0 ? (
+                <button type="button" onClick={clearFilters} className="min-h-7 font-semibold text-sidebar-ink underline decoration-sidebar-rule underline-offset-3">Clear filters</button>
               ) : null}
-            </>
-          ) : null}
-        </section>
+            </div>
+          </>
+        ) : null}
+
+        {isPending ? (
+          <div aria-label="Loading contests" role="status" className="mt-4 border-b border-sidebar-rule">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className={eventGroupClass}>
+                <span className="h-9 bg-[#f5f5ef] sm:h-full" />
+                <div className="px-3 py-4 sm:border-l sm:border-sidebar-rule sm:px-5">
+                  <div className="h-4 w-3/5 animate-pulse bg-[#eeeee7]" />
+                  <div className="mt-2 h-3 w-1/3 animate-pulse bg-[#f5f5ef]" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div role="alert" className="border-b border-sidebar-rule bg-[#f5f5ef] px-4 py-8">
+            <p className="text-sm font-semibold">Contests are unavailable right now.</p>
+            <button
+              type="button"
+              onClick={() => { setLoading(true); setRetryVersion((version) => version + 1); }}
+              className="mt-3 min-h-10 rounded-sm border border-sidebar-rule bg-white px-3 text-sm font-semibold hover:border-sidebar-ink"
+            >
+              Try again
+            </button>
+          </div>
+        ) : visibleEvents.length === 0 ? (
+          <div className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-8 text-sm">
+            <p>{hasFilters ? "No loaded contests match your filters." : "No live or upcoming contests are available right now."}</p>
+            {hasFilters ? (
+              <button type="button" onClick={clearFilters} className="mt-2 min-h-9 font-semibold underline decoration-sidebar-muted underline-offset-3">Clear filters</button>
+            ) : null}
+          </div>
+        ) : (
+          <ContestAgenda events={visibleEvents} now={now} />
+        )}
+
+        {isReady ? (
+          <footer className="flex flex-wrap items-center justify-between gap-3 pt-4">
+            {loadMoreError ? <p role="alert" className="w-full text-sm text-rose-800">Could not load more contests. Try again.</p> : null}
+            {nextPage !== null ? (
+              <button
+                type="button"
+                onClick={() => void loadMore()}
+                disabled={loadingMore}
+                className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-sidebar-rule bg-white px-3 text-xs font-semibold hover:border-sidebar-ink sm:text-sm"
+              >
+                {loadingMore ? "Loading contests..." : "Load more contests"}
+                {!loadingMore ? <ArrowDown aria-hidden="true" className="size-3.5" /> : null}
+              </button>
+            ) : null}
+            <span className="ml-auto font-mono text-[11px] text-sidebar-muted">Events from CLIST</span>
+          </footer>
+        ) : null}
       </div>
     </div>
   );
