@@ -60,20 +60,19 @@ function PublicProfileLoading() {
       <main className={`${profileWidth} flex-1 pb-12 pt-5 sm:pt-8`} aria-busy="true" aria-label="Public profile">
         <p role="status" className="sr-only">Loading profile</p>
         <div aria-hidden="true" className="motion-safe:animate-pulse">
-          <div className="overflow-hidden rounded-xl border border-slate-300 bg-white">
-            <div className="flex min-h-42 items-center gap-4 bg-[#182a30] p-5 sm:gap-5 sm:p-8">
-              <div className="size-20 shrink-0 rounded-lg bg-white/15 sm:size-24" />
-              <div className="w-full max-w-68">
-                <div className="h-7 w-4/5 rounded bg-white/20 sm:h-9" />
-                <div className="mt-3 h-4 w-1/2 rounded bg-white/15" />
-                <div className="mt-4 h-4 w-full rounded bg-white/10" />
+          <div className="rounded-xl border border-slate-200 bg-white">
+            <div className="flex items-center gap-3.5 px-4 py-5 sm:gap-5 sm:px-7 sm:py-6">
+              <div className="size-18 shrink-0 rounded-full bg-slate-100 sm:size-24" />
+              <div className="min-w-0 flex-1">
+                <div className="h-7 w-4/5 max-w-60 rounded-md bg-slate-200 sm:h-9" />
+                <div className="mt-2 h-3.5 w-1/2 max-w-32 rounded-sm bg-slate-100" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-px border-t border-slate-200 bg-slate-200 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-200 px-4 py-4 sm:px-7 sm:py-5 md:grid-cols-4">
               {Array.from({ length: 4 }, (_, index) => (
-                <div key={index} className="bg-white px-5 py-4 sm:px-6">
-                  <div className="h-3 w-4/5 rounded bg-slate-100" />
-                  <div className="mt-2 h-6 w-14 rounded bg-slate-200" />
+                <div key={index}>
+                  <div className="h-5 w-12 rounded-sm bg-slate-200" />
+                  <div className="mt-1.5 h-3 w-4/5 max-w-36 rounded-sm bg-slate-100" />
                 </div>
               ))}
             </div>
