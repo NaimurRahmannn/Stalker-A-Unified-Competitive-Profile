@@ -1,7 +1,9 @@
 import { z } from "zod";
 
+export const connectablePlatforms = ["codeforces", "atcoder", "leetcode", "ctftime", "kaggle"] as const;
+
 export const connectPlatformSchema = z.object({
-  platform: z.enum(["codeforces", "atcoder", "leetcode", "ctftime", "kaggle"]),
+  platform: z.enum(connectablePlatforms),
   handle: z
     .string()
     .trim()
