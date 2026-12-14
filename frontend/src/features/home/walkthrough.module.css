@@ -1,0 +1,180 @@
+.walkthrough {
+  padding-block: clamp(64px, 6vw, 100px);
+  border-block: 1px solid #e8eae4;
+  background: var(--paper);
+  text-align: center;
+}
+
+.walkthrough p:first-child { justify-content: center; }
+
+.walkthrough ol {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: clamp(28px, 3vw, 56px);
+}
+
+.walkthrough h3 {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 18px 0 10px;
+  font-size: clamp(20px, 1.6vw, 26px);
+  line-height: 1.25;
+  font-weight: 620;
+  letter-spacing: -.035em;
+}
+
+.walkthrough h3 span {
+  padding: 4px 7px;
+  border-radius: 5px;
+  background: var(--lime);
+  font: 600 13px/1.25 var(--font-geist-mono), monospace;
+  letter-spacing: 0;
+}
+
+.walkthrough li p {
+  max-width: min(35ch, 92%);
+  margin-inline: auto;
+  font-size: clamp(15px, 1.13vw, 18px);
+  line-height: 1.6;
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+.visual {
+  display: grid;
+  place-items: center;
+  position: relative;
+  isolation: isolate;
+  height: 184px;
+}
+
+.visual::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(#bfc5b6 1px, transparent 1.2px) center / 13px 13px;
+  mask-image: radial-gradient(ellipse 188px 98px, black 42%, transparent);
+}
+
+.walkthrough li:not(:last-child) .visual::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  transform: translateX(50%);
+  width: clamp(24px, 100% - 252px, 132px);
+  height: 12px;
+  background:
+    linear-gradient(45deg, transparent 40%, #878e7e 40% 60%, transparent 60%) top right / 7px 7px no-repeat,
+    linear-gradient(-45deg, transparent 40%, #878e7e 40% 60%, transparent 60%) bottom right / 7px 7px no-repeat,
+    repeating-linear-gradient(90deg, #9fa696 0 4px, transparent 4px 9px) center / 100% 1px no-repeat;
+}
+
+.chart, .profile, .accounts span {
+  background: white;
+  border: 1px solid #dce0d7;
+  border-radius: 14px;
+  box-shadow: 0 10px 22px -7px #26341322, 0 2px 4px #26341308;
+}
+
+.accounts, .accounts span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.accounts span { width: 74px; height: 74px; }
+.accounts img { width: 36px; height: 36px; object-fit: contain; }
+.accounts span:first-child { transform: translateY(5px) rotate(-12deg); }
+.accounts span:nth-child(3) { transform: translateY(5px) rotate(12deg); }
+.accounts span:nth-child(2) {
+  z-index: 1;
+  margin: 0 -8px 14px;
+  width: 84px;
+  height: 84px;
+}
+
+.accounts .connected {
+  position: absolute;
+  z-index: 2;
+  bottom: 0;
+  width: 28px;
+  height: 28px;
+  border: 2px solid white;
+  background: var(--lime);
+  border-radius: 50%;
+}
+
+.chart, .profile {
+  width: 208px;
+  text-align: left;
+  letter-spacing: -.01em;
+}
+
+.chart { overflow: hidden; padding-top: 13px; }
+.chart > span { display: block; margin-left: 16px; font-size: 12px; color: var(--muted); }
+.score {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 1px 16px 6px;
+  font-size: 24px;
+  line-height: 1.2;
+  font-weight: 650;
+  letter-spacing: -.04em;
+}
+
+.score span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  background: #edf8ce;
+  color: #40540a;
+  padding: 3px 6px;
+  border-radius: 5px;
+  letter-spacing: 0;
+}
+
+.profile { padding: 17px; }
+.person, .address { display: flex; align-items: center; gap: 11px; }
+.person { font-weight: 650; font-size: 15px; line-height: 1.35; }
+.person span {
+  display: grid;
+  place-items: center;
+  width: 39px;
+  aspect-ratio: 1;
+  background: var(--ink);
+  color: var(--lime);
+  border-radius: 50%;
+}
+
+.person small { display: block; font-size: 12px; font-weight: 450; color: var(--muted); }
+.address {
+  margin-top: 13px;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: #eef9d0;
+  font: 500 12px/1.25 var(--font-geist-mono), monospace;
+}
+
+@media (max-width: 980px) {
+  .visual { height: 160px; }
+  .visual > div { scale: .86; }
+  .walkthrough h3 { font-size: 18px; gap: 7px; }
+  .walkthrough h3 span { font-size: 11px; padding: 3px 5px; }
+  .walkthrough li p { font-size: 14px; }
+}
+
+@media (max-width: 759px) {
+  .walkthrough { padding-block: 56px; }
+  .walkthrough h2 { max-width: 14em; margin-inline: auto; }
+  .walkthrough ol { grid-template-columns: 1fr; gap: 30px; }
+  .walkthrough li:not(:last-child) .visual::after { display: none; }
+  .visual > div { scale: 1; }
+  .walkthrough h3 { font-size: 21px; gap: 10px; margin-top: 12px; }
+  .walkthrough li p { font-size: 15px; }
+}
