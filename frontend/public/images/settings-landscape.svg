@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 160" fill="none">
+  <rect width="1000" height="160" fill="#f1f4e5"/>
+  <defs>
+    <pattern id="dots" width="9" height="9" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1" fill="#405632" opacity=".28"/>
+    </pattern>
+    <path id="ridge" d="M0 113 100 80 237 118 346 89 393 99 540 48 640 97 730 86 840 129 1000 51V160H0Z"/>
+  </defs>
+  <circle cx="654" cy="94" r="71" fill="#c5f441"/>
+  <use href="#ridge" fill="#d3deb4"/>
+  <use href="#ridge" fill="url(#dots)"/>
+  <path d="M0 142 126 108 186 116 244 93 425 145 505 120 569 110 646 134 753 76 783 83 856 40 1000 90V160H0Z" fill="#91a76d"/>
+  <path d="M0 94 78 115 141 143 274 118 443 160H0ZM522 160 703 109 796 135 947 68 1000 87V160Z" fill="#4c6042"/>
+  <path d="M674 160 857 119 890 126 1000 94V160Z" fill="#243322"/>
+  <g stroke="#273820" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M392 51q8-3 13 4 3-8 12-9M433 34q6-1 10 4 3-6 9-6M364 35q6-1 9 3 2-5 8-6"/>
+    <path d="M855 40V10l21 6-21 7" fill="#c5f441"/>
+  </g>
+</svg>

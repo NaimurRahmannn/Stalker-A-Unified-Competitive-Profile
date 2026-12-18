@@ -1,5 +1,8 @@
 from django.contrib.auth.password_validation import validate_password
+from django.db import transaction
 from rest_framework import serializers
+from rest_framework_simplejwt.authentication import JWTAuthentication
+from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
 from apps.accounts.models import User
 
@@ -42,6 +45,8 @@ class UserSerializer(serializers.ModelSerializer):
             "institution",
             "github_url",
             "linkedin_url",
+            "profile_public",
+            "calendar_category",
             "created_at",
             "updated_at",
         )
@@ -88,6 +93,22 @@ class RegisterSerializer(serializers.ModelSerializer):
 
 
 class UserProfileUpdateSerializer(serializers.ModelSerializer):
+    remove_avatar = serializers.BooleanField(write_only=True, required=False)
+    remove_cover = serializers.BooleanField(write_only=True, required=False)
+
+    def update(self, instance, validated_data):
+        for field, flag in (("avatar_image", "remove_avatar"), ("cover_image", "remove_cover")):
+            if validated_data.pop(flag, False):
+                validated_data[field] = ""
+            if field in validated_data:
+                if field == "avatar_image":
+                    validated_data["avatar"] = ""
+                remove_after_commit(getattr(instance, field))
+        for name, value in validated_data.items():
+            setattr(instance, name, value)
+        instance.save(update_fields=[*validated_data, "updated_at"])
+        return instance
+
     def validate_avatar_image(self, image):
         return validate_profile_image(image)
 
@@ -101,9 +122,62 @@ class UserProfileUpdateSerializer(serializers.ModelSerializer):
             "avatar",
             "avatar_image",
             "cover_image",
+            "remove_avatar",
+            "remove_cover",
+            "profile_public",
+            "calendar_category",
             "bio",
             "country",
             "institution",
             "github_url",
             "linkedin_url",
         )
+
+
+def remove_after_commit(image):
+    if image:
+        transaction.on_commit(lambda: image.storage.delete(image.name), robust=True)
+
+
+class ConfirmPasswordSerializer(serializers.Serializer):
+    current_password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    def validate_current_password(self, value):
+        if not self.instance.check_password(value):
+            raise serializers.ValidationError("Your current password is incorrect.")
+        return value
+
+
+class DeleteAccountSerializer(ConfirmPasswordSerializer):
+    username = serializers.CharField()
+
+    def validate_username(self, value):
+        if value != self.instance.username:
+            raise serializers.ValidationError("Enter your exact username to confirm deletion.")
+        return value
+
+
+class ChangeEmailSerializer(ConfirmPasswordSerializer):
+    email = serializers.EmailField(max_length=254)
+
+    def validate_email(self, value):
+        if User.objects.filter(email__iexact=value).exists():
+            raise serializers.ValidationError("This email is already in use.")
+        return value.lower()
+
+
+class ChangePasswordSerializer(ConfirmPasswordSerializer):
+    new_password = serializers.CharField(write_only=True, trim_whitespace=False, min_length=8)
+
+    def validate(self, attrs):
+        if attrs["new_password"] == attrs["current_password"]:
+            raise serializers.ValidationError("Choose a different password.")
+        validate_password(attrs["new_password"], self.instance)
+        return attrs
+
+
+class AccountRefreshSerializer(TokenRefreshSerializer):
+    def validate(self, attrs):
+        # Reject refresh tokens for deleted accounts and previous passwords.
+        JWTAuthentication().get_user(self.token_class(attrs["refresh"]))
+        return super().validate(attrs)

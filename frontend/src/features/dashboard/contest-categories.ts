@@ -2,6 +2,15 @@ import type { DashboardEvent } from "./api";
 
 export type ContestCategory = "hackathon" | "ctf" | "datathon" | "competitive-programming" | "other";
 
+export const categoryLabels: Record<ContestCategory | "all", string> = {
+  all: "All categories",
+  hackathon: "Hackathon",
+  ctf: "CTF",
+  datathon: "Datathon",
+  "competitive-programming": "Competitive Programming",
+  other: "Other",
+};
+
 const titleCategories: ReadonlyArray<{ category: ContestCategory; pattern: RegExp }> = [
   { category: "ctf", pattern: /\b(?:ctfs?|capture[\s-]+the[\s-]+flag)\b/i },
   { category: "datathon", pattern: /\b(?:data[\s-]*thons?|data[\s-]+science[\s-]+(?:challenge|competition|contest))\b/i },

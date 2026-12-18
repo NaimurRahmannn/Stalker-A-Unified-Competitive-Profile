@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   Loader2,
   MapPin,
+  Pencil,
   Share2,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -288,14 +289,17 @@ export function ProfileHero({
         ) : null}
 
         <div className="col-span-full flex min-w-0 flex-wrap items-start gap-1.5 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-start-1 lg:self-start">
-          <button
+          {isOwner && <Link href="/settings/profile" className={`${mastheadButton} bg-sidebar-ink text-white hover:bg-black`}>
+            <Pencil aria-hidden="true" className="size-4" /> Edit profile
+          </Link>}
+          {isOwner && user?.profile_public === false ? <span className={mastheadButton}>Private profile</span> : <button
             type="button"
             onClick={() => void shareProfile()}
             className={`${mastheadButton} border border-slate-300 text-slate-800 hover:border-slate-400 hover:bg-slate-50`}
           >
             <Share2 aria-hidden="true" className="size-4" />
             Share profile
-          </button>
+          </button>}
           {isOwner ? (
             <Link href="/dashboard" className={`${mastheadButton} text-slate-700 hover:bg-slate-50 hover:text-teal-800`}>
               <LayoutDashboard aria-hidden="true" className="size-4" />

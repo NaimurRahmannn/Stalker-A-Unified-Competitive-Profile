@@ -6,21 +6,13 @@ import { ArrowDown, ArrowUpRight, Search } from "lucide-react";
 import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { useAuth } from "@/hooks/use-auth";
 import { getDashboardEvents, type DashboardEvent } from "../api";
-import { getContestCategory, type ContestCategory } from "../contest-categories";
+import { categoryLabels, getContestCategory, type ContestCategory } from "../contest-categories";
 
 type ContestFilter = "all" | "live" | "upcoming";
 type CategoryFilter = "all" | ContestCategory;
 type CategorizedEvent = DashboardEvent & { category: ContestCategory };
 
 const categoryFilters = ["all", "hackathon", "ctf", "datathon", "competitive-programming", "other"] as const;
-const categoryLabels: Record<CategoryFilter, string> = {
-  all: "All categories",
-  hackathon: "Hackathon",
-  ctf: "CTF",
-  datathon: "Datathon",
-  "competitive-programming": "Competitive Programming",
-  other: "Other",
-};
 const eventGroupClass = "grid border-t border-sidebar-rule sm:grid-cols-[7.5rem_minmax(0,1fr)] xl:grid-cols-[8.5rem_minmax(0,1fr)]";
 const eventListClass = "min-w-0 divide-y divide-sidebar-rule/60 sm:border-l sm:border-sidebar-rule";
 const clockFormat = new Intl.DateTimeFormat(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
@@ -173,7 +165,8 @@ export function ContestsPageContent() {
   const [query, setQuery] = useState("");
   const [platform, setPlatform] = useState("");
   const [filter, setFilter] = useState<ContestFilter>("all");
-  const [category, setCategory] = useState<CategoryFilter>("all");
+  const [selectedCategory, setCategory] = useState<CategoryFilter | null>(null);
+  const category = selectedCategory ?? user?.calendar_category ?? "all";
   const requestVersion = useRef(0);
   const loadInFlight = useRef(false);
 

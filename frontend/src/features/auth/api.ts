@@ -53,7 +53,23 @@ export async function getCurrentUser(): Promise<User> {
 }
 
 export async function updateUserProfile(formData: FormData): Promise<User> {
-  const { data } = await api.patch<User>("/accounts/me/update/", formData);
+  const { data } = await api.patch<User>("/accounts/me/update/", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
 
   return data;
+}
+
+export async function updateAccountEmail(email: string, current_password: string) {
+  const { data } = await api.post<User>("/accounts/me/email/", { email, current_password });
+  return data;
+}
+
+export async function changePassword(new_password: string, current_password: string) {
+  const { data } = await api.post<LoginResponse>("/accounts/me/password/", { new_password, current_password });
+  saveTokens(data.access, data.refresh);
+}
+
+export async function deleteAccount(username: string, current_password: string) {
+  await api.delete("/accounts/me/", { data: { username, current_password } });
 }

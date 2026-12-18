@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+[data-sonner-toaster][data-sonner-theme="light"] [data-sonner-toast][data-type="success"] {
+  --success-text: #166534;
+}
+
 :root {
   color-scheme: light;
   --background: #f8fafc;

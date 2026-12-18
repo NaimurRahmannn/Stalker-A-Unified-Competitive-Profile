@@ -16,6 +16,7 @@ import {
   Settings,
   ShieldCheck,
   Trophy,
+  UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -209,6 +210,11 @@ export function DashboardSidebar({ activeItem = "overview", onNavigate }: {
           </button>
           {menuOpen ? (
             <div id={menuId} className="absolute inset-x-0 bottom-full z-10 mb-2 border border-sidebar-rule bg-sidebar-surface p-1 shadow-md">
+              <Link href="/settings/profile" onNavigate={() => { setMenuOpen(false); onNavigate?.(); }}
+                className="flex min-h-11 items-center gap-2.5 px-3 text-sm font-medium hover:bg-sidebar-hover">
+                <UserRound aria-hidden="true" className="size-4" />
+                Profile settings
+              </Link>
               <button
                 type="button"
                 onClick={handleLogout}

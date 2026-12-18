@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -19,11 +20,16 @@ from apps.profiles.hackathon_public import (
 )
 
 
+def visible_profile(request, username):
+    visible = User.objects.filter(Q(profile_public=True) | Q(pk=request.user.pk))
+    return get_object_or_404(visible, username=username)
+
+
 class PublicProfileView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, username: str):
-        user = get_object_or_404(User, username=username)
+        user = visible_profile(request, username)
         platforms = (
             PlatformAccount.objects.filter(user=user)
             .select_related("codeforces_stats", "atcoder_stats", "leetcode_stats", "ctf_team_profile", "kaggle_profile_link__kaggle_profile")
@@ -52,7 +58,7 @@ class PublicHackathonPortfolioView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, username: str):
-        user = get_object_or_404(User, username=username)
+        user = visible_profile(request, username)
         return Response({
             "summary": hackathon_summary(user),
             "projects": paginated_public_collection(request, public_project_cards(user), PublicHackathonProjectSerializer, "projects_page"),
@@ -66,7 +72,7 @@ class PublicHackathonProjectDetailView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request, username: str, project_id: int):
-        user = get_object_or_404(User, username=username)
+        user = visible_profile(request, username)
         project = get_object_or_404(public_project_cards(user), pk=project_id)
         submissions = public_submissions(user).filter(project_id=project.pk).select_related("project", "event").order_by("-created_at", "-pk")
         achievements = public_achievements(user).filter(submission__project_id=project.pk).select_related("submission").order_by("-created_at", "-pk")

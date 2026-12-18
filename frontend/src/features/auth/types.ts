@@ -1,4 +1,5 @@
 import type { ID } from "@/types/api";
+import type { ContestCategory } from "@/features/dashboard/contest-categories";
 
 export type User = {
   id: ID;
@@ -7,6 +8,8 @@ export type User = {
   full_name: string;
   avatar: string | null;
   cover_photo?: string | null;
+  profile_public: boolean;
+  calendar_category: ContestCategory | "all";
   bio: string | null;
   country: string | null;
   institution: string | null;

@@ -20,6 +20,12 @@ class User(AbstractUser):
     institution = models.CharField(max_length=255, blank=True)
     github_url = models.URLField(max_length=500, blank=True)
     linkedin_url = models.URLField(max_length=500, blank=True)
+    profile_public = models.BooleanField(default=True)
+    calendar_category = models.CharField(max_length=32, default="all", choices=[
+        ("all", "All categories"), ("hackathon", "Hackathon"), ("ctf", "CTF"),
+        ("datathon", "Datathon"), ("competitive-programming", "Competitive Programming"),
+        ("other", "Other"),
+    ])
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
