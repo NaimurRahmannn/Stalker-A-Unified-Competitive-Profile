@@ -1,0 +1,58 @@
+.field { min-width: 0; }
+.field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 14px;
+  font-weight: 570;
+  letter-spacing: -.012em;
+}
+
+.control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  color: #666c62;
+}
+
+.control > svg {
+  position: absolute;
+  left: 15px;
+  pointer-events: none;
+}
+
+.control input {
+  width: 100%;
+  min-width: 0;
+  height: var(--field-height, 50px);
+  padding: 0 14px 0 44px;
+  border: 1px solid #cfd3cb;
+  border-radius: 9px;
+  background: white;
+  color: #171916;
+  font-size: 16px;
+  transition: border-color .18s, box-shadow .18s;
+}
+
+.control input:not(:last-child) { padding-right: 48px; }
+.control input::placeholder { color: #6e736a; font-size: 15px; }
+.control input:hover { border-color: #969e90; }
+.control input:focus {
+  border-color: #55720c;
+  outline: 2px solid transparent;
+  box-shadow: 0 0 0 3px #c8f63855;
+}
+.control input[aria-invalid="true"] { border-color: #c53c32; }
+.control input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px #ffe4e2; }
+.control:focus-within { color: #171916; }
+.control button {
+  position: absolute;
+  right: 3px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 6px;
+}
+.control button:hover { color: #171916; }
+.control button:focus-visible { outline-offset: -3px; }
+.field p { margin-top: 6px; color: #b52820; font-size: 13px; }

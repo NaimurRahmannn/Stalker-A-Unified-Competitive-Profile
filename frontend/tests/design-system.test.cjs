@@ -23,6 +23,9 @@ const { createRoot } = require("react-dom/client");
 const { Button } = require("../src/components/ui/button.tsx");
 const { Card } = require("../src/components/ui/card.tsx");
 const { StatusBadge } = require("../src/components/ui/status-badge.tsx");
+require.extensions[".css"] = (module) => { module.exports = { default: {} }; };
+const { TextField } = require("../src/components/forms/text-field.tsx");
+const { SubmitButton } = require("../src/features/auth/submit-button.tsx");
 
 test("shared buttons expose variants and block interaction while loading", async () => {
   const root = createRoot(document.getElementById("root"));
@@ -48,4 +51,43 @@ test("shared cards and status badges keep their selected visual roles", async ()
   assert.match(document.querySelector(".ui-card").className, /ui-card-subtle/);
   assert.equal(document.querySelector(".ui-badge-warning").textContent, "Not verified");
   await act(async () => root.unmount());
+});
+
+test("showing a password preserves the value, confirmation privacy and field errors", async (t) => {
+  const root = createRoot(document.getElementById("root"));
+  t.after(() => act(async () => root.unmount()));
+  const password = (id, label, error) => React.createElement(TextField, {
+    id, label, error, type: "password", autoComplete: "new-password", registration: { name: id },
+  });
+  await act(async () => root.render(React.createElement("form", null,
+    password("password", "Password"),
+    password("password_confirm", "Confirm password", "Passwords do not match"),
+  )));
+  const input = document.getElementById("password");
+  const confirm = document.getElementById("password_confirm");
+  const toggle = document.querySelector('button[aria-controls="password"]');
+  assert.equal(toggle.type, "button");
+  assert.equal(input.type, "password");
+  input.value = "example";
+  await act(async () => toggle.click());
+  assert.equal(input.type, "text");
+  assert.equal(input.value, "example");
+  assert.equal(toggle.getAttribute("aria-label"), "Hide password");
+  assert.equal(confirm.type, "password");
+  assert.equal(confirm.getAttribute("aria-invalid"), "true");
+  assert.equal(document.getElementById(confirm.getAttribute("aria-describedby")).textContent, "Passwords do not match");
+  await act(async () => toggle.click());
+  assert.equal(input.type, "password");
+});
+
+test("account submit buttons disable during requests and announce failures inline", async (t) => {
+  const root = createRoot(document.getElementById("root"));
+  t.after(() => act(async () => root.unmount()));
+  await act(async () => root.render(React.createElement(SubmitButton, { busy: true }, "Signing in…")));
+  const button = document.querySelector("button");
+  assert.equal(button.disabled, true);
+  assert.equal(button.getAttribute("aria-busy"), "true");
+  await act(async () => root.render(React.createElement(SubmitButton, { busy: false, error: "Try again" }, "Sign in")));
+  assert.equal(button.disabled, false);
+  assert.equal(document.querySelector('[role="alert"]').textContent, "Try again");
 });
