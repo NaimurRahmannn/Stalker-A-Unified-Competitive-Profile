@@ -1,144 +1,77 @@
-"use client";
+import { Flame, Trophy } from "lucide-react";
+import { CardDeck } from "./card-deck";
+import data from "./preview-data.json";
+import styles from "./profile-preview.module.css";
 
-import Image from "next/image";
-import { useState } from "react";
-import { ArrowRight, ChartColumn, CodeXml, ShieldCheck, Trophy } from "lucide-react";
-import { platformLogoSrc } from "@/features/dashboard/data";
-import type { PlatformMark } from "@/features/dashboard/types";
-import styles from "./home.module.css";
+const { currentStreak, longestStreak, greens, months, weekColumnsMondayToSunday: weeks } = data;
+const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-type Result = {
-  name: string;
-  detail: string;
-  value: string;
-  platform?: PlatformMark;
-};
+function activityColor(count: number) {
+  const level = count >= 8 ? 4 : count >= 4 ? 3 : count >= 2 ? 2 : count;
+  return greens[level];
+}
 
-type Discipline = {
-  title: string;
-  icon: typeof CodeXml;
-  description: string;
-  metric: string;
-  total: string;
-  results: Result[];
-  column: string;
-};
-
-const disciplines: Discipline[] = [
-  {
-    title: "Competitive programming",
-    icon: CodeXml,
-    description: "See how many problems you’ve solved across coding sites and track your rating on each one.",
-    metric: "Problems solved",
-    total: "1,284",
-    results: [
-      { platform: "codeforces", name: "Codeforces", detail: "532 solved", value: "1,842" },
-      { platform: "leetcode", name: "LeetCode", detail: "486 solved", value: "1,956" },
-      { platform: "atcoder", name: "AtCoder", detail: "266 solved", value: "1,308" },
-    ],
-    column: "Rating",
-  },
-  {
-    title: "CTFs",
-    icon: ShieldCheck,
-    description: "Connect your CTFtime team to follow its global ranking and compare results across seasons.",
-    metric: "Latest global rank",
-    total: "#126",
-    results: [
-      { platform: "ctftime", name: "2026 season", detail: "Team Bitshift", value: "#126" },
-      { platform: "ctftime", name: "2025 season", detail: "Team Bitshift", value: "#208" },
-      { platform: "ctftime", name: "2024 season", detail: "Team Bitshift", value: "#394" },
-    ],
-    column: "Global rank",
-  },
-  {
-    title: "Hackathons",
-    icon: Trophy,
-    description: "Show what you built, the tools you used and the awards you earned. Add projects by hand or import a Devpost export.",
-    metric: "Published projects",
-    total: "3",
-    results: [
-      { name: "SignSpeak", detail: "React · TensorFlow", value: "Winner" },
-      { name: "RiverWatch", detail: "Python · Mapbox", value: "Finalist" },
-      { name: "Pocket Grid", detail: "Flutter · Firebase", value: "Runner-up" },
-    ],
-    column: "Achievement",
-  },
-  {
-    title: "Datathons",
-    icon: ChartColumn,
-    description: "Link your Kaggle profile and record your ranks, tiers and medals for competitions, code and datasets.",
-    metric: "Kaggle medals",
-    total: "14",
-    results: [
-      { platform: "kaggle", name: "Competitions", detail: "Expert", value: "5" },
-      { platform: "kaggle", name: "Code", detail: "Expert", value: "7" },
-      { platform: "kaggle", name: "Datasets", detail: "Contributor", value: "2" },
-    ],
-    column: "Medals",
-  },
-];
+function ActivityGrid() {
+  return (
+    <figure className={styles.activity} aria-label="Sample accepted submissions per day over 12 weeks">
+      <div className={styles.months} aria-hidden="true">
+        {months.map(([name, week]) => (
+          <span key={name} style={{ gridColumn: Number(week) + 1 }}>{name}</span>
+        ))}
+      </div>
+      <div className={styles.matrix}>
+        <div className={styles.days} aria-hidden="true">
+          {days.map((day, index) => <span key={day}>{index % 2 === 0 && day.slice(0, 3)}</span>)}
+        </div>
+        <ol className={styles.weeks}>
+          {weeks.map((week, index) => (
+            <li key={index}>
+              <span className="sr-only">Week {index + 1}. </span>
+              {week.map((count, day) => (
+                <span
+                  key={days[day]}
+                  style={{ backgroundColor: activityColor(count) }}
+                  title={`${days[day]} · ${count} accepted ${count === 1 ? "submission" : "submissions"}`}
+                >
+                  <span className="sr-only">{days[day]} {count}. </span>
+                </span>
+              ))}
+            </li>
+          ))}
+        </ol>
+      </div>
+      <figcaption>
+        Accepted submissions
+        <span className={styles.legend} aria-hidden="true">
+          Less
+          {greens.map((backgroundColor) => <span key={backgroundColor} style={{ backgroundColor }} />)}
+          More
+        </span>
+      </figcaption>
+    </figure>
+  );
+}
 
 export function ProfilePreview() {
-  const [selected, setSelected] = useState(disciplines[0]);
-
   return (
-    <section id="features" className={styles.features} aria-labelledby="features-title">
-      <div className={styles.container}>
-        <div className={styles.options}>
-          <p className={styles.eyebrow}>Features</p>
-          <h2 id="features-title" className={styles.heading}>Four disciplines.<br />One profile.</h2>
-          <div className={styles.choices} role="group" aria-label="Sample profile sections">
-            {disciplines.map((item) => (
-              <button
-                key={item.title}
-                type="button"
-                aria-pressed={selected === item}
-                aria-controls="sample-profile"
-                onClick={() => setSelected(item)}
-              >
-                <item.icon aria-hidden="true" size={20} />
-                {item.title}
-                <ArrowRight className={styles.arrow} aria-hidden="true" size={19} />
-              </button>
-            ))}
-          </div>
-          <p className={styles.explanation}>{selected.description}</p>
-        </div>
-        <div className={styles.stage}>
-          <article id="sample-profile" aria-label="Sample profile" aria-live="polite" className={styles.preview}>
-            <div className={styles.identity}>
-              <span className={styles.avatar} aria-hidden="true">SK</span>
-              <div><strong>Samira Khan</strong><p>@samirak</p></div>
-              <span className={styles.sample}>Sample profile</span>
+    <section id="features" aria-labelledby="preview-title" className={styles.preview}>
+      <div className={styles.layout}>
+        <div className={styles.summary}>
+          <p className={styles.eyebrow}>Dashboard preview</p>
+          <h2 id="preview-title">Your progress, <span>day by day.</span></h2>
+          <dl className={styles.streaks}>
+            <div>
+              <dt><Flame aria-hidden="true" />Current streak</dt>
+              <dd><strong>{currentStreak}</strong> days</dd>
             </div>
-            <div key={selected.title} className={styles.results}>
-              <p className={styles.metric}>
-                {selected.metric}
-                <strong>{selected.total}</strong>
-              </p>
-              <div className={styles.columns}>
-                <h3>{selected.title}</h3>
-                <span>{selected.column}</span>
-              </div>
-              <dl>
-                {selected.results.map(({ platform, name, detail, value }) => (
-                  <div className={styles.row} key={name}>
-                    <dt>
-                      {platform ? (
-                        <Image src={platformLogoSrc[platform]} alt="" width={28} height={28} />
-                      ) : (
-                        <Trophy aria-hidden="true" size={22} />
-                      )}
-                      <div>{name}<span>{detail}</span></div>
-                    </dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
+            <div>
+              <dt><Trophy aria-hidden="true" />Longest streak</dt>
+              <dd><strong>{longestStreak}</strong> days</dd>
             </div>
-          </article>
+          </dl>
+          <ActivityGrid />
         </div>
+        <CardDeck />
       </div>
     </section>
   );

@@ -1,0 +1,296 @@
+{
+  "sampleOnly": true,
+  "platformOrder": [
+    "Codeforces",
+    "LeetCode",
+    "AtCoder",
+    "CTFtime",
+    "Kaggle",
+    "Devpost"
+  ],
+  "weekColumnsMondayToSunday": [
+    [
+      2,
+      1,
+      0,
+      0,
+      5,
+      3,
+      1
+    ],
+    [
+      0,
+      1,
+      0,
+      2,
+      5,
+      0,
+      7
+    ],
+    [
+      1,
+      3,
+      4,
+      10,
+      1,
+      7,
+      0
+    ],
+    [
+      2,
+      0,
+      5,
+      2,
+      2,
+      0,
+      1
+    ],
+    [
+      5,
+      9,
+      3,
+      1,
+      5,
+      0,
+      1
+    ],
+    [
+      2,
+      8,
+      6,
+      7,
+      1,
+      3,
+      5
+    ],
+    [
+      2,
+      1,
+      11,
+      6,
+      1,
+      9,
+      2
+    ],
+    [
+      1,
+      5,
+      8,
+      2,
+      3,
+      6,
+      0
+    ],
+    [
+      0,
+      3,
+      5,
+      0,
+      1,
+      7,
+      6
+    ],
+    [
+      9,
+      5,
+      1,
+      4,
+      0,
+      6,
+      0
+    ],
+    [
+      1,
+      3,
+      4,
+      9,
+      3,
+      1,
+      8
+    ],
+    [
+      7,
+      1,
+      6,
+      3,
+      10,
+      4,
+      9
+    ]
+  ],
+  "months": [
+    [
+      "Oct",
+      0
+    ],
+    [
+      "Nov",
+      5
+    ],
+    [
+      "Dec",
+      9
+    ]
+  ],
+  "greens": [
+    "#edf0f2",
+    "#beefd0",
+    "#73d99d",
+    "#26b96a",
+    "#087c46"
+  ],
+  "currentStreak": 14,
+  "longestStreak": 21,
+  "cards": [
+    {
+      "title": "Competitive programming",
+      "tiny": "Competitive coding",
+      "ico": "code-xml",
+      "color": "#6125df",
+      "wash": "#f2ecff",
+      "line": "#dcd1fa",
+      "metric": "1,284",
+      "label": "Problems solved",
+      "cols": [
+        "Platform",
+        "Solved",
+        "Rating"
+      ],
+      "rows": [
+        [
+          "Codeforces",
+          "532",
+          "1,842"
+        ],
+        [
+          "LeetCode",
+          "486",
+          "1,956"
+        ],
+        [
+          "AtCoder",
+          "266",
+          "1,308"
+        ]
+      ]
+    },
+    {
+      "title": "Capture the Flag",
+      "tiny": "Capture the Flag",
+      "ico": "shield-check",
+      "color": "#2163c4",
+      "wash": "#e9f3ff",
+      "line": "#cbdef6",
+      "metric": "#126",
+      "label": "Global rank on CTFtime",
+      "cols": [
+        "Season",
+        "Team",
+        "Global rank"
+      ],
+      "rows": [
+        [
+          "2026",
+          "Bitshift",
+          "#126"
+        ],
+        [
+          "2025",
+          "Bitshift",
+          "#208"
+        ],
+        [
+          "2024",
+          "Bitshift",
+          "#394"
+        ]
+      ]
+    },
+    {
+      "title": "Hackathons",
+      "tiny": "Hackathons",
+      "ico": "trophy",
+      "color": "#ae5304",
+      "wash": "#fff3df",
+      "line": "#f3dcb9",
+      "metric": "3",
+      "label": "Published projects",
+      "cols": [
+        "Project",
+        "Built with",
+        "Result"
+      ],
+      "rows": [
+        [
+          "SignSpeak",
+          "React · TensorFlow",
+          "Winner"
+        ],
+        [
+          "RiverWatch",
+          "Python · Mapbox",
+          "Finalist"
+        ],
+        [
+          "Pocket Grid",
+          "Flutter · Firebase",
+          "Runner-up"
+        ]
+      ]
+    },
+    {
+      "title": "Datathons",
+      "tiny": "Datathons",
+      "ico": "chart-no-axes-column",
+      "color": "#6d39c3",
+      "wash": "#f0ebff",
+      "line": "#dcd0f7",
+      "metric": "14",
+      "label": "Kaggle medals",
+      "cols": [
+        "Track",
+        "Tier",
+        "Medals"
+      ],
+      "rows": [
+        [
+          "Competitions",
+          "Expert",
+          "5"
+        ],
+        [
+          "Code",
+          "Expert",
+          "7"
+        ],
+        [
+          "Datasets",
+          "Contributor",
+          "2"
+        ]
+      ]
+    }
+  ],
+  "breakdown": [
+    532,
+    486,
+    266
+  ],
+  "chartColors": [
+    "#6726ea",
+    "#a082fa",
+    "#4a63cb"
+  ],
+  "desktopDeck": {
+    "width": 706,
+    "height": 496,
+    "step": 51,
+    "shrink": 0.051
+  },
+  "mobileDeck": {
+    "width": 405,
+    "height": 377,
+    "step": 36,
+    "shrink": 0.049
+  }
+}

@@ -33,8 +33,8 @@ function ProgressPreview() {
   return (
     <div className={styles.preview} aria-hidden="true">
       <div className={styles.identity}>
-        <span>SK</span>
-        <div>Samira Khan<small>@samirak</small></div>
+        <span>L</span>
+        <div>Lilimah<small>@lilimah</small></div>
         <small>Sample profile</small>
       </div>
       <div className={styles.rating}>

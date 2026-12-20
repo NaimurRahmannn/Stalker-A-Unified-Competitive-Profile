@@ -1,29 +1,32 @@
 import Image from "next/image";
+import { ProfileLink } from "./navigation";
 import styles from "./home.module.css";
 
 export function Summit() {
   return (
-    <div className={styles.landscape} aria-hidden="true">
-      <Image
-        src="/images/summit.webp"
-        alt=""
-        width={1921}
-        height={819}
-        preload
-        unoptimized
-      />
-      <svg viewBox="0 0 1921 819" fill="none" stroke="currentColor" className={styles.compass}>
-        <g transform="translate(1447 302)">
-          <circle r="223" opacity=".28" />
-          <circle r="247" opacity=".4" strokeDasharray="1.5 9.28" />
-          <path d="M0 -270v66 M-269 0h64 M205 0h64" opacity=".6" />
-          <g className={styles.bearing}>
-            <circle r="5" cx="158" cy="-158" fill="currentColor" />
-            <path d="M-182 -182l32 32 M182 -182l-24 24" />
-          </g>
-        </g>
-        <path opacity=".65" strokeWidth="1.6" d="M1031 118h16m-8 -8v16 M1807 94h16m-8 -8v16 M984 432h16m-8 -8v16" />
-      </svg>
-    </div>
+    <section aria-labelledby="hero-title" className={styles.hero}>
+      <div className={styles.intro}>
+        <h1 id="hero-title">Your competitive <span>journey, <em>tracked.</em></span></h1>
+        <p>
+          Bring your coding stats, CTF rankings, hackathon projects, and Kaggle medals together in one <em>shareable profile.</em>
+        </p>
+        <div className={styles.actions}>
+          <ProfileLink />
+          <a href="#features" className={styles.secondary}>View sample profile</a>
+        </div>
+      </div>
+      <picture className={styles.scene}>
+        <source media="(max-width: 680px)" srcSet="/images/scout/Hero-Scene-Mobile.png" width="898" height="428" />
+        <Image
+          src="/images/scout/Hero-Scene-Desktop.png"
+          alt=""
+          width={1586}
+          height={560}
+          loading="eager"
+          fetchPriority="high"
+          unoptimized
+        />
+      </picture>
+    </section>
   );
 }
