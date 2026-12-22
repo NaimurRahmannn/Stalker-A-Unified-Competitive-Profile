@@ -1,6 +1,6 @@
 import Image from "next/image";
+import { Waves } from "@/components/shared/waves";
 import { ProfileLink } from "./navigation";
-import { Waves } from "./waves";
 import styles from "./home.module.css";
 
 export function Summit() {
@@ -17,7 +17,7 @@ export function Summit() {
         </div>
       </div>
       <div className={styles.scene} aria-hidden="true">
-        <Waves scene="hero" />
+        <Waves scene="hero" className={styles.waves} />
         <div className={styles.mascot}>
           <Image
             src="/images/scout/Scout-Purple.png"

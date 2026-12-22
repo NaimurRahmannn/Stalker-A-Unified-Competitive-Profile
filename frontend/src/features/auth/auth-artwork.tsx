@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Waves } from "@/components/shared/waves";
 import { platformLogoSrc } from "@/features/dashboard/data";
 import styles from "./auth.module.css";
 
@@ -15,6 +16,7 @@ export function AuthArtwork({ scene }: { scene: "progress" | "journey" }) {
   const registering = scene === "journey";
   return (
     <aside className={registering ? `${styles.art} ${styles.journey}` : styles.art} aria-hidden="true">
+      <Waves scene="auth" className={styles.waves} />
       <div className={styles.caption}>
         {registering ? (
           <>Your competitive<br />journey, <span>tracked.</span></>

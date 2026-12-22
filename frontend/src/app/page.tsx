@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { Waves } from "@/components/shared/waves";
 import { formatDashboardPlatformName, platformLogoSrc } from "@/features/dashboard/data";
 import { FAQ } from "@/features/home/faq";
 import { HomeBrand, HomeHeader, ProfileLink, SectionLinks } from "@/features/home/navigation";
 import { ProfilePreview } from "@/features/home/profile-preview";
 import { Summit } from "@/features/home/summit";
 import { Walkthrough } from "@/features/home/walkthrough";
-import { Waves } from "@/features/home/waves";
 import styles from "@/features/home/home.module.css";
 
 export const metadata: Metadata = {
@@ -51,7 +51,7 @@ export default function HomePage() {
       </main>
       <footer className={styles.footer}>
         <div className={styles.start}>
-          <Waves scene="footer" />
+          <Waves scene="footer" className={styles.waves} />
           <h2>Your work, <span>one link away.</span></h2>
           <ProfileLink />
         </div>

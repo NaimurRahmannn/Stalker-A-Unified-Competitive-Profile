@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import styles from "./home.module.css";
 
 type Ribbon = {
   crest: number[];
@@ -51,6 +50,51 @@ const footer: Ribbon[] = [
   },
 ];
 
+// The auth artwork uses the same contours in a tall panel and a short banner.
+// Only the band behind Scout needs to be redrawn.
+const auth: Ribbon[] = [
+  {
+    crest: [45, 61, 119, 182, 206, 234, 294, 332, 355, 368, 347, 309, 290, 275, 262, 248, 235],
+    edge: [353, 366, 346, 321, 396, 427, 410, 403, 414, 427, 433, 447, 425, 351, 357, 395, 428],
+    strands: 37, speed: 0.55, opacity: 0.61,
+  },
+  {
+    crest: [124, 168, 187, 205, 237, 277, 312, 332, 321, 298, 263, 220, 186, 182, 132, 91, 121],
+    edge: [342, 334, 319, 338, 386, 415, 394, 405, 398, 394, 369, 348, 312, 281, 251, 235, 251],
+    strands: 31, speed: -0.73, opacity: 0.5,
+  },
+  {
+    crest: [151, 184, 189, 207, 244, 294, 330, 347, 341, 337, 337, 330, 301, 202, 163, 147, 116],
+    edge: [440, 435, 421, 412, 443, 431, 428, 409, 417, 422, 433, 442, 427, 385, 394, 427, 470],
+    strands: 33, speed: 0.84, opacity: 0.44,
+  },
+  {
+    crest: [209, 232, 257, 282, 310, 334, 346, 359, 377, 364, 337, 311, 292, 276, 262, 247, 234],
+    edge: [376, 383, 364, 356, 417, 421, 418, 411, 423, 421, 419, 408, 390, 365, 369, 389, 408],
+    strands: 29, speed: -0.62, opacity: 0.6,
+  },
+];
+
+// Translucent strokes give the crests a soft glow without blurring the entire canvas.
+type Glow = [width: number, opacity: number][];
+const softGlow: Glow = [[24, 0.045], [8, 0.085]];
+const authGlow: Glow = [[46, 0.035], [32, 0.07], [22, 0.12], [14, 0.16], [7, 0.2]];
+const scenes = {
+  hero: {
+    ribbons: hero, purple: "#8000ff", glow: softGlow, ripple: 19,
+    height: 560, compactHeight: 630, compactOffset: 0,
+  },
+  footer: {
+    ribbons: footer, purple: "#6420fc", glow: softGlow, ripple: 19,
+    height: 542, compactHeight: 965, compactOffset: 414,
+  },
+  auth: {
+    ribbons: auth, purple: "#7600ff", glow: authGlow, ripple: 11,
+    height: 500, compactHeight: 500, compactOffset: 0,
+  },
+};
+type Scene = keyof typeof scenes;
+
 // A smooth cubic through each height, with a shared tangent at every join.
 function trace(ctx: CanvasRenderingContext2D, points: Float32Array) {
   const last = points.length - 1;
@@ -68,28 +112,27 @@ function trace(ctx: CanvasRenderingContext2D, points: Float32Array) {
   }
 }
 
-function drawRibbon(ctx: CanvasRenderingContext2D, ribbon: Ribbon, points: Float32Array, time: number) {
+function drawRibbon(ctx: CanvasRenderingContext2D, ribbon: Ribbon, points: Float32Array, time: number, scene: Scene) {
   const { crest, edge, speed, strands, opacity } = ribbon;
+  const { glow, ripple } = scenes[scene];
   for (let line = 0; line < strands; line++) {
     const depth = line / (strands - 1);
     const phase = time * speed + depth * 2.4;
-    const spread = Math.sin(depth * Math.PI);
+    const spread = ripple * Math.sin(depth * Math.PI);
     for (let i = 0; i < points.length; i++) {
       const swell = 13 * Math.sin(i * 0.78 + phase) + 6 * Math.sin(i * 1.51 - phase * 1.3);
-      const ripple = 19 * spread * Math.sin(i * 1.82 + phase * 0.64 - depth * 4);
+      const offset = spread * Math.sin(i * 1.82 + phase * 0.64 - depth * 4);
       // Leave more space around Scout and the centered call to action.
       const amplitude = Math.min(1, 0.35 + Math.abs(i - 8) * 0.2);
-      points[i] = crest[i] + (edge[i] - crest[i]) * depth + amplitude * (swell + ripple);
+      points[i] = crest[i] + (edge[i] - crest[i]) * depth + amplitude * (swell + offset);
     }
     trace(ctx, points);
     if (line === 0) {
-      // A few broad, translucent strokes soften the ridge without a full-canvas blur.
-      ctx.globalAlpha = opacity * 0.045;
-      ctx.lineWidth = 24;
-      ctx.stroke();
-      ctx.globalAlpha = opacity * 0.085;
-      ctx.lineWidth = 8;
-      ctx.stroke();
+      for (const [width, alpha] of glow) {
+        ctx.globalAlpha = opacity * alpha;
+        ctx.lineWidth = width;
+        ctx.stroke();
+      }
     }
     ctx.lineWidth = line === 0 ? 1.55 : 1.02;
     ctx.globalAlpha = opacity * (1 - depth * 0.91);
@@ -97,7 +140,7 @@ function drawRibbon(ctx: CanvasRenderingContext2D, ribbon: Ribbon, points: Float
   }
 }
 
-export function Waves({ scene }: { scene: "hero" | "footer" }) {
+export function Waves({ scene, className }: { scene: Scene; className: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -108,7 +151,7 @@ export function Waves({ scene }: { scene: "hero" | "footer" }) {
 
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
     const compact = window.matchMedia("(max-width: 680px)");
-    const ribbons = scene === "hero" ? hero : footer;
+    const { ribbons, purple, height, compactHeight, compactOffset } = scenes[scene];
     const points = new Float32Array(ribbons[0].crest.length);
     let visible = false;
     let frame = 0;
@@ -122,10 +165,9 @@ export function Waves({ scene }: { scene: "hero" | "footer" }) {
       last = now;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.save();
-      const height = scene === "hero" ? (compact.matches ? 630 : 560) : (compact.matches ? 965 : 542);
-      ctx.scale(canvas.width / designWidth, canvas.height / height);
-      if (scene === "footer" && compact.matches) ctx.translate(0, 414);
-      for (const ribbon of ribbons) drawRibbon(ctx, ribbon, points, elapsed);
+      ctx.scale(canvas.width / designWidth, canvas.height / (compact.matches ? compactHeight : height));
+      if (compact.matches) ctx.translate(0, compactOffset);
+      for (const ribbon of ribbons) drawRibbon(ctx, ribbon, points, elapsed, scene);
       ctx.restore();
     };
 
@@ -140,7 +182,6 @@ export function Waves({ scene }: { scene: "hero" | "footer" }) {
       canvas.width = Math.round(width * scale);
       canvas.height = Math.round(height * scale);
       const ink = ctx.createLinearGradient(0, 0, designWidth, 0);
-      const purple = scene === "hero" ? "#8000ff" : "#6420fc";
       ink.addColorStop(0, purple);
       ink.addColorStop(0.5, purple + "99");
       ink.addColorStop(1, purple);
@@ -164,5 +205,5 @@ export function Waves({ scene }: { scene: "hero" | "footer" }) {
     };
   }, [scene]);
 
-  return <canvas className={styles.waves} ref={ref} aria-hidden="true" />;
+  return <canvas className={className} ref={ref} aria-hidden="true" />;
 }
