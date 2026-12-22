@@ -235,6 +235,36 @@
 .platforms [data-brand="atcoder"] { width: 2.2em; }
 .platforms [data-brand="devpost"] { width: 1.75em; }
 
+.platforms ul[aria-hidden="true"] { display: none; }
+
+@keyframes scrollPlatforms {
+  to { transform: translateX(-100%); }
+}
+
+@media (width > 900px) and (prefers-reduced-motion: no-preference) {
+  .platformStrip {
+    display: flex;
+    overflow: clip;
+    margin-top: clamp(20px, 1.58vw, 25px);
+    mask-image: linear-gradient(to right, transparent, black 5%, black 95%, transparent);
+  }
+
+  /* Half a gap on each side keeps the spacing even where the two lists meet. */
+  .platformStrip ul, .platformStrip ul[aria-hidden="true"] {
+    display: flex;
+    flex: none;
+    width: max-content;
+    min-width: 100%;
+    justify-content: space-around;
+    gap: 4vw;
+    padding-inline: 2vw;
+    margin: 0;
+    animation: scrollPlatforms 30s linear infinite;
+  }
+
+  .platformStrip:hover ul { animation-play-state: paused; }
+}
+
 .start {
   min-height: min(34.174vw, 650px);
   padding: min(8.2vw, 156px) var(--edge) min(9.5vw, 180px);

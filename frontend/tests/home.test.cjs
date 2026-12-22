@@ -97,10 +97,13 @@ test("the six supported platforms appear directly between the hero and sample pr
   const strip = document.querySelector("main > section:first-child + section#platforms");
   assert.equal(strip.nextElementSibling.id, "features");
   assert.equal(strip.querySelector("h2").textContent, "Supported platforms");
-  const items = [...strip.querySelectorAll("li")];
+  const items = [...strip.querySelectorAll("ul:not([aria-hidden]) li")];
   assert.deepEqual(items.map((item) => item.textContent), [
     "Codeforces", "LeetCode", "AtCoder", "CTFtime", "Kaggle", "Devpost",
   ]);
+  const repeated = [...strip.querySelectorAll('ul[aria-hidden="true"] li')];
+  assert.deepEqual(repeated.map((item) => item.textContent), items.map((item) => item.textContent));
+  assert.equal(strip.querySelector('button, input[type="checkbox"]'), null);
   for (const item of items) {
     const logo = item.querySelector("img");
     assert.equal(logo.alt, "");

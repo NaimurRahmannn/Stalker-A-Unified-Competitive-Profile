@@ -17,6 +17,19 @@ export const metadata: Metadata = {
 
 const platforms = ["codeforces", "leetcode", "atcoder", "ctftime", "kaggle", "devpost"] as const;
 
+function PlatformList({ duplicate = false }: { duplicate?: boolean }) {
+  return (
+    <ul aria-hidden={duplicate || undefined}>
+      {platforms.map((platform) => (
+        <li key={platform}>
+          <Image src={platformLogoSrc[platform]} alt="" width={48} height={48} data-brand={platform} unoptimized />
+          {formatDashboardPlatformName(platform)}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function HomePage() {
   return (
     <div className={styles.home} id="overview">
@@ -26,14 +39,10 @@ export default function HomePage() {
         <Summit />
         <section id="platforms" aria-labelledby="platforms-title" className={styles.platforms}>
           <h2 id="platforms-title">Supported platforms</h2>
-          <ul>
-            {platforms.map((platform) => (
-              <li key={platform}>
-                <Image src={platformLogoSrc[platform]} alt="" width={48} height={48} data-brand={platform} unoptimized />
-                {formatDashboardPlatformName(platform)}
-              </li>
-            ))}
-          </ul>
+          <div className={styles.platformStrip}>
+            <PlatformList />
+            <PlatformList duplicate />
+          </div>
         </section>
         <ProfilePreview />
         <Walkthrough />
