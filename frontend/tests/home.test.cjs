@@ -166,32 +166,32 @@ test("activity shows the sample streaks and twelve Monday-first weeks", async (t
   }
 });
 
-test("the deck exposes one sample table, wraps in both directions and preserves manual pause", async (t) => {
+test("the dashboard deck shows four cards and one sample table without slide controls", async (t) => {
   await mount(t);
-  const deck = document.querySelector('[aria-roledescription="carousel"]');
-  const click = (label) => act(async () => deck.querySelector(`button[aria-label="${label}"]`).click());
-  function checkCard(index) {
-    const card = data.cards[index];
+  const deck = document.querySelector('[aria-label="Sample dashboard cards"]');
+  assert.equal(deck.querySelector('button, [role="button"], progress, [role="progressbar"], [aria-current]'), null);
+  assert.equal(deck.querySelectorAll("[data-card]").length, 4);
+  for (const card of data.cards) {
+    assert.ok(deck.querySelector(`[data-card="${card.ico}"]`).textContent.includes(card.title));
+  }
+
+  const press = (key) => act(async () => deck.dispatchEvent(new window.KeyboardEvent("keydown", { key, bubbles: true })));
+  function checkCard(card) {
     const visible = deck.querySelectorAll('[data-card][aria-hidden="false"]');
     assert.equal(visible.length, 1);
+    assert.equal(deck.querySelectorAll("table").length, 1);
     assert.ok(visible[0].querySelector("h3").textContent.includes(card.title));
     assert.ok(visible[0].textContent.includes(card.metric));
     assert.deepEqual([...visible[0].querySelectorAll("tbody tr")].map((row) =>
       [...row.cells].map((cell) => cell.textContent)), card.rows);
-    assert.equal(deck.querySelector('[aria-current="true"]').getAttribute("aria-label"), `Show ${card.title}`);
   }
-  checkCard(0);
-  await click("Pause autoplay");
-  await click("Previous card");
-  checkCard(3);
-  await click("Next card");
-  checkCard(0);
-  for (const [index, card] of data.cards.entries()) {
-    await click(`Show ${card.title}`);
-    checkCard(index);
+  checkCard(data.cards[0]);
+  await press("ArrowLeft");
+  checkCard(data.cards.at(-1));
+  for (const card of data.cards) {
+    await press("ArrowRight");
+    checkCard(card);
   }
-  await click("Resume autoplay");
-  assert.ok(deck.querySelector('[aria-label="Pause autoplay"]'));
 });
 
 test("the leaderboard reports sample active days for each selected date range", async (t) => {

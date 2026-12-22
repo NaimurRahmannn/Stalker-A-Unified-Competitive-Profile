@@ -4,6 +4,7 @@
 
 .layout {
   display: grid;
+  align-items: center;
   grid-template-columns: 36.65% 53.4%;
   column-gap: 9.8%;
   width: min(90%, 1322px);
@@ -119,10 +120,6 @@
 .legend span { width: .95em; aspect-ratio: 1; border-radius: .17em; }
 .legend span:first-child { margin-left: .4em; }
 .legend span:last-child { margin-right: .4em; }
-
-@media (min-width: 901px) and (max-width: 1104px) {
-  .summary { align-self: center; padding-bottom: 42px; }
-}
 
 @media (max-width: 900px) {
   .preview {

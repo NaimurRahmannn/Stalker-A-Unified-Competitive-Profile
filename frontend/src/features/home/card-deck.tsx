@@ -1,10 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import {
-  ArrowLeft, ArrowRight, CodeXml, Database, Flag, Grid2X2,
-  MapPin, Mic, Pause, Play, Sparkles, Trophy,
-} from "lucide-react";
+import { CodeXml, Database, Flag, Grid2X2, MapPin, Mic, Sparkles, Trophy } from "lucide-react";
 import { memo, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { getPlatformMark, platformLogoSrc } from "@/features/dashboard/data";
 import { cycleMs, deckPoses, holdMs, turnMs } from "./card-motion";
@@ -144,11 +141,9 @@ const geometry = {
 
 export function CardDeck() {
   const stage = useRef<HTMLDivElement>(null);
-  const progress = useRef<HTMLDivElement>(null);
   const elapsed = useRef(0);
   const [active, setActive] = useState(0);
   const [phase, setPhase] = useState(0);
-  const [paused, setPaused] = useState(false);
   const [focused, setFocused] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -164,7 +159,6 @@ export function CardDeck() {
       if (motion.matches) {
         elapsed.current = 0;
         setPhase(0);
-        progress.current?.style.removeProperty("--progress");
       }
     };
     let intersecting = false;
@@ -189,7 +183,7 @@ export function CardDeck() {
     };
   }, []);
 
-  const playing = visible && !reduced && !paused && !focused;
+  const playing = visible && !reduced && !focused;
   useEffect(() => {
     if (!playing) return;
     let frame: number;
@@ -204,7 +198,6 @@ export function CardDeck() {
         setPhase(0);
       }
       if (elapsed.current >= holdMs) setPhase((elapsed.current - holdMs) / turnMs);
-      progress.current?.style.setProperty("--progress", String(Math.min(1, elapsed.current / holdMs)));
       frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);
@@ -213,7 +206,6 @@ export function CardDeck() {
 
   function show(index: number) {
     elapsed.current = 0;
-    progress.current?.style.removeProperty("--progress");
     setPhase(0);
     setActive(wrap(index));
   }
@@ -223,13 +215,21 @@ export function CardDeck() {
 
   return (
     <div className={styles.deck} style={geometry} role="group" aria-roledescription="carousel"
-      aria-label="Sample dashboard cards"
-      onFocus={() => {
+      aria-label="Sample dashboard cards" tabIndex={0} aria-keyshortcuts="ArrowLeft ArrowRight"
+      onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        setFocused(true);
+        show(current + (event.key === "ArrowRight" ? 1 : -1));
+      }}
+      onFocus={(event) => {
+        if (!event.currentTarget.matches(":focus-visible")) return;
         setFocused(true);
         // Keep a complete card readable when focus arrives in the middle of a turn.
         if (phase > 0) show(current);
       }}
-      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false); }}>
+      onBlur={() => setFocused(false)}>
       <div className={styles.clip}>
         <div className={styles.stage} ref={stage} aria-live={playing ? "off" : "polite"}>
           {poses.map(({ index, depth, front, opacity, transform }) => {
@@ -249,25 +249,6 @@ export function CardDeck() {
             );
           })}
         </div>
-      </div>
-      <div className={styles.controls}>
-        <button type="button" className={styles.arrow} aria-label="Previous card" onClick={() => show(current - 1)}>
-          <ArrowLeft aria-hidden />
-        </button>
-        <div className={styles.progress} ref={progress} data-incoming={current !== active || undefined}>
-          {cards.map(({ title }, index) => (
-            <button key={title} type="button" aria-label={`Show ${title}`} aria-current={index === current || undefined}
-              onClick={() => show(index)}><span /></button>
-          ))}
-        </div>
-        <button type="button" className={styles.pause} disabled={reduced}
-          aria-label={reduced ? "Autoplay disabled for reduced motion" : paused ? "Resume autoplay" : "Pause autoplay"}
-          onClick={() => setPaused(!paused)}>
-          {paused || reduced ? <Play aria-hidden /> : <Pause aria-hidden />}
-        </button>
-        <button type="button" className={styles.arrow} aria-label="Next card" onClick={() => show(current + 1)}>
-          <ArrowRight aria-hidden />
-        </button>
       </div>
     </div>
   );

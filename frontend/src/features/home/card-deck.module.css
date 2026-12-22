@@ -224,56 +224,6 @@
 .results tr:nth-child(2) .badge { color: #5832b6; background: #f0ebff; }
 .results tr:nth-child(3) .badge { color: #4b556b; background: #eff1f8; }
 
-.controls {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 6.37cqw;
-  color: #302d42;
-}
-
-.controls button { display: grid; place-items: center; border-radius: 50%; }
-.controls svg { width: 20px; height: 20px; }
-.arrow {
-  width: clamp(40px, 6.8cqw, 48px);
-  aspect-ratio: 1;
-  border: 1px solid #d8d4e8;
-  background: #fff;
-}
-
-.progress {
-  display: flex;
-  margin-left: 3.54cqw;
-}
-
-.progress button { width: clamp(32px, 6.52cqw, 46px); height: 40px; border-radius: 6px; }
-.progress span {
-  height: 4px;
-  border-radius: 4px;
-  width: 82.6%;
-  background: #e0deeb;
-}
-
-.progress [aria-current] span { background: #d2bff9; }
-.progress[data-incoming] span { --progress: 0; }
-.progress [aria-current] span::before {
-  content: "";
-  display: block;
-  height: 100%;
-  width: max(4px, calc(100% * var(--progress, 0)));
-  border-radius: inherit;
-  background: var(--stalker-accent-text);
-}
-
-.pause { width: 38px; height: 38px; margin-right: 2.12cqw; }
-.pause svg { width: 17px; height: 17px; fill: currentColor; stroke-width: 0; }
-.controls :is(.arrow, .pause):enabled:hover { background: var(--stalker-card-tint); color: var(--stalker-accent-text); }
-.progress button:hover span { background: var(--stalker-lavender); }
-
-@media (prefers-reduced-motion: reduce) {
-  .progress [aria-current] span { background: var(--stalker-accent-text); }
-}
-
 @container deck (max-width: 530px) {
   .clip {
     --unit: calc(100cqw / var(--mobile-width));
@@ -312,10 +262,6 @@
   [data-card="trophy"] .results td:nth-child(2) { font-size: max(10px, calc(12 * var(--unit))); }
   .badge { font-size: max(10px, calc(12 * var(--unit))); padding: .4em .6em; }
   [data-card="chart-no-axes-column"] .results thead th:last-child { width: 31.5%; }
-  .controls { margin-top: 8.64cqw; }
-  .pause { width: 32px; margin-right: 2.1cqw; }
-  .controls .pause svg { width: 15px; height: 15px; }
-  .progress { margin-left: 3.95cqw; }
 }
 
 @container deck (max-width: 340px) {

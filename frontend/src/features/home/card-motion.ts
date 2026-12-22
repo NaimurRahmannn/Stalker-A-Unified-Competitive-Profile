@@ -1,8 +1,8 @@
 // Pose math from the supplied deck films. No timers, DOM writes or dependencies.
 // Use a shared stage. Each card starts at the front-card rectangle, with the
 // transform origin at its top center. The stage needs headroom for three tabs.
-export const holdMs = 89 * 1000 / 30;
-export const turnMs = 1000;
+export const holdMs = 2000;
+export const turnMs = 500;
 export const cycleMs = holdMs + turnMs;
 
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
