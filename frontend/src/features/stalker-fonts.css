@@ -1,0 +1,19 @@
+@font-face {
+  font-family: StalkerManrope;
+  src: url("/fonts/stalker/manrope.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: StalkerInter;
+  src: url("/fonts/stalker/inter.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: StalkerMono;
+  src: url("/fonts/stalker/dm-mono.ttf") format("truetype");
+  font-display: swap;
+}

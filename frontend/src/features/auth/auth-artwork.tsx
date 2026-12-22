@@ -1,94 +1,52 @@
 import Image from "next/image";
-import { CodeXml, TrendingUp } from "lucide-react";
-import { SUPPORTED_PLATFORMS } from "@/constants/platforms";
-import {
-  formatDashboardPlatformName,
-  getPlatformMark,
-  platformLogoSrc,
-} from "@/features/dashboard/data";
-import home from "@/features/home/home.module.css";
+import { platformLogoSrc } from "@/features/dashboard/data";
 import styles from "./auth.module.css";
 
-const platforms = SUPPORTED_PLATFORMS.map(getPlatformMark).filter((mark) => mark !== null);
-const ratingLine = "M2 90 34 76 60 80 84 57 112 64 140 44 178 55 211 32 242 38 264 27 295 44 320 32 350 10";
+const platforms = [
+  ["codeforces", 28],
+  ["leetcode", 27],
+  ["atcoder", 40],
+  ["ctftime", 26],
+  ["kaggle", 27],
+  ["devpost", 33],
+] as const;
 
-function PlatformLogos() {
+export function AuthArtwork({ scene }: { scene: "progress" | "journey" }) {
+  const registering = scene === "journey";
   return (
-    <ul className={styles.logos}>
-      {platforms.map((platform) => (
-        <li key={platform} className={styles[platform]}>
-          <Image
-            src={platformLogoSrc[platform]}
-            alt={formatDashboardPlatformName(platform)}
-            width={40}
-            height={40}
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function ProgressPreview() {
-  return (
-    <div className={styles.preview} aria-hidden="true">
-      <div className={styles.identity}>
-        <span>L</span>
-        <div>Lilimah<small>@lilimah</small></div>
-        <small>Sample profile</small>
+    <aside className={registering ? `${styles.art} ${styles.journey}` : styles.art} aria-hidden="true">
+      <div className={styles.caption}>
+        {registering ? (
+          <>Your competitive<br />journey, <span>tracked.</span></>
+        ) : (
+          <>Your progress,<br /><span>day by day.</span></>
+        )}
       </div>
-      <div className={styles.rating}>
-        <Image src={platformLogoSrc.codeforces} width={24} height={24} alt="" />
-        <span>Codeforces rating</span>
-        <span>Sample rating</span>
-      </div>
-      <div className={styles.score}>
-        1,842 <span><TrendingUp /> +86</span>
-      </div>
-      <svg className={styles.chart} viewBox="0 0 360 112" fill="none">
-        <defs>
-          <linearGradient id="chart-fill" x2="0" y2="1">
-            <stop stopColor="#c8f638" stopOpacity=".8" />
-            <stop offset="1" stopColor="#c8f638" stopOpacity=".04" />
-          </linearGradient>
-        </defs>
-        <path d="M2 20H354M2 48H354M2 76H354M2 104H354" stroke="#d8dcd3" strokeDasharray="4 4" />
-        <path d={`${ratingLine}V110H2Z`} fill="url(#chart-fill)" />
-        <path d={ratingLine} stroke="currentColor" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
-        <circle cx="350" cy="10" r="9" fill="#c8f638" opacity=".4" />
-        <circle cx="350" cy="10" r="5" fill="#c8f638" stroke="currentColor" strokeWidth="2" />
-      </svg>
-      <div className={styles.solved}><CodeXml /><strong>1,284</strong> problems solved</div>
-    </div>
-  );
-}
-
-export function AuthArtwork({ scene }: { scene: "journey" | "progress" }) {
-  const progress = scene === "progress";
-  return (
-    <aside className={`${styles.art} ${styles[scene]}`} aria-label="Platforms">
-      {progress ? <ProgressPreview /> : (
+      <div className={styles.scout}>
         <Image
-          src="/images/competitive-journey.webp"
-          className={styles.illustration}
-          width={1536}
-          height={1024}
+          src={registering ? "/images/scout/Scout-Purple.png" : "/images/scout/Scout-Laptop.png"}
+          width={1254}
+          height={1254}
+          sizes="(max-width: 800px) 180px, min(24vw, 39vh, 460px)"
           alt=""
           loading="eager"
-          unoptimized
         />
-      )}
-      <div className={styles.caption}>
-        <p className={home.eyebrow}>{progress ? "Contest history" : "Developer profile"}</p>
-        <p className={styles.slogan}>
-          {progress ? (
-            <>Track your progress<br />after <span>every contest.</span></>
-          ) : (
-            <>Track your{" "}<br /><span>competitive journey.</span></>
-          )}
-        </p>
       </div>
-      <PlatformLogos />
+      <div className={styles.eyebrow}>Supported platforms</div>
+      <ul className={styles.logos}>
+        {platforms.map(([key, size]) => (
+          <li key={key}>
+            <Image
+              src={platformLogoSrc[key]}
+              alt=""
+              width={size}
+              height={size}
+              unoptimized
+              style={{ width: size / 40 + "em", height: size / 40 + "em" }}
+            />
+          </li>
+        ))}
+      </ul>
     </aside>
   );
 }

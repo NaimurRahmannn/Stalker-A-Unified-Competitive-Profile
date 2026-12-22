@@ -14,22 +14,6 @@ const sections = [
   { id: "faq", label: "FAQ" },
 ];
 
-export function Brand({ href = "#overview" }: { href?: string }) {
-  return (
-    <a href={href} className={styles.brand} aria-label="STALKER home">
-      <span aria-hidden="true">
-        <Image
-          src="/images/stalker_main_logo_lockup_transparent_generated.png"
-          alt=""
-          width={158}
-          height={54}
-        />
-      </span>
-      STALKER
-    </a>
-  );
-}
-
 export function HomeBrand() {
   return (
     <a href="#overview" className={styles.wordmark} aria-label="Stalker home">

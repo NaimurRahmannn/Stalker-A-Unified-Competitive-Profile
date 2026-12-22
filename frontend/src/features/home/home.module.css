@@ -1,22 +1,4 @@
-@font-face {
-  font-family: StalkerManrope;
-  src: url("/fonts/stalker/manrope.woff2") format("woff2");
-  font-weight: 200 800;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: StalkerInter;
-  src: url("/fonts/stalker/inter.woff2") format("woff2");
-  font-weight: 100 900;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: StalkerMono;
-  src: url("/fonts/stalker/dm-mono.ttf") format("truetype");
-  font-display: swap;
-}
+@import "../stalker-fonts.css";
 
 .home {
   --stalker-background: #ffffff;
@@ -405,65 +387,4 @@
   .toggle { margin-left: 4px; }
   .platforms li { padding-left: 0; }
   .footerBar nav a:last-child { margin-left: 0; }
-}
-
-/* The auth layout still uses the original lockup and eyebrow. */
-.brand {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-size: 24px;
-  font-weight: 850;
-  letter-spacing: .035em;
-  line-height: 1;
-}
-
-.brand span {
-  overflow: hidden;
-  width: 46px;
-}
-
-.brand img {
-  max-width: none;
-  height: 49px;
-  width: auto;
-  margin-left: -1px;
-  filter: brightness(.48) contrast(1.8);
-}
-
-
-.eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 13px;
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .13em;
-  text-transform: uppercase;
-}
-
-.eyebrow::before {
-  content: "";
-  height: 14px;
-  width: 20px;
-  margin-inline: 3px;
-  transform: skewX(-23deg);
-  background: repeating-linear-gradient(90deg, #acd81e 0 4px, transparent 4px 8px);
-}
-
-@media (max-width: 980px) {
-  .brand { font-size: 21px; gap: 6px; }
-  .brand span { width: 39px; }
-  .brand img { height: 42px; }
-}
-
-@media (max-width: 759px) {
-  .eyebrow { font-size: 11px; }
-}
-
-@media (max-width: 520px) {
-  .brand { font-size: 18px; gap: 4px; }
-  .brand span { width: 34px; }
-  .brand img { height: 37px; }
 }
