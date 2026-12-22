@@ -6,6 +6,7 @@ import { HomeBrand, HomeHeader, ProfileLink, SectionLinks } from "@/features/hom
 import { ProfilePreview } from "@/features/home/profile-preview";
 import { Summit } from "@/features/home/summit";
 import { Walkthrough } from "@/features/home/walkthrough";
+import { Waves } from "@/features/home/waves";
 import styles from "@/features/home/home.module.css";
 
 export const metadata: Metadata = {
@@ -50,6 +51,7 @@ export default function HomePage() {
       </main>
       <footer className={styles.footer}>
         <div className={styles.start}>
+          <Waves scene="footer" />
           <h2>Your work, <span>one link away.</span></h2>
           <ProfileLink />
         </div>

@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { ProfileLink } from "./navigation";
+import { Waves } from "./waves";
 import styles from "./home.module.css";
 
 export function Summit() {
@@ -15,18 +16,20 @@ export function Summit() {
           <a href="#features" className={styles.secondary}>View sample profile</a>
         </div>
       </div>
-      <picture className={styles.scene}>
-        <source media="(max-width: 680px)" srcSet="/images/scout/Hero-Scene-Mobile.png" width="898" height="428" />
-        <Image
-          src="/images/scout/Hero-Scene-Desktop.png"
-          alt=""
-          width={1586}
-          height={560}
-          loading="eager"
-          fetchPriority="high"
-          unoptimized
-        />
-      </picture>
+      <div className={styles.scene} aria-hidden="true">
+        <Waves scene="hero" />
+        <div className={styles.mascot}>
+          <Image
+            src="/images/scout/Scout-Purple.png"
+            alt=""
+            width={1254}
+            height={1254}
+            sizes="(max-width: 680px) 37vw, 16vw"
+            loading="eager"
+            fetchPriority="high"
+          />
+        </div>
+      </div>
     </section>
   );
 }
