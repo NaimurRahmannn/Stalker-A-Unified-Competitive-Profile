@@ -23,7 +23,7 @@ function PlatformRecord({ platform }: { platform: PublicPlatformView }) {
   }
 
   return (
-    <li className="px-4 py-4 sm:px-5">
+    <li className="px-4 py-4 sm:px-6">
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-2">
           <ProfilePlatformLogo mark={platform.mark} slug={platform.slug} name={platform.name} size="sm" />
@@ -71,30 +71,30 @@ export function CompetitiveProgrammingSection({
 
   return (
     <section id="competitive" aria-labelledby="competitive-heading" className="@container min-w-0 scroll-mt-20">
-      <h2 id="competitive-heading" className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">
+      <h2 id="competitive-heading" className="font-display text-xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-[1.375rem]">
         Competitive programming
       </h2>
-      <div className="mt-3 overflow-hidden rounded-lg border border-slate-300 bg-white">
+      <div className="mt-3 overflow-hidden rounded-xl border border-card-rule bg-white">
         {platforms.length ? (
           <>
-            <dl className="grid grid-cols-3 divide-x divide-slate-200 bg-slate-50">
+            <dl className="grid grid-cols-3 divide-x divide-card-rule bg-panel">
               {metrics.map((metric) => (
                 <div key={metric.label} className="flex min-w-0 flex-col px-3 py-3 sm:px-5">
                   <dt className="text-xs leading-4 text-slate-600">{metric.label}</dt>
-                  <dd className="mt-auto break-words pt-1.5 font-mono text-lg font-semibold tabular-nums text-slate-950 sm:text-2xl">
+                  <dd className="mt-auto break-words pt-1.5 font-display text-2xl font-medium leading-tight tracking-[-0.03em] text-slate-950 sm:text-[2rem]">
                     {metric.value}
                   </dd>
                 </div>
               ))}
             </dl>
-            <div role="group" aria-label="Filter platform statistics" className="flex flex-wrap gap-1 border-y border-slate-200 px-3 py-2 sm:px-4">
+            <div role="group" aria-label="Filter platform statistics" className="flex flex-wrap gap-1 border-y border-card-rule px-3 py-2 sm:px-4">
               {filters.map((filter) => (
                 <button
                   key={filter.value}
                   type="button"
                   aria-pressed={activeFilter === filter.value}
                   onClick={() => setActiveFilter(filter.value)}
-                  className="min-h-9 rounded-md px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950 aria-pressed:bg-teal-50 aria-pressed:text-teal-800"
+                  className="min-h-9 rounded-md px-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-950 aria-pressed:bg-primary aria-pressed:text-white"
                 >
                   {filter.label}
                 </button>

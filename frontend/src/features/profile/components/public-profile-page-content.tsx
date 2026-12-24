@@ -16,8 +16,8 @@ import { ProfileHero } from "./profile-hero";
 import { PublicProfileFooter } from "./public-profile-footer";
 import { PublicProfileNavbar } from "./public-profile-navbar";
 
-const profileWidth = "mx-auto w-full max-w-6xl px-5 sm:px-8";
-const profileColumns = "grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]";
+const profileWidth = "mx-auto w-full max-w-[78rem] px-5 sm:px-8";
+const profileColumns = "grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]";
 const sectionLinks = [
   { label: "Programming", href: "#competitive" },
   { label: "Hackathons", href: "#hackathons" },
@@ -27,7 +27,7 @@ const sectionLinks = [
 
 function ProfilePageShell({ children }: { children: ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900">
+    <div className="flex min-h-screen flex-col bg-white text-slate-900">
       <PublicProfileNavbar />
       {children}
       <PublicProfileFooter />
@@ -36,14 +36,18 @@ function ProfilePageShell({ children }: { children: ReactNode }) {
 }
 
 function ProfileSectionNav() {
+  const [active, setActive] = useState(sectionLinks[0].href);
+
   return (
     <nav aria-label="On this profile" className="border-b border-slate-200">
-      <ul className="grid grid-cols-2 gap-x-3 min-[375px]:flex min-[375px]:flex-wrap sm:gap-x-7">
+      <ul className="flex flex-wrap gap-x-5 sm:gap-x-7">
         {sectionLinks.map(({ label, href }) => (
           <li key={href}>
             <a
               href={href}
-              className="inline-flex min-h-11 items-center rounded-sm text-[13px] font-semibold text-slate-700 underline-offset-4 hover:text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800 sm:text-sm"
+              aria-current={active === href ? "location" : undefined}
+              onClick={() => setActive(href)}
+              className="-mb-px inline-flex min-h-12 items-center border-b-2 border-transparent text-sm font-medium text-slate-700 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary aria-[current]:border-primary aria-[current]:font-semibold aria-[current]:text-primary sm:text-[0.9375rem]"
             >
               {label}
             </a>
@@ -106,8 +110,8 @@ function ProfileError({ notFound, message, onRetry }: { notFound: boolean; messa
   return (
     <ProfilePageShell>
       <main className={`${profileWidth} grid flex-1 place-items-center py-16`}>
-        <div className="w-full max-w-md rounded-lg border border-slate-300 bg-white p-6 sm:p-8">
-          <Icon aria-hidden="true" className="size-6 text-teal-800" />
+        <div className="w-full max-w-md rounded-xl border border-card-rule bg-white p-6 sm:p-8">
+          <Icon aria-hidden="true" className="size-6 text-primary" />
           <h1 className="mt-3 text-2xl font-semibold tracking-tight text-slate-950">
             {notFound ? "Profile not found" : "Could not load profile"}
           </h1>
@@ -118,7 +122,7 @@ function ProfileError({ notFound, message, onRetry }: { notFound: boolean; messa
             <button
               type="button"
               onClick={onRetry}
-              className="mt-5 min-h-11 rounded-md bg-[#182a30] px-4 text-sm font-semibold text-white hover:bg-teal-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+              className="ui-button ui-button-lg ui-button-primary mt-5"
             >
               Try again
             </button>

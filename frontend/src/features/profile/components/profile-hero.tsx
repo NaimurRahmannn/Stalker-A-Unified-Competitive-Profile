@@ -42,8 +42,8 @@ async function shareProfile() {
   }
 }
 
-const mastheadButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-2.5 text-sm font-medium sm:min-h-10 sm:px-3";
-const portraitFrame = "block size-18 overflow-hidden rounded-full bg-slate-100 ring-1 ring-slate-900/10 sm:size-24";
+const mastheadButton = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg px-3 text-sm font-semibold sm:px-4";
+const portraitFrame = "block size-18 overflow-hidden rounded-full border-4 border-white bg-slate-100 sm:size-31";
 
 export function ProfileHero({
   hero,
@@ -148,6 +148,9 @@ export function ProfileHero({
     }
   }
 
+  const nameParts = hero.displayName.trim().split(/\s+/);
+  const lastName = nameParts.length > 1 ? nameParts[nameParts.length - 1] : null;
+  const firstNames = lastName ? nameParts.slice(0, -1).join(" ") : hero.displayName;
   const cover = coverUrl === failedCoverUrl ? null : coverUrl;
   const avatar = avatarUrl && failedAvatarUrl !== avatarUrl ? (
     <img
@@ -181,7 +184,7 @@ export function ProfileHero({
   ) : null;
 
   return (
-    <section aria-labelledby="profile-name" className="rounded-xl border border-slate-200 bg-white text-slate-900">
+    <section aria-labelledby="profile-name" className="overflow-hidden rounded-xl border border-card-rule bg-white text-slate-900">
       {isOwner ? (
         <input
           ref={coverInputRef}
@@ -197,7 +200,7 @@ export function ProfileHero({
           <img
             src={cover}
             alt=""
-            className="block size-full rounded-t-[calc(var(--radius-xl)-1px)] bg-slate-100 object-cover object-[center_30%]"
+            className="block size-full bg-slate-100 object-cover object-[center_30%]"
             onError={() => setFailedCoverUrl(cover)}
           />
           {coverControl}
@@ -205,7 +208,7 @@ export function ProfileHero({
       ) : null}
 
       <div className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3.5 gap-y-4 px-4 py-5 sm:gap-x-5 sm:gap-y-3 sm:px-7 sm:py-6 lg:grid-cols-[auto_minmax(0,1fr)_auto]">
-        <div className="self-start sm:row-span-2">
+        <div className={`self-start sm:row-span-2 ${cover ? "relative -mt-12 sm:-mt-16" : ""}`}>
           {isOwner ? (
             <>
               <input
@@ -242,8 +245,8 @@ export function ProfileHero({
         </div>
 
         <div className="min-w-0 sm:self-start sm:pt-1">
-          <h1 id="profile-name" className="wrap-anywhere text-2xl font-semibold leading-tight tracking-tight text-slate-950 sm:text-4xl">
-            {hero.displayName}
+          <h1 id="profile-name" className="wrap-anywhere font-display text-3xl font-normal leading-tight tracking-[-0.03em] text-slate-950 sm:text-[2.625rem]">
+            {firstNames} {lastName ? <span className="text-primary">{lastName}</span> : null}
           </h1>
           <p className="mt-1 wrap-anywhere font-mono text-xs text-slate-600 sm:text-sm">@{hero.username}</p>
         </div>
@@ -275,7 +278,7 @@ export function ProfileHero({
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-sm font-medium text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-teal-800 hover:decoration-current"
+                        className="inline-flex items-center gap-1.5 rounded-sm font-medium text-slate-700 underline decoration-slate-300 underline-offset-4 hover:text-primary hover:decoration-current"
                       >
                         <Icon aria-hidden="true" className="size-4 shrink-0" />
                         {link.label}
@@ -288,20 +291,20 @@ export function ProfileHero({
           </div>
         ) : null}
 
-        <div className="col-span-full flex min-w-0 flex-wrap items-start gap-1.5 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-start-1 lg:self-start">
-          {isOwner && <Link href="/settings/profile" className={`${mastheadButton} bg-sidebar-ink text-white hover:bg-black`}>
+        <div className="col-span-full flex min-w-0 flex-wrap items-start gap-2.5 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-start-1 lg:self-start">
+          {isOwner && <Link href="/settings/profile" className={`${mastheadButton} bg-(image:--primary-gradient) text-white hover:brightness-90`}>
             <Pencil aria-hidden="true" className="size-4" /> Edit profile
           </Link>}
           {isOwner && user?.profile_public === false ? <span className={mastheadButton}>Private profile</span> : <button
             type="button"
             onClick={() => void shareProfile()}
-            className={`${mastheadButton} border border-slate-300 text-slate-800 hover:border-slate-400 hover:bg-slate-50`}
+            className={`${mastheadButton} border-[1.5px] border-[#393652] text-slate-950 hover:border-primary hover:bg-panel`}
           >
             <Share2 aria-hidden="true" className="size-4" />
             Share profile
           </button>}
           {isOwner ? (
-            <Link href="/dashboard" className={`${mastheadButton} text-slate-700 hover:bg-slate-50 hover:text-teal-800`}>
+            <Link href="/dashboard" className={`${mastheadButton} border border-card-rule text-slate-800 hover:border-primary hover:bg-panel`}>
               <LayoutDashboard aria-hidden="true" className="size-4" />
               View dashboard
             </Link>
@@ -311,11 +314,11 @@ export function ProfileHero({
       </div>
 
       {metrics.length ? (
-        <dl aria-label="Profile statistics" className="grid grid-cols-2 gap-x-4 gap-y-4 border-t border-slate-200 px-4 py-4 sm:px-7 sm:py-5 md:grid-cols-4">
+        <dl aria-label="Profile statistics" className="grid grid-cols-2 gap-px border-t border-card-rule bg-card-rule md:grid-cols-4">
           {metrics.map((metric) => (
-            <div key={metric.label} className="flex min-w-0 flex-col-reverse justify-end gap-1">
+            <div key={metric.label} className="flex min-w-0 flex-col-reverse justify-end gap-1 bg-panel px-4 py-4 sm:px-7 sm:py-5">
               <dt className="text-xs leading-snug text-slate-600 sm:text-sm">{metric.label}</dt>
-              <dd className="wrap-anywhere text-lg font-semibold leading-tight tracking-tight text-slate-950 tabular-nums sm:text-xl">
+              <dd className="wrap-anywhere font-display text-xl font-medium leading-tight tracking-[-0.03em] text-slate-950 sm:text-[1.75rem]">
                 {metric.value}
               </dd>
             </div>

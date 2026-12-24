@@ -22,7 +22,7 @@ function DomainAccount({ account }: { account: DomainAccountView }) {
             target="_blank"
             rel="noreferrer"
             aria-label={`View ${account.name} Profile`}
-            className="inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-teal-800 underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1 rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
             {account.name}
             <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
@@ -50,7 +50,7 @@ function DomainRecord({ card }: { card: DomainCardView }) {
     <article className="grid items-center gap-4 px-4 py-5 sm:px-5 @min-[34rem]:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)]">
       <div className="min-w-0">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-950">
-          <Icon aria-hidden="true" className="size-4 shrink-0 text-teal-800" />
+          <Icon aria-hidden="true" className="size-4 shrink-0 text-primary" />
           {card.title}
         </h3>
         {card.accounts.length ? (
@@ -78,8 +78,8 @@ function DomainRecord({ card }: { card: DomainCardView }) {
 export function DomainProfileCards({ cards }: { cards: DomainCardView[] }) {
   return (
     <section id="domains" aria-labelledby="domains-heading" className="@container min-w-0 scroll-mt-20">
-      <h2 id="domains-heading" className="text-xl font-semibold tracking-tight text-slate-950 sm:text-2xl">Other activity</h2>
-      <div className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-lg border border-slate-300 bg-white">
+      <h2 id="domains-heading" className="font-display text-xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-[1.375rem]">Other activity</h2>
+      <div className="mt-3 divide-y divide-slate-200 overflow-hidden rounded-xl border border-card-rule bg-white">
         {cards.map((card) => <DomainRecord key={card.key} card={card} />)}
       </div>
     </section>

@@ -23,22 +23,22 @@ function PlatformRow({ platform, showStats }: { platform: PublicPlatformView; sh
   ].filter(({ value }) => value !== "—") : [];
 
   return (
-    <li className="px-4 py-3.5">
+    <li className="px-5 py-3.5">
       {profileUrl ? (
         <a
           href={profileUrl}
           target="_blank"
           rel="noreferrer"
-          className="flex items-start gap-2 rounded-sm text-slate-950 underline-offset-4 hover:text-teal-800 hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-teal-800"
+          className="flex items-start gap-2 rounded-sm text-slate-950 underline-offset-4 hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
         >
           {identity}
-          <ArrowUpRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-teal-800" />
+          <ArrowUpRight aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary" />
         </a>
       ) : (
         <div className="flex items-start gap-2 text-slate-950">{identity}</div>
       )}
       <div className="ml-10 mt-1.5">
-        <p className={`flex items-center gap-1.5 text-xs leading-5 ${platform.handleValid ? "text-teal-800" : "text-slate-600"}`}>
+        <p className={`flex items-center gap-1.5 text-xs leading-5 ${platform.handleValid ? "text-success" : "text-slate-600"}`}>
           <StatusIcon aria-hidden="true" className="size-3.5 shrink-0" />
           {platform.handleValid ? "Validated" : "Not validated"}
         </p>
@@ -62,10 +62,10 @@ export function PlatformsOverview({ platforms, competitivePlatformIds }: {
   competitivePlatformIds: ReadonlySet<number>;
 }) {
   return (
-    <section id="platforms" aria-labelledby="platforms-heading" className="scroll-mt-20 rounded-lg border border-slate-300 bg-white">
-      <header className="flex items-baseline justify-between gap-2 rounded-t-[inherit] bg-[#182a30] px-4 py-3.5 text-white">
-        <h2 id="platforms-heading" className="text-base font-semibold">Connected platforms</h2>
-        <span className="font-mono text-sm tabular-nums text-slate-200">
+    <section id="platforms" aria-labelledby="platforms-heading" className="scroll-mt-20 rounded-xl border border-card-rule bg-white">
+      <header className="flex items-baseline justify-between gap-2 rounded-t-[inherit] border-b border-card-rule bg-panel-strong px-5 py-3.5 text-slate-950">
+        <h2 id="platforms-heading" className="font-display text-lg font-semibold tracking-[-0.02em]">Connected platforms</h2>
+        <span className="font-mono text-sm tabular-nums">
           {platforms.length}<span className="sr-only"> {platforms.length === 1 ? "account" : "accounts"}</span>
         </span>
       </header>
