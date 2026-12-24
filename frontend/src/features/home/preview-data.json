@@ -142,139 +142,30 @@
   "currentStreak": 14,
   "longestStreak": 21,
   "cards": [
-    {
-      "title": "Competitive programming",
-      "tiny": "Competitive coding",
-      "ico": "code-xml",
-      "color": "#6125df",
-      "wash": "#f2ecff",
-      "line": "#dcd1fa",
-      "metric": "1,284",
-      "label": "Problems solved",
-      "cols": [
-        "Platform",
-        "Solved",
-        "Rating"
-      ],
-      "rows": [
-        [
-          "Codeforces",
-          "532",
-          "1,842"
-        ],
-        [
-          "LeetCode",
-          "486",
-          "1,956"
-        ],
-        [
-          "AtCoder",
-          "266",
-          "1,308"
-        ]
-      ]
-    },
-    {
-      "title": "Capture the Flag",
-      "tiny": "Capture the Flag",
-      "ico": "shield-check",
-      "color": "#2163c4",
-      "wash": "#e9f3ff",
-      "line": "#cbdef6",
-      "metric": "#126",
-      "label": "Global rank on CTFtime",
-      "cols": [
-        "Season",
-        "Team",
-        "Global rank"
-      ],
-      "rows": [
-        [
-          "2026",
-          "Bitshift",
-          "#126"
-        ],
-        [
-          "2025",
-          "Bitshift",
-          "#208"
-        ],
-        [
-          "2024",
-          "Bitshift",
-          "#394"
-        ]
-      ]
-    },
-    {
-      "title": "Hackathons",
-      "tiny": "Hackathons",
-      "ico": "trophy",
-      "color": "#ae5304",
-      "wash": "#fff3df",
-      "line": "#f3dcb9",
-      "metric": "3",
-      "label": "Published projects",
-      "cols": [
-        "Project",
-        "Built with",
-        "Result"
-      ],
-      "rows": [
-        [
-          "SignSpeak",
-          "React · TensorFlow",
-          "Winner"
-        ],
-        [
-          "RiverWatch",
-          "Python · Mapbox",
-          "Finalist"
-        ],
-        [
-          "Pocket Grid",
-          "Flutter · Firebase",
-          "Runner-up"
-        ]
-      ]
-    },
-    {
-      "title": "Datathons",
-      "tiny": "Datathons",
-      "ico": "chart-no-axes-column",
-      "color": "#6d39c3",
-      "wash": "#f0ebff",
-      "line": "#dcd0f7",
-      "metric": "14",
-      "label": "Kaggle medals",
-      "cols": [
-        "Track",
-        "Tier",
-        "Medals"
-      ],
-      "rows": [
-        [
-          "Competitions",
-          "Expert",
-          "5"
-        ],
-        [
-          "Code",
-          "Expert",
-          "7"
-        ],
-        [
-          "Datasets",
-          "Contributor",
-          "2"
-        ]
-      ]
-    }
+    {"title": "Competitive programming", "tiny": "Competitive coding", "ico": "code-xml", "metric": "1,284", "label": "problems solved"},
+    {"title": "Capture the Flag", "tiny": "Capture the Flag", "ico": "shield-check", "metric": "#126", "label": "global rank on CTFtime"},
+    {"title": "Hackathons", "tiny": "Hackathons", "ico": "trophy", "metric": "3", "label": "published projects"},
+    {"title": "Datathons", "tiny": "Datathons", "ico": "chart-no-axes-column", "metric": "14", "label": "Kaggle medals"}
   ],
-  "breakdown": [
-    532,
-    486,
-    266
+  "ratings": [
+    {"platform": "Codeforces", "solved": 532, "rating": 1842, "rank": "Expert"},
+    {"platform": "LeetCode", "solved": 486, "rating": 1956, "rank": "Knight"},
+    {"platform": "AtCoder", "solved": 266, "rating": 1308, "rank": "Cyan"}
+  ],
+  "seasons": [
+    {"year": 2024, "rank": 394},
+    {"year": 2025, "rank": 208},
+    {"year": 2026, "rank": 126}
+  ],
+  "projects": [
+    {"name": "SignSpeak", "stack": "React · TensorFlow", "result": "Winner"},
+    {"name": "RiverWatch", "stack": "Python · Mapbox", "result": "Finalist"},
+    {"name": "Pocket Grid", "stack": "Flutter · Firebase", "result": "Runner-up"}
+  ],
+  "medals": [
+    {"track": "Competitions", "tier": "Expert", "count": 5},
+    {"track": "Code", "tier": "Expert", "count": 7},
+    {"track": "Datasets", "tier": "Contributor", "count": 2}
   ],
   "chartColors": [
     "#6726ea",

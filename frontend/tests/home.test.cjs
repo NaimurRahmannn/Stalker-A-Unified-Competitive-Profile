@@ -166,7 +166,7 @@ test("activity shows the sample streaks and twelve Monday-first weeks", async (t
   }
 });
 
-test("the dashboard deck shows four cards and one sample table without slide controls", async (t) => {
+test("the dashboard deck shows four cards and one card's sample results without slide controls", async (t) => {
   await mount(t);
   const deck = document.querySelector('[aria-label="Sample dashboard cards"]');
   assert.equal(deck.querySelector('button, [role="button"], progress, [role="progressbar"], [aria-current]'), null);
@@ -179,11 +179,27 @@ test("the dashboard deck shows four cards and one sample table without slide con
   function checkCard(card) {
     const visible = deck.querySelectorAll('[data-card][aria-hidden="false"]');
     assert.equal(visible.length, 1);
-    assert.equal(deck.querySelectorAll("table").length, 1);
+    assert.equal(deck.querySelectorAll("h3").length, 1);
     assert.ok(visible[0].querySelector("h3").textContent.includes(card.title));
     assert.ok(visible[0].textContent.includes(card.metric));
-    assert.deepEqual([...visible[0].querySelectorAll("tbody tr")].map((row) =>
-      [...row.cells].map((cell) => cell.textContent)), card.rows);
+    const rows = [...visible[0].querySelectorAll("li")].map((row) => row.textContent);
+    if (card === data.cards[0]) {
+      assert.deepEqual(rows, data.ratings.map((row) =>
+        `${row.platform}${row.solved} solved${row.rating.toLocaleString("en-US")}${row.rank}`));
+      assert.equal(data.ratings.reduce((sum, row) => sum + row.solved, 0).toLocaleString("en-US"), card.metric);
+    } else if (card === data.cards[1]) {
+      const label = visible[0].querySelector('[role="img"]').getAttribute("aria-label");
+      for (const { year, rank } of data.seasons) assert.ok(label.includes(`${year}, #${rank}`));
+      assert.equal(`#${data.seasons.at(-1).rank}`, card.metric);
+    } else if (card === data.cards[2]) {
+      assert.deepEqual(rows, data.projects.map((row) => row.name + row.stack + row.result));
+      assert.equal(String(rows.length), card.metric);
+    } else {
+      assert.deepEqual(rows, data.medals.map((row) => row.track + row.tier));
+      assert.deepEqual([...visible[0].querySelectorAll('li [role="img"]')].map((dots) => dots.childElementCount),
+        data.medals.map((row) => row.count));
+      assert.equal(String(data.medals.reduce((sum, row) => sum + row.count, 0)), card.metric);
+    }
   }
   checkCard(data.cards[0]);
   await press("ArrowLeft");
