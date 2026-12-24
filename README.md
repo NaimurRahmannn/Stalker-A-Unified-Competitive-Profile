@@ -15,6 +15,7 @@
   <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16">
   <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19">
   <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-6000e6" alt="MIT License"></a>
   <a href="https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile/commits/main"><img src="https://img.shields.io/github/last-commit/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile?color=6000e6" alt="Last commit"></a>
 </p>
 
@@ -146,4 +147,4 @@ Bug reports and pull requests are welcome. Start with the [contributing guide](C
 
 ## License
 
-This repository doesn't have a license yet, so all rights are reserved by its author. The bundled fonts keep [their own licenses](frontend/public/fonts/stalker). Platform names and logos belong to their owners, and Stalker is not affiliated with them.
+Stalker is available under the [MIT License](LICENSE). The bundled fonts keep [their own licenses](frontend/public/fonts/stalker). Platform names and logos belong to their owners, and Stalker is not affiliated with them.
