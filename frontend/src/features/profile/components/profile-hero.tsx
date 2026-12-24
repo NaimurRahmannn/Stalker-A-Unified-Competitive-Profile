@@ -263,7 +263,7 @@ export function ProfileHero({
             {firstNames} {lastName ? <span className="text-primary">{lastName}</span> : null}
           </h1>
           <p className="mt-1 wrap-anywhere font-mono text-xs text-slate-600 sm:text-sm">@{hero.username}</p>
-          {follow ? <FollowCounts follow={follow} /> : null}
+          {follow ? <FollowCounts username={hero.username} follow={follow} onChanged={onProfileUpdated} /> : null}
         </div>
 
         {hero.bio || hero.country || hero.institution || hero.socialLinks.length > 0 ? (
