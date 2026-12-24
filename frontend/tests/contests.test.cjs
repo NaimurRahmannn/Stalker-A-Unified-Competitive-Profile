@@ -54,6 +54,7 @@ Module._load = function (request, parent, ...rest) {
   return originalLoad.call(this, request, parent, ...rest);
 };
 const { ContestRecords } = require("../src/features/contests/components/contest-records.tsx");
+const { PublicContestsSection } = require("../src/features/contests/components/public-contests-section.tsx");
 const { contestDomains, contestTypeLabels, formatContestRank } = require("../src/features/contests/domains.ts");
 const { certificateError, contestFormValues, contestPayload, contestSchema } = require("../src/features/contests/schema.ts");
 Module._load = originalLoad;
@@ -152,6 +153,27 @@ test("uploading a certificate allows publishing", async (t) => {
   assert.equal(calls[0][1].get("is_public"), "true");
   assert.equal(calls[0][1].get("certificate").name, "certificate.pdf");
   assert.match(document.querySelector("li").textContent, /Published/);
+});
+
+test("the public profile groups contests by area and links to their proof", async (t) => {
+  calls = [];
+  document.body.innerHTML = "<div id='root'></div>";
+  const root = createRoot(document.getElementById("root"));
+  t.after(() => act(async () => root.unmount()));
+  const contests = [
+    entry({ id: 5, domain: "datathon", name: "Data Day", proof_url: "https://example.com/data" }),
+    entry({ id: 6, name: "Regional", certificate_kind: "pdf" }),
+  ];
+  await act(async () => root.render(React.createElement(PublicContestsSection, { username: "sam", contests })));
+  assert.deepEqual([...document.querySelectorAll("h3")].map((item) => item.textContent), ["Competitive programming", "Datathon / Data Science"]);
+  assert.match(document.body.textContent, /Proof provided/);
+  assert.doesNotMatch(document.body.textContent, /Verified/i);
+  await click(button("View certificate"));
+  assert.deepEqual(calls, [["open", "/sam/6"]]);
+  assert.equal(document.querySelector("a").getAttribute("href"), "https://example.com/data");
+
+  await act(async () => root.render(React.createElement(PublicContestsSection, { username: "sam", contests: [] })));
+  assert.equal(document.getElementById("root").textContent, "");
 });
 
 test("form values become a complete payload", () => {

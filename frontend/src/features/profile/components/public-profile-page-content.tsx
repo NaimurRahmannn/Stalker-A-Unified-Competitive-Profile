@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AxiosError } from "axios";
 import { AlertCircle, SearchX } from "lucide-react";
+import { PublicContestsSection } from "@/features/contests/components/public-contests-section";
 import { getApiErrorMessage } from "@/lib/utils";
 import { getPublicProfile } from "../api";
 import type { PublicProfileResponse } from "../types";
@@ -20,6 +21,7 @@ const profileWidth = "mx-auto w-full max-w-[78rem] px-5 sm:px-8";
 const profileColumns = "grid min-w-0 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]";
 const sectionLinks = [
   { label: "Programming", href: "#competitive" },
+  { label: "Contests", href: "#contests" },
   { label: "Hackathons", href: "#hackathons" },
   { label: "Other activity", href: "#domains" },
   { label: "Platforms", href: "#platforms" },
@@ -35,13 +37,13 @@ function ProfilePageShell({ children }: { children: ReactNode }) {
   );
 }
 
-function ProfileSectionNav() {
+function ProfileSectionNav({ hasContests }: { hasContests: boolean }) {
   const [active, setActive] = useState(sectionLinks[0].href);
 
   return (
     <nav aria-label="On this profile" className="border-b border-slate-200">
       <ul className="flex flex-wrap gap-x-5 sm:gap-x-7">
-        {sectionLinks.map(({ label, href }) => (
+        {sectionLinks.filter(({ href }) => hasContests || href !== "#contests").map(({ label, href }) => (
           <li key={href}>
             <a
               href={href}
@@ -177,6 +179,7 @@ export function PublicProfilePageContent({ username }: { username: string }) {
     return <ProfileError {...currentError} onRetry={() => { setError(null); setVersion((value) => value + 1); }} />;
   }
 
+  const contests = profile?.contests ?? [];
   const overviewLabels = new Set(view.summaryMetrics.map((metric) => metric.label));
   const programmingMetrics = view.competitiveMetrics.filter((metric) => !overviewLabels.has(metric.label));
   const competitivePlatformIds = new Set(view.competitivePlatforms.map(({ id }) => id));
@@ -186,11 +189,12 @@ export function PublicProfilePageContent({ username }: { username: string }) {
       <main className={`${profileWidth} flex-1 pb-12 pt-5 sm:pb-16 sm:pt-8`}>
         <ProfileHero hero={view.hero} metrics={view.summaryMetrics} onProfileUpdated={() => setVersion((value) => value + 1)} />
         <div className="mt-4">
-          <ProfileSectionNav />
+          <ProfileSectionNav hasContests={contests.length > 0} />
         </div>
         <div className={`mt-6 ${profileColumns}`}>
           <div className="min-w-0 space-y-8">
             <CompetitiveProgrammingSection platforms={view.competitivePlatforms} metrics={programmingMetrics} />
+            <PublicContestsSection username={username} contests={contests} />
             <PublicHackathonPortfolio key={username} username={username} />
             <DomainProfileCards cards={view.domainCards} />
           </div>
