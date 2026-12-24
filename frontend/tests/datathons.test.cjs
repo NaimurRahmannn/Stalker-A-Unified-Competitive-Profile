@@ -52,6 +52,7 @@ Module._load = function (request, parent, ...rest) {
   if (request === "@/components/layout/dashboard-sidebar") return { DashboardSidebar: ({ activeItem }) => React.createElement("nav", { "data-sidebar-active": activeItem }) };
   if (request === "@/components/layout/dashboard-mobile-nav") return { DashboardMobileNav: ({ activeItem }) => React.createElement("nav", { "data-mobile-active": activeItem }) };
   if (request === "sonner") return { toast: { success: (value) => messages.push(["success", value]), info: (value) => messages.push(["info", value]), error: (value) => messages.push(["error", value]) } };
+  if (request === "@/features/contests/components/contest-records") return { ContestRecords: ({ domain }) => React.createElement("p", null, `Contests for ${domain}`) };
   if (request === "@/features/platforms/api") return {
     listPlatformAccounts: async () => { calls.push("list"); return [...accounts]; },
     connectPlatformAccount: async ({ platform, handle }) => { calls.push(["connect", platform, handle]); if (handle === "invalid_name") throw new (require("axios").AxiosError)("invalid", "ERR_BAD_REQUEST", {}, {}, { status: 400, data: { handle: ["Invalid Kaggle username."] } }); if (handle === "pending_name") return new Promise((resolve) => { releaseConnect = () => { const item = account(handle); accounts = [item]; overview = emptyOverview(handle); resolve(item); }; }); const item = account(handle); accounts = [item]; overview = emptyOverview(handle); return item; },
@@ -141,6 +142,9 @@ test("unlinked page renders connection form, active navigation, and working tabs
   assert.equal(document.querySelector("#datathon-tab-overview").getAttribute("aria-selected"), "true");
   await click("Kaggle");
   assert.equal(document.querySelector("#datathon-tab-kaggle").getAttribute("aria-selected"), "true");
+  await click("Contests");
+  assert.match(document.querySelector("#datathon-panel-contests").textContent, /Contests for datathon/);
+  assert.equal(document.querySelector("#datathon-panel-overview").closest("[hidden]") !== null, true);
   await act(async () => root.unmount());
   assert.match(fs.readFileSync(path.join(__dirname, "../src/components/layout/dashboard-sidebar.tsx"), "utf8"), /id: "datathon",[\s\S]*?href: "\/datathon"/);
 });

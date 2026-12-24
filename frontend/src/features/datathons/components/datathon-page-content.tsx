@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowRight, ArrowUpRight, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell, PageBody, PageHeader, tabClass, tabListClass } from "@/components/layout/dashboard-shell";
+import { ContestRecords } from "@/features/contests/components/contest-records";
 import { connectPlatformAccount, deletePlatformAccount, listPlatformAccounts, updatePlatformAccount } from "@/features/platforms/api";
 import type { PlatformAccount } from "@/features/platforms/types";
 import { useAuth } from "@/hooks/use-auth";
@@ -21,7 +22,13 @@ import { kaggleTierColorClass } from "../tier-colors";
 import { KaggleTierIcon } from "./kaggle-tier-icon";
 import { KaggleTrackCard, trackLabels } from "./kaggle-track-card";
 
-type Tab = "overview" | "kaggle";
+type Tab = "overview" | "kaggle" | "contests";
+
+const tabs: readonly { id: Tab; label: string }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "kaggle", label: "Kaggle" },
+  { id: "contests", label: "Contests" },
+];
 
 const activeStatuses: KaggleCollectionRunStatus[] = ["queued", "running", "retrying"];
 const rankingTracks = ["competitions", "code", "datasets"] as const;
@@ -39,17 +46,19 @@ const heading = (
 
 function PageTabs({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
+    const index = tabs.findIndex((item) => item.id === current);
+    const offset = event.key === "ArrowRight" ? 1 : -1;
     let next: Tab;
     switch (event.key) {
       case "ArrowLeft":
       case "ArrowRight":
-        next = current === "overview" ? "kaggle" : "overview";
+        next = tabs[(index + offset + tabs.length) % tabs.length].id;
         break;
       case "Home":
-        next = "overview";
+        next = tabs[0].id;
         break;
       case "End":
-        next = "kaggle";
+        next = tabs[tabs.length - 1].id;
         break;
       default:
         return;
@@ -61,13 +70,13 @@ function PageTabs({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
 
   return (
     <div role="tablist" aria-label="Datathon views" className={tabListClass}>
-      {(["overview", "kaggle"] as const).map((item) => (
+      {tabs.map(({ id: item, label }) => (
         <button key={item} id={`datathon-tab-${item}`} type="button" role="tab"
           aria-controls={`datathon-panel-${item}`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
           onClick={() => setTab(item)} onKeyDown={(event) => onTabKeyDown(event, item)}
           className={tabClass}
         >
-          {item === "overview" ? "Overview" : "Kaggle"}
+          {label}
         </button>
       ))}
     </div>
@@ -444,6 +453,7 @@ export function DatathonPageContent() {
     );
   }
 
+  const accountTab = tab === "contests" ? "overview" : tab;
   const accountPanel = (
     <KaggleAccountPanel
       account={account}
@@ -467,7 +477,12 @@ export function DatathonPageContent() {
       {heading}
       <PageBody>
         <PageTabs tab={tab} setTab={setTab} />
-        <div className="mt-5 min-w-0 sm:mt-7">
+        {tab === "contests" ? (
+          <div id="datathon-panel-contests" role="tabpanel" aria-labelledby="datathon-tab-contests" tabIndex={0} className="mt-5 min-w-0 sm:mt-7">
+            <ContestRecords domain="datathon" />
+          </div>
+        ) : null}
+        <div hidden={tab === "contests"} className="mt-5 min-w-0 sm:mt-7">
           {error ? (
             <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
               <p>{error}{overview ? " Showing the last loaded statistics." : ""}</p>
@@ -508,7 +523,7 @@ export function DatathonPageContent() {
               </aside>
             </div>
           ) : (
-            <div id={`datathon-panel-${tab}`} role="tabpanel" aria-labelledby={`datathon-tab-${tab}`} tabIndex={0} className="max-w-2xl">
+            <div id={`datathon-panel-${accountTab}`} role="tabpanel" aria-labelledby={`datathon-tab-${accountTab}`} tabIndex={0} className="max-w-2xl">
               {accountPanel}
             </div>
           )}
