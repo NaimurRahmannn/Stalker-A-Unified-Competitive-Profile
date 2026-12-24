@@ -1,16 +1,15 @@
-from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from apps.accounts.models import User
 from apps.connectors.competitive import build_competitive_programming_overview
 from apps.connectors.models import PlatformAccount
 from apps.contests.models import ContestEntry
 from apps.contests.serializers import PublicContestEntrySerializer
 from apps.contests.views import certificate_response
 from apps.datathons.overview import build_kaggle_overview
+from apps.profiles.follows import follow_summary, visible_profile
 from apps.profiles.serializers import (
     PublicProfilePlatformSerializer,
     PublicProfileUserSerializer,
@@ -21,11 +20,6 @@ from apps.profiles.hackathon_public import (
     hackathon_summary, paginated_public_collection, public_achievements,
     public_participations, public_project_cards, public_submissions,
 )
-
-
-def visible_profile(request, username):
-    visible = User.objects.filter(Q(profile_public=True) | Q(pk=request.user.pk))
-    return get_object_or_404(visible, username=username)
 
 
 class PublicProfileView(APIView):
@@ -51,6 +45,7 @@ class PublicProfileView(APIView):
                     user,
                     include_activity=False,
                 ),
+                "follow": follow_summary(request, user),
                 "hackathons": hackathon_summary(user),
                 "datathons": build_kaggle_overview(user),
                 "contests": PublicContestEntrySerializer(
