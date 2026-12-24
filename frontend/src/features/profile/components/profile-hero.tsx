@@ -18,7 +18,10 @@ import { toast } from "sonner";
 import { updateUserProfile } from "@/features/auth/api";
 import { useAuth } from "@/hooks/use-auth";
 import { getApiErrorMessage } from "@/lib/utils";
+import type { FollowSummary } from "../follow-api";
 import type { ProfileHeroView, ProfileMetricView } from "../view-model";
+import { FollowButton } from "./follow-button";
+import { FollowCounts } from "./follow-counts";
 
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024; // 8 MB
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -47,15 +50,26 @@ const portraitFrame = "block size-18 overflow-hidden rounded-full border-4 borde
 
 export function ProfileHero({
   hero,
+  follow: loadedFollow,
   metrics,
   onProfileUpdated,
 }: {
   hero: ProfileHeroView;
+  follow?: FollowSummary;
   metrics: ProfileMetricView[];
   onProfileUpdated?: () => void;
 }) {
   const { user, refreshUser } = useAuth();
   const isOwner = Boolean(user && user.username.toLowerCase() === hero.username.toLowerCase());
+
+  const [followOverride, setFollowOverride] = useState<{ source: FollowSummary; value: FollowSummary } | null>(null);
+  const follow = followOverride && followOverride.source === loadedFollow ? followOverride.value : loadedFollow;
+
+  function handleFollowChange(isFollowing: boolean) {
+    if (!loadedFollow || !follow) return;
+    const followers = Math.max(0, follow.followers + (isFollowing ? 1 : -1));
+    setFollowOverride({ source: loadedFollow, value: { ...follow, followers, is_following: isFollowing } });
+  }
 
   const [avatarOverride, setAvatarOverride] = useState<{ source: string | null; url: string | null } | null>(null);
   const [coverOverride, setCoverOverride] = useState<{ source: string | null; url: string | null } | null>(null);
@@ -249,6 +263,7 @@ export function ProfileHero({
             {firstNames} {lastName ? <span className="text-primary">{lastName}</span> : null}
           </h1>
           <p className="mt-1 wrap-anywhere font-mono text-xs text-slate-600 sm:text-sm">@{hero.username}</p>
+          {follow ? <FollowCounts follow={follow} /> : null}
         </div>
 
         {hero.bio || hero.country || hero.institution || hero.socialLinks.length > 0 ? (
@@ -292,6 +307,7 @@ export function ProfileHero({
         ) : null}
 
         <div className="col-span-full flex min-w-0 flex-wrap items-start gap-2.5 sm:col-span-1 sm:col-start-2 lg:col-start-3 lg:row-start-1 lg:self-start">
+          {follow && !isOwner ? <FollowButton username={hero.username} isFollowing={follow.is_following} onChange={handleFollowChange} /> : null}
           {isOwner && <Link href="/settings/profile" className={`${mastheadButton} bg-(image:--primary-gradient) text-white hover:brightness-90`}>
             <Pencil aria-hidden="true" className="size-4" /> Edit profile
           </Link>}

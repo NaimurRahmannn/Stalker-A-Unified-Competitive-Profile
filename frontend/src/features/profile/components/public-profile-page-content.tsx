@@ -187,7 +187,7 @@ export function PublicProfilePageContent({ username }: { username: string }) {
   return (
     <ProfilePageShell>
       <main className={`${profileWidth} flex-1 pb-12 pt-5 sm:pb-16 sm:pt-8`}>
-        <ProfileHero hero={view.hero} metrics={view.summaryMetrics} onProfileUpdated={() => setVersion((value) => value + 1)} />
+        <ProfileHero hero={view.hero} follow={profile?.follow} metrics={view.summaryMetrics} onProfileUpdated={() => setVersion((value) => value + 1)} />
         <div className="mt-4">
           <ProfileSectionNav hasContests={contests.length > 0} />
         </div>

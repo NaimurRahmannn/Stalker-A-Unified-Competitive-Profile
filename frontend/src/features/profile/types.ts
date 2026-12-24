@@ -1,6 +1,7 @@
 import type { AtCoderRatingColor, CodeforcesStats, CTFTeamProfile } from "@/features/platforms/types";
 import type { CompetitiveOverviewSummary, CompetitivePlatformSummary } from "@/features/competitive-programming/types";
 import type { PublicContestEntry } from "@/features/contests/types";
+import type { FollowSummary } from "./follow-api";
 import type { KaggleOverviewResponse } from "@/features/datathons/types";
 
 export type PublicCodeforcesStats = Omit<
@@ -87,6 +88,7 @@ export interface PublicProfileResponse {
   hackathons: PublicHackathonSummary;
   datathons?: KaggleOverviewResponse | null;
   contests?: PublicContestEntry[];
+  follow?: FollowSummary;
 }
 
 export type PublicHackathonSummary = {
