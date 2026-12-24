@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "../features/stalker-fonts.css";
 
 [data-sonner-toaster][data-sonner-theme="light"] [data-sonner-toast][data-type="success"] {
   --success-text: #166534;
@@ -6,22 +7,22 @@
 
 :root {
   color-scheme: light;
-  --background: #f8fafc;
-  --foreground: #111827;
+  --background: #ffffff;
+  --foreground: #0c0c1b;
   --surface: #ffffff;
-  --surface-muted: #f1f5f9;
-  --surface-hover: #f1f5f9;
-  --secondary-foreground: #475569;
-  --muted-foreground: #64748b;
-  --disabled-foreground: #94a3b8;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --primary: #4f46e5;
-  --primary-hover: #4338ca;
-  --primary-active: #3730a3;
-  --primary-soft: #eef2ff;
+  --surface-muted: #f4f1fb;
+  --surface-hover: #f8f5ff;
+  --secondary-foreground: #4b4964;
+  --muted-foreground: #65627a;
+  --disabled-foreground: #928ea5;
+  --border: #e1dfee;
+  --border-strong: #cfc9e2;
+  --primary: #6000e6;
+  --primary-hover: #4f00bc;
+  --primary-active: #42009e;
+  --primary-soft: #f2ecff;
   --primary-foreground: #ffffff;
-  --success: #15803d;
+  --success: #087c46;
   --success-soft: #f0fdf4;
   --warning: #b45309;
   --warning-soft: #fffbeb;
@@ -37,6 +38,16 @@
   --domain-hackathon-soft: #f5f3ff;
   --domain-datathon: #087ea4;
   --domain-datathon-soft: #e8f8fe;
+  --sidebar-ink: #181528;
+  --sidebar-selected: var(--primary);
+  --sidebar-muted: #615b76;
+  --sidebar-rule: #e2deee;
+  --sidebar-hover: var(--primary-soft);
+  --sidebar-accent: #f4edff;
+  --panel: #f8f5ff;
+  --panel-strong: #f2ecff;
+  --card-rule: #dcd1fa;
+  --primary-gradient: linear-gradient(175deg, #6700ef, #5500da);
 }
 
 @theme inline {
@@ -72,19 +83,35 @@
   --color-domain-datathon: var(--domain-datathon);
   --color-domain-datathon-soft: var(--domain-datathon-soft);
   --color-sidebar-surface: #ffffff;
-  --color-sidebar-ink: #252920;
-  --color-sidebar-muted: #575d4d;
-  --color-sidebar-rule: #d7d5c7;
-  --color-sidebar-hover: #e7e5d9;
-  --color-sidebar-accent: #c1d673;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-sidebar-selected: var(--sidebar-selected);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-rule: var(--sidebar-rule);
+  --color-sidebar-hover: var(--sidebar-hover);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-panel: var(--panel);
+  --color-panel-strong: var(--panel-strong);
+  --color-card-rule: var(--card-rule);
+  --color-slate-50: #faf9fd;
+  --color-slate-100: #f2f0f8;
+  --color-slate-200: #e7e4ef;
+  --color-slate-300: #d9d4e6;
+  --color-slate-400: #928ea5;
+  --color-slate-500: #6b667f;
+  --color-slate-600: #535069;
+  --color-slate-700: #413d58;
+  --color-slate-800: #29263d;
+  --color-slate-900: #1c192e;
+  --color-slate-950: #0c0c1b;
+  --font-sans: StalkerInter, Arial, Helvetica, sans-serif;
+  --font-display: StalkerManrope, Arial, Helvetica, sans-serif;
+  --font-mono: StalkerMono, ui-monospace, monospace;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-family: StalkerInter, Arial, Helvetica, sans-serif;
 }
 
 @layer base {
@@ -106,11 +133,12 @@ body {
   .ui-button-sm { min-height: 2.25rem; padding: .375rem .75rem; font-size: .8125rem; }
   .ui-button-lg { min-height: 2.75rem; padding: .625rem 1.25rem; }
   .ui-button-icon { width: 2.5rem; padding: .5rem; }
-  .ui-button-primary { background: var(--primary); color: var(--primary-foreground); }
+  .ui-button-primary { background: var(--primary-gradient); color: var(--primary-foreground); }
   .ui-button-primary:hover:not(:disabled) { background: var(--primary-hover); }
   .ui-button-primary:active:not(:disabled) { background: var(--primary-active); }
-  .ui-button-secondary, .ui-button-outline { border-color: var(--border); background: var(--surface); color: var(--foreground); }
-  .ui-button-secondary:hover:not(:disabled), .ui-button-outline:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--border-strong); }
+  .ui-button-secondary { border: 1.5px solid #393652; background: var(--surface); color: var(--foreground); }
+  .ui-button-outline { border-color: var(--card-rule); background: var(--surface); color: var(--foreground); }
+  .ui-button-secondary:hover:not(:disabled), .ui-button-outline:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--primary); }
   .ui-button-ghost { color: var(--muted-foreground); }
   .ui-button-ghost:hover:not(:disabled) { background: var(--surface-hover); color: var(--foreground); }
   .ui-button-destructive { background: var(--destructive); color: white; }
@@ -148,4 +176,5 @@ body {
     transform: translateY(0);
   }
 }
+
 

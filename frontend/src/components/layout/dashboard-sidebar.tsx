@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -19,6 +18,7 @@ import {
   UserRound,
   type LucideIcon,
 } from "lucide-react";
+import { StalkerBrand } from "@/components/shared/stalker-brand";
 import { useAuth } from "@/hooks/use-auth";
 
 export type DashboardSidebarActiveItem =
@@ -66,9 +66,9 @@ function SidebarLink({ item, active, onNavigate }: {
       href={item.href}
       onNavigate={onNavigate}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-11 items-center gap-3 px-3 py-2 text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink ${
+      className={`flex min-h-11 items-center gap-3 rounded-lg px-3 py-2 text-sm leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink ${
         active
-          ? "bg-sidebar-ink font-semibold text-sidebar-surface"
+          ? "bg-sidebar-selected font-semibold text-sidebar-surface"
           : "font-medium text-sidebar-ink hover:bg-sidebar-hover"
       }`}
     >
@@ -90,7 +90,7 @@ function SidebarSection({ title, items, activeItem, onNavigate }: {
     <div>
       {title ? (
         <div className="mb-1.5 flex items-center gap-3 px-3">
-          <p id={titleId} className="font-mono text-[11px] font-semibold uppercase tracking-widest text-sidebar-muted">{title}</p>
+          <p id={titleId} className="font-mono text-xs text-sidebar-muted">{title}</p>
           <span aria-hidden="true" className="h-px flex-1 bg-sidebar-rule" />
         </div>
       ) : null}
@@ -151,14 +151,8 @@ export function DashboardSidebar({ activeItem = "overview", onNavigate }: {
 
   return (
     <div className="flex min-h-full w-full flex-1 flex-col bg-sidebar-surface text-sidebar-ink">
-      <div className="flex min-h-20 shrink-0 items-center border-b border-sidebar-rule py-2 pl-4 pr-16">
-        <Image
-          src="/images/stalker_main_logo_lockup_transparent_generated.png"
-          alt="STALKER"
-          width={160}
-          height={61}
-          className="h-auto w-40 max-w-full object-contain brightness-65"
-        />
+      <div className="flex min-h-20 shrink-0 items-center border-b border-sidebar-rule px-6 py-2">
+        <StalkerBrand />
       </div>
 
       <nav aria-label="Dashboard navigation" className="space-y-4 px-3 py-4">
@@ -189,11 +183,11 @@ export function DashboardSidebar({ activeItem = "overview", onNavigate }: {
             aria-expanded={menuOpen}
             aria-controls={menuOpen ? menuId : undefined}
             onClick={() => setMenuOpen((open) => !open)}
-            className="flex min-h-13 w-full items-center gap-2.5 px-2.5 py-2 text-left transition-colors hover:enabled:bg-sidebar-hover aria-expanded:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink"
+            className="flex min-h-13 w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors hover:enabled:bg-sidebar-hover aria-expanded:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sidebar-ink"
           >
             <span
               aria-hidden="true"
-              className="grid size-9 shrink-0 place-items-center rounded-sm bg-sidebar-hover bg-cover bg-center font-mono text-xs font-semibold text-sidebar-ink"
+              className="grid size-9 shrink-0 place-items-center rounded-full bg-sidebar-hover bg-cover bg-center font-mono text-xs font-semibold text-sidebar-ink"
               style={user?.avatar ? { backgroundImage: `url(${JSON.stringify(user.avatar)})` } : undefined}
             >
               {!user?.avatar ? initials : null}
@@ -209,16 +203,16 @@ export function DashboardSidebar({ activeItem = "overview", onNavigate }: {
             ) : null}
           </button>
           {menuOpen ? (
-            <div id={menuId} className="absolute inset-x-0 bottom-full z-10 mb-2 border border-sidebar-rule bg-sidebar-surface p-1 shadow-md">
+            <div id={menuId} className="absolute inset-x-0 bottom-full z-10 mb-2 rounded-lg border border-card-rule bg-sidebar-surface p-1 shadow-md">
               <Link href="/settings/profile" onNavigate={() => { setMenuOpen(false); onNavigate?.(); }}
-                className="flex min-h-11 items-center gap-2.5 px-3 text-sm font-medium hover:bg-sidebar-hover">
+                className="flex min-h-11 items-center gap-2.5 rounded-md px-3 text-sm font-medium hover:bg-sidebar-hover">
                 <UserRound aria-hidden="true" className="size-4" />
                 Profile settings
               </Link>
               <button
                 type="button"
                 onClick={handleLogout}
-                className="flex min-h-11 w-full items-center gap-2.5 px-3 text-left text-sm font-medium text-rose-800 hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sidebar-ink"
+                className="flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-sm font-medium text-rose-800 hover:bg-sidebar-hover focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-sidebar-ink"
               >
                 <LogOut aria-hidden="true" className="size-4 shrink-0" />
                 Log out
