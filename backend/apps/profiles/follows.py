@@ -77,9 +77,9 @@ class ConnectionListView(APIView):
     def get(self, request, username: str):
         user = visible_profile(request, username)
         if self.direction == "followers":
-            people = followers_of(request, user).order_by("-following_links__created_at", "-pk")
+            people = followers_of(request, user).order_by("-following_links__created_at", "-following_links__pk")
         else:
-            people = followed_by(request, user).order_by("-follower_links__created_at", "-pk")
+            people = followed_by(request, user).order_by("-follower_links__created_at", "-follower_links__pk")
         people = people.annotate(is_following=Exists(
             Follow.objects.filter(follower_id=request.user.pk, following=OuterRef("pk")),
         ))
