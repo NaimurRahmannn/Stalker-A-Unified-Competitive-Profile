@@ -6,7 +6,7 @@ export function DashboardTopHeader({ username, loading = false }: { username?: s
   const profileUsername = username?.trim();
 
   return (
-    <PageHeader title="Competitive" accent="profile" busy={loading}>
+    <PageHeader title="Competitive" accent="profile" busy={loading} wide>
       {loading ? (
         <div aria-hidden="true" className="h-11 w-44 rounded-lg border border-card-rule bg-white p-4 motion-safe:animate-pulse">
           <div className="h-full rounded bg-slate-200" />

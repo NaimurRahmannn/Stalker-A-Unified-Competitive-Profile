@@ -2,7 +2,10 @@ import type { ReactNode } from "react";
 import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
 import { DashboardSidebar, type DashboardSidebarActiveItem } from "@/components/layout/dashboard-sidebar";
 
-const contentWidth = "mx-auto w-full max-w-[67.5rem] px-4 sm:px-7 lg:px-11";
+const gutters = "mx-auto w-full px-4 sm:px-7 lg:px-11";
+const contentWidth = `${gutters} max-w-[67.5rem]`;
+/** For pages with a right-hand column. Use it on both the header and the body so their edges line up. */
+const wideWidth = `${gutters} max-w-[92rem]`;
 
 export function DashboardShell({ activeItem, children }: { activeItem: DashboardSidebarActiveItem; children: ReactNode }) {
   return (
@@ -19,10 +22,11 @@ export function DashboardShell({ activeItem, children }: { activeItem: Dashboard
 }
 
 /** Page title over the homepage's wave lines. The accent is the part of the title shown in purple. */
-export function PageHeader({ title, accent, busy = false, children }: {
+export function PageHeader({ title, accent, busy = false, wide = false, children }: {
   title: string;
   accent?: string;
   busy?: boolean;
+  wide?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -31,7 +35,7 @@ export function PageHeader({ title, accent, busy = false, children }: {
         aria-hidden="true"
         className="pointer-events-none absolute -top-15 right-0 -z-10 h-75 w-155 max-w-full bg-[url('/images/scout/Page-Waves.svg')] bg-cover bg-center opacity-30 [mask-image:linear-gradient(90deg,transparent,black_70%)] sm:opacity-55"
       />
-      <div className={`${contentWidth} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 sm:py-9 lg:pt-13 lg:pb-10`}>
+      <div className={`${wide ? wideWidth : contentWidth} flex flex-wrap items-center justify-between gap-x-6 gap-y-4 py-7 sm:py-9 lg:pt-13 lg:pb-10`}>
         <h1 className="min-w-0 font-display text-[2.125rem] font-normal leading-[1.12] tracking-[-0.03em] text-slate-950 sm:text-[2.75rem] lg:text-[3.125rem]">
           {title}{accent ? <> <span className="text-primary">{accent}</span></> : null}
         </h1>
@@ -41,8 +45,8 @@ export function PageHeader({ title, accent, busy = false, children }: {
   );
 }
 
-export function PageBody({ children }: { children: ReactNode }) {
-  return <div className={`${contentWidth} pt-5 pb-12 sm:pt-7 lg:pb-18`}>{children}</div>;
+export function PageBody({ wide = false, children }: { wide?: boolean; children: ReactNode }) {
+  return <div className={`${wide ? wideWidth : contentWidth} pt-5 pb-12 sm:pt-7 lg:pb-18`}>{children}</div>;
 }
 
 export const tabListClass = "flex flex-wrap gap-x-5 border-b border-sidebar-rule sm:gap-x-7";
