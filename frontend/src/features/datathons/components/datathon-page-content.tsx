@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { isAxiosError } from "axios";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowRight, ArrowUpRight, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
-import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
-import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
+import { DashboardShell, PageBody, PageHeader, tabClass, tabListClass } from "@/components/layout/dashboard-shell";
 import { connectPlatformAccount, deletePlatformAccount, listPlatformAccounts, updatePlatformAccount } from "@/features/platforms/api";
 import type { PlatformAccount } from "@/features/platforms/types";
 import { useAuth } from "@/hooks/use-auth";
@@ -26,27 +25,18 @@ type Tab = "overview" | "kaggle";
 const activeStatuses: KaggleCollectionRunStatus[] = ["queued", "running", "retrying"];
 const rankingTracks = ["competitions", "code", "datasets"] as const;
 const standingColumns = "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_minmax(0,0.9fr)]";
-const actionClass = "inline-flex min-h-9 shrink-0 items-center justify-center gap-2 rounded-sm border border-sidebar-rule bg-white px-3 text-xs font-semibold hover:enabled:border-sidebar-ink hover:enabled:bg-[#f5f5ef]";
+const actionClass = "inline-flex min-h-11 shrink-0 items-center justify-center gap-2 rounded-lg border border-card-rule bg-white px-3.5 text-sm font-semibold hover:enabled:border-primary hover:enabled:bg-panel";
 
-function Shell({ children }: { children: ReactNode }) {
-  return (
-    <main className="min-h-screen bg-sidebar-surface text-sidebar-ink">
-      <div className="mx-auto grid min-h-screen w-full grid-cols-1 overflow-x-clip lg:grid-cols-[256px_minmax(0,1fr)]">
-        <aside className="hidden bg-sidebar-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-width:thin] lg:border-r lg:border-sidebar-rule">
-          <DashboardSidebar activeItem="datathon" />
-        </aside>
-        <div className="min-w-0">
-          <DashboardMobileNav activeItem="datathon" />
-          <div className="mx-auto max-w-[76rem] px-4 pt-7 pb-10 sm:px-7 sm:pt-9 lg:px-9 lg:pt-12 xl:px-12">
-            {children}
-          </div>
-        </div>
-      </div>
-    </main>
-  );
-}
+const heading = (
+  <PageHeader title="Datathons /" accent="Data Science">
+    <Link href="/platforms" className="ui-button ui-button-lg ui-button-secondary">
+      Manage platforms
+      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+    </Link>
+  </PageHeader>
+);
 
-function Header({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
+function PageTabs({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
   function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
     let next: Tab;
     switch (event.key) {
@@ -69,36 +59,27 @@ function Header({ tab, setTab }: { tab: Tab; setTab: (tab: Tab) => void }) {
   }
 
   return (
-    <header>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sidebar-ink pb-4 sm:pb-5">
-        <h1 className="text-[2rem] font-semibold leading-none tracking-[-0.045em] sm:text-[2.75rem] lg:text-5xl">Datathons / Data Science</h1>
-        <Link href="/platforms" className="inline-flex min-h-7 items-center gap-2 text-xs font-semibold hover:underline hover:underline-offset-4 sm:text-sm">
-          Manage platforms
-          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-sidebar-muted" />
-        </Link>
-      </div>
-      <div role="tablist" aria-label="Datathon views" className="flex flex-wrap gap-x-5 border-b border-sidebar-rule sm:gap-x-7">
-        {(["overview", "kaggle"] as const).map((item) => (
-          <button key={item} id={`datathon-tab-${item}`} type="button" role="tab"
-            aria-controls={`datathon-panel-${item}`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
-            onClick={() => setTab(item)} onKeyDown={(event) => onTabKeyDown(event, item)}
-            className="min-h-11 border-b-2 border-transparent py-2 text-xs font-medium text-sidebar-muted hover:border-sidebar-rule hover:text-sidebar-ink focus-visible:outline-offset-1 aria-selected:border-sidebar-ink aria-selected:font-semibold aria-selected:text-sidebar-ink sm:min-h-12 sm:text-sm"
-          >
-            {item === "overview" ? "Overview" : "Kaggle"}
-          </button>
-        ))}
-      </div>
-    </header>
+    <div role="tablist" aria-label="Datathon views" className={tabListClass}>
+      {(["overview", "kaggle"] as const).map((item) => (
+        <button key={item} id={`datathon-tab-${item}`} type="button" role="tab"
+          aria-controls={`datathon-panel-${item}`} aria-selected={tab === item} tabIndex={tab === item ? 0 : -1}
+          onClick={() => setTab(item)} onKeyDown={(event) => onTabKeyDown(event, item)}
+          className={tabClass}
+        >
+          {item === "overview" ? "Overview" : "Kaggle"}
+        </button>
+      ))}
+    </div>
   );
 }
 
 function LoadingRankings() {
   return (
-    <div className="divide-y divide-sidebar-rule border-y border-sidebar-rule" role="status" aria-label="Loading Datathon dashboard">
+    <div className="divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule px-4" role="status" aria-label="Loading Datathon dashboard">
       {rankingTracks.map((track) => (
         <div key={track} className="flex gap-4 py-4">
           <div className="h-4 w-24 animate-pulse bg-sidebar-hover" />
-          <div className="h-4 w-20 animate-pulse bg-[#f5f5ef]" />
+          <div className="h-4 w-20 animate-pulse bg-panel" />
         </div>
       ))}
     </div>
@@ -111,16 +92,17 @@ function KaggleStandings({ overview, onEdit }: { overview: KaggleOverviewRespons
   return (
     <section aria-labelledby="kaggle-standings-heading" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <h2 id="kaggle-standings-heading" className="text-lg font-semibold tracking-tight">Kaggle standings</h2>
+        <h2 id="kaggle-standings-heading" className="font-display text-xl font-semibold tracking-[-0.02em]">Kaggle standings</h2>
         <button type="button" onClick={onEdit} className={actionClass}>
           Edit statistics
           <ArrowRight aria-hidden="true" className="size-3.5" />
         </button>
       </div>
-      <div aria-hidden="true" className={`hidden items-center gap-3 border-y border-sidebar-rule bg-[#f5f5ef] px-3 py-2 text-xs font-medium text-sidebar-muted sm:grid ${standingColumns}`}>
+      <div className="overflow-hidden rounded-xl border border-card-rule bg-white">
+      <div aria-hidden="true" className={`hidden items-center gap-3 bg-panel-strong px-6 py-3 text-xs font-medium text-sidebar-muted sm:grid ${standingColumns}`}>
         <span>Track</span><span>Global rank</span><span>Tier</span><span className="text-right">Ranking points</span>
       </div>
-      <ul role="list" className="divide-y divide-sidebar-rule border-y border-sidebar-rule sm:border-t-0">
+      <ul role="list" className="divide-y divide-sidebar-rule">
         {rankingTracks.map((track) => {
           const manual = overview.manual_tracks?.[track];
           const stats = overview.tracks[track];
@@ -129,7 +111,7 @@ function KaggleStandings({ overview, onEdit }: { overview: KaggleOverviewRespons
           const source = manual ? "Self reported" : collected && (stats.source || stats.data_collected_at || stats.rank_status !== "unknown") ? "Collected" : null;
 
           return (
-            <li key={track} className={`grid items-center gap-x-3 gap-y-2 px-3 py-3.5 first:bg-[#f9f9f6] sm:py-4 ${standingColumns}`}>
+            <li key={track} className={`grid items-center gap-x-3 gap-y-2 px-4 py-3.5 sm:px-6 sm:py-4 ${standingColumns}`}>
               <div className="min-w-0">
                 <h3 className="text-sm font-semibold">{trackLabels[track]}</h3>
                 {source ? <p className="mt-0.5 text-xs text-sidebar-muted">{source}</p> : null}
@@ -155,6 +137,7 @@ function KaggleStandings({ overview, onEdit }: { overview: KaggleOverviewRespons
           );
         })}
       </ul>
+      </div>
       {rankingTracks.some((track) => overview.manual_tracks?.[track]) ? (
         <p className="mt-3 text-xs leading-5 text-sidebar-muted">Self reported entries take precedence over collected statistics for that track.</p>
       ) : null}
@@ -166,13 +149,13 @@ function KaggleRankingTracks({ overview }: { overview: KaggleOverviewResponse })
   return (
     <section aria-labelledby="kaggle-ranking-heading" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-start justify-between gap-3">
-        <h2 id="kaggle-ranking-heading" className="text-lg font-semibold tracking-tight">Kaggle ranking tracks</h2>
+        <h2 id="kaggle-ranking-heading" className="font-display text-xl font-semibold tracking-[-0.02em]">Kaggle ranking tracks</h2>
         <a href="#manual-kaggle-heading" className={actionClass}>
           Edit statistics
           <ArrowDown aria-hidden="true" className="size-3.5" />
         </a>
       </div>
-      <div className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+      <div className="divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule px-4">
         {rankingTracks.map((track) => {
           const manual = overview.manual_tracks?.[track];
           return <KaggleTrackCard key={track} track={track} statistics={manual ?? overview.tracks[track]} collected={!!manual || overview.last_successful_at !== null} manual={!!manual} />;
@@ -219,7 +202,7 @@ export function KaggleRunPanel({ capabilities, run, account, syncing, pollError,
 
   return (
     <section aria-labelledby="kaggle-sync-heading" className="min-w-0 border-t border-sidebar-rule pt-4">
-      <h2 id="kaggle-sync-heading" className="text-lg font-semibold tracking-tight">Collection status</h2>
+      <h2 id="kaggle-sync-heading" className="font-display text-xl font-semibold tracking-[-0.02em]">Collection status</h2>
       <div role="status" className="mt-2 text-sm leading-6 text-sidebar-muted">
         <p>{messages[status]}</p>
         {run?.run_id ? <p className="font-mono text-[11px] [overflow-wrap:anywhere]">Run #{run.run_id} · @{account.handle}</p> : null}
@@ -231,7 +214,7 @@ export function KaggleRunPanel({ capabilities, run, account, syncing, pollError,
           Sync Kaggle Statistics
         </button>
       ) : (
-        <p className="mt-3 border-l-2 border-sidebar-rule bg-[#f5f5ef] px-3 py-2.5 text-sm text-sidebar-muted">Kaggle synchronization is not available yet.</p>
+        <p className="mt-3 rounded-xl border border-card-rule bg-panel px-3 py-2.5 text-sm text-sidebar-muted">Kaggle synchronization is not available yet.</p>
       )}
       {pollError ? <p role="alert" className="mt-3 text-sm leading-5 text-rose-800">{pollError}</p> : null}
     </section>
@@ -450,10 +433,13 @@ export function DatathonPageContent() {
 
   if (authLoading || !user || loadedOwnerId !== user.id) {
     return (
-      <Shell>
-        <Header tab={tab} setTab={setTab} />
+    <DashboardShell activeItem="datathon">
+      {heading}
+      <PageBody>
+        <PageTabs tab={tab} setTab={setTab} />
         <div className="mt-5 sm:mt-7"><LoadingRankings /></div>
-      </Shell>
+      </PageBody>
+    </DashboardShell>
     );
   }
 
@@ -476,54 +462,57 @@ export function DatathonPageContent() {
   );
 
   return (
-    <Shell>
-      <Header tab={tab} setTab={setTab} />
-      <div className="mt-5 min-w-0 sm:mt-7">
-        {error ? (
-          <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
-            <p>{error}{overview ? " Showing the last loaded statistics." : ""}</p>
-            <button type="button" onClick={() => void loadData(user.id)} disabled={loading} className={actionClass}>
-              <RefreshCw aria-hidden="true" className="size-3.5" />
-              Retry
-            </button>
-          </div>
-        ) : null}
-        {overview?.collection_status === "failed" ? (
-          <p className="mb-5 border-l-2 border-amber-700 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">The latest collection attempt failed. Showing the last available statistics.</p>
-        ) : null}
-
-        {loading && !account && !error ? <LoadingRankings /> : account ? (
-          <div className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_16.5rem]">
-            <div className="min-w-0">
-              <div id="datathon-panel-overview" role="tabpanel" aria-labelledby="datathon-tab-overview" aria-busy={loading} hidden={tab !== "overview"} tabIndex={0} className="min-w-0">
-                {overview ? <KaggleStandings overview={overview} onEdit={openEditor} /> : loading ? <LoadingRankings /> : (
-                  <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-5 text-sm text-sidebar-muted">Kaggle ranking data is unavailable.</p>
-                )}
-              </div>
-              <div id="datathon-panel-kaggle" role="tabpanel" aria-labelledby="datathon-tab-kaggle" aria-busy={loading} hidden={tab !== "kaggle"} tabIndex={0} className="min-w-0 space-y-7">
-                {overview ? (
-                  <>
-                    <KaggleRankingTracks overview={overview} />
-                    <KaggleManualEditor key={accountKey} overview={overview} onChanged={refreshManualStatistics} />
-                  </>
-                ) : loading ? <LoadingRankings /> : (
-                  <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-5 text-sm text-sidebar-muted">Kaggle ranking data is unavailable.</p>
-                )}
-              </div>
+    <DashboardShell activeItem="datathon">
+      {heading}
+      <PageBody>
+        <PageTabs tab={tab} setTab={setTab} />
+        <div className="mt-5 min-w-0 sm:mt-7">
+          {error ? (
+            <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
+              <p>{error}{overview ? " Showing the last loaded statistics." : ""}</p>
+              <button type="button" onClick={() => void loadData(user.id)} disabled={loading} className={actionClass}>
+                <RefreshCw aria-hidden="true" className="size-3.5" />
+                Retry
+              </button>
             </div>
-            <aside aria-label="Kaggle account and collection" className="min-w-0 space-y-6">
+          ) : null}
+          {overview?.collection_status === "failed" ? (
+            <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">The latest collection attempt failed. Showing the last available statistics.</p>
+          ) : null}
+
+          {loading && !account && !error ? <LoadingRankings /> : account ? (
+            <div className="min-w-0 space-y-8">
+              <div className="min-w-0">
+                <div id="datathon-panel-overview" role="tabpanel" aria-labelledby="datathon-tab-overview" aria-busy={loading} hidden={tab !== "overview"} tabIndex={0} className="min-w-0">
+                  {overview ? <KaggleStandings overview={overview} onEdit={openEditor} /> : loading ? <LoadingRankings /> : (
+                    <p className="rounded-xl border border-card-rule bg-panel px-4 py-5 text-sm text-sidebar-muted">Kaggle ranking data is unavailable.</p>
+                  )}
+                </div>
+                <div id="datathon-panel-kaggle" role="tabpanel" aria-labelledby="datathon-tab-kaggle" aria-busy={loading} hidden={tab !== "kaggle"} tabIndex={0} className="min-w-0 space-y-7">
+                  {overview ? (
+                    <>
+                      <KaggleRankingTracks overview={overview} />
+                      <KaggleManualEditor key={accountKey} overview={overview} onChanged={refreshManualStatistics} />
+                    </>
+                  ) : loading ? <LoadingRankings /> : (
+                    <p className="rounded-xl border border-card-rule bg-panel px-4 py-5 text-sm text-sidebar-muted">Kaggle ranking data is unavailable.</p>
+                  )}
+                </div>
+              </div>
+              <aside aria-label="Kaggle account and collection" className="min-w-0 space-y-6">
+                {accountPanel}
+                {tab === "kaggle" && capabilities?.can_request_sync ? (
+                  <KaggleRunPanel capabilities={capabilities} run={run} account={account} syncing={syncing} pollError={pollError} onSync={() => void handleSync()} />
+                ) : null}
+              </aside>
+            </div>
+          ) : (
+            <div id={`datathon-panel-${tab}`} role="tabpanel" aria-labelledby={`datathon-tab-${tab}`} tabIndex={0} className="max-w-2xl">
               {accountPanel}
-              {tab === "kaggle" && capabilities?.can_request_sync ? (
-                <KaggleRunPanel capabilities={capabilities} run={run} account={account} syncing={syncing} pollError={pollError} onSync={() => void handleSync()} />
-              ) : null}
-            </aside>
-          </div>
-        ) : (
-          <div id={`datathon-panel-${tab}`} role="tabpanel" aria-labelledby={`datathon-tab-${tab}`} tabIndex={0} className="max-w-2xl">
-            {accountPanel}
-          </div>
-        )}
-      </div>
-    </Shell>
+            </div>
+          )}
+        </div>
+      </PageBody>
+    </DashboardShell>
   );
 }

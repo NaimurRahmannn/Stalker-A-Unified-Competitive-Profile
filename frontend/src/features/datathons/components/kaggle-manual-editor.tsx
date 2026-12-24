@@ -16,7 +16,7 @@ const blank: Draft = {
   rank_status: "ranked", global_rank: "", highest_rank: "", tier: "", points: "",
   gold_medals: "", silver_medals: "", bronze_medals: "",
 };
-const controlClass = "min-h-10 w-full min-w-0 rounded-sm border border-sidebar-rule bg-white px-2.5 text-sm font-normal text-sidebar-ink";
+const controlClass = "min-h-10 w-full min-w-0 rounded-lg border border-card-rule bg-white px-2.5 text-sm font-normal text-sidebar-ink";
 const labelClass = "block min-w-0 text-xs font-medium leading-5 text-sidebar-muted";
 
 function fromOverview(overview: KaggleOverviewResponse, track: KaggleTrack): Draft {
@@ -110,8 +110,8 @@ export function KaggleManualEditor({ overview, onChanged }: {
   );
 
   return (
-    <section className="min-w-0 border-y border-sidebar-rule bg-[#f5f5ef] px-3.5 py-4 sm:px-5 sm:py-5" aria-labelledby="manual-kaggle-heading">
-      <h2 id="manual-kaggle-heading" tabIndex={-1} className="text-lg font-semibold tracking-tight">Enter your Kaggle statistics</h2>
+    <section className="min-w-0 rounded-xl border border-card-rule bg-panel px-3.5 py-4 sm:px-5 sm:py-5" aria-labelledby="manual-kaggle-heading">
+      <h2 id="manual-kaggle-heading" tabIndex={-1} className="font-display text-xl font-semibold tracking-[-0.02em]">Enter your Kaggle statistics</h2>
       <p className="mt-1 text-sm leading-5 text-sidebar-muted">Entries are self reported and can be edited or removed.</p>
 
       <form onSubmit={(event) => void save(event)} className="mt-4 min-w-0 space-y-4">
@@ -178,7 +178,7 @@ export function KaggleManualEditor({ overview, onChanged }: {
 
         {error && <p role="alert" className="text-sm text-rose-800">{error}</p>}
         <div className="flex flex-wrap items-center gap-2.5">
-          <button type="submit" disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-sidebar-ink px-3 text-sm font-semibold text-white hover:enabled:bg-[#3c4234]">
+          <button type="submit" disabled={busy} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:enabled:bg-primary-hover">
             {busy && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
             Save {trackLabels[track]}
           </button>
@@ -187,7 +187,7 @@ export function KaggleManualEditor({ overview, onChanged }: {
               type="button"
               onClick={() => void remove()}
               disabled={busy}
-              className="inline-flex min-h-10 items-center rounded-sm border border-sidebar-rule bg-white px-3 text-sm font-semibold text-rose-800 hover:enabled:border-rose-800"
+              className="inline-flex min-h-10 items-center rounded-lg border border-card-rule bg-white px-3 text-sm font-semibold text-rose-800 hover:enabled:border-rose-800"
             >
               Remove entry
             </button>
