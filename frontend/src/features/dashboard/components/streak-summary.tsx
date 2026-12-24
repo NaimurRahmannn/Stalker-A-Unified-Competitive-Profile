@@ -1,23 +1,33 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { Fragment } from "react";
 import type { DashboardActivityDay, DashboardActivityStreak } from "../api";
 
 const weekdayLabels = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
-const calendarDays = 12 * weekdayLabels.length;
-const emptyCell = "border-dashed border-slate-300 bg-slate-50";
+const calendarWeeks = 12;
+const emptyCell = "bg-slate-100";
 const submissionLevels = [
-  { maximum: 0, color: "border-[#e4e7e8] bg-[#edf0f2]" },
-  { maximum: 1, color: "border-[#b4e8c9] bg-[#beefd0]" },
-  { maximum: 3, color: "border-[#6ed098] bg-[#73d99d]" },
-  { maximum: 7, color: "border-[#24ac64] bg-[#26b96a]" },
-  { maximum: Infinity, color: "border-[#087c46] bg-[#087c46]" },
+  { maximum: 0, color: "bg-[#dedbe8]" },
+  { maximum: 1, color: "bg-[#9be9a8]" },
+  { maximum: 3, color: "bg-[#40c463]" },
+  { maximum: 7, color: "bg-[#30a14e]" },
+  { maximum: Infinity, color: "bg-[#216e39]" },
 ];
 const sourceNames = { codeforces: "Codeforces", atcoder: "AtCoder", leetcode: "LeetCode" };
 const dayFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
+const monthFormat = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" });
 const numberFormat = new Intl.NumberFormat("en");
 
+/** The month name above the first week that starts in it, as on Codeforces. */
+function monthLabel(days: DashboardActivityDay[] | undefined, week: number) {
+  const date = days?.[week * weekdayLabels.length]?.date;
+  if (!date) return null;
+  const previous = days?.[(week - 1) * weekdayLabels.length]?.date;
+  return previous?.slice(0, 7) === date.slice(0, 7) ? null : monthFormat.format(new Date(`${date}T00:00:00Z`));
+}
+
 function CalendarCell({ day, asOf }: { day?: DashboardActivityDay; asOf?: string }) {
-  const base = "aspect-square min-w-0 rounded-[2px] border";
+  const base = "aspect-square min-w-0 rounded-[2px]";
   if (!day) {
     return <span aria-hidden="true" className={`${base} ${emptyCell}`} />;
   }
@@ -30,7 +40,7 @@ function CalendarCell({ day, asOf }: { day?: DashboardActivityDay; asOf?: string
     : count === null ? "activity unavailable" : `${numberFormat.format(count)} recorded accepted ${count === 1 ? "submission" : "submissions"}`;
   const label = `${dayLabel}: ${countLabel}`;
   const color = isFuture
-    ? "border-transparent"
+    ? "bg-transparent"
     : count === null ? emptyCell : submissionLevels.find(({ maximum }) => count <= maximum)?.color ?? emptyCell;
 
   return (
@@ -42,9 +52,9 @@ function CalendarCell({ day, asOf }: { day?: DashboardActivityDay; asOf?: string
 
 function StreakDays({ label, days, partial }: { label: string; days: number | null; partial: boolean }) {
   return (
-    <div className="min-w-0 px-5 py-4">
-      <dt className="text-xs font-medium leading-5 text-slate-600">{label}</dt>
-      <dd className="mt-1 font-display text-2xl font-medium leading-8 tracking-[-0.03em] text-slate-950">
+    <div className="flex min-w-0 flex-col-reverse justify-end px-5 py-4">
+      <dt className="text-[13px] leading-5 text-slate-600">{label}</dt>
+      <dd className="font-display text-2xl font-medium leading-8 tracking-[-0.03em] text-slate-950">
         {days === null ? (
           <>
             <span aria-hidden="true">—</span>
@@ -59,7 +69,7 @@ function StreakDays({ label, days, partial }: { label: string; days: number | nu
               </>
             ) : null}
             {numberFormat.format(days)}
-            <span className="font-sans text-xs text-slate-600">{days === 1 ? " day" : " days"}</span>
+            <span className="font-display">{days === 1 ? " day" : " days"}</span>
           </>
         )}
       </dd>
@@ -83,21 +93,29 @@ export function StreakSummary({ streak }: { streak?: DashboardActivityStreak }) 
             {streak.sources.map((source) => sourceNames[source]).join(", ")} · {streak.timezone}
           </p>
         ) : null}
-        <div className="mt-4 grid grid-flow-col grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] grid-rows-7 items-center gap-1">
+        <div className="mt-4 grid max-w-80 grid-flow-col grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] grid-rows-[1.125rem_repeat(7,auto)] items-center gap-[3px]">
+          <span aria-hidden="true" />
           {weekdayLabels.map((label, day) => (
-            <span key={day} aria-hidden="true" className="font-mono text-[10px] leading-none text-slate-600">{label}</span>
+            <span key={day} aria-hidden="true" className="text-[11px] leading-none text-slate-500">{label}</span>
           ))}
-          {Array.from({ length: calendarDays }, (_, day) => (
-            <CalendarCell key={day} day={streak?.days[day]} asOf={streak?.as_of} />
+          {Array.from({ length: calendarWeeks }, (_, week) => (
+            <Fragment key={week}>
+              <span aria-hidden="true" className="min-w-0 self-start overflow-visible whitespace-nowrap text-[11px] leading-none text-slate-500">
+                {monthLabel(streak?.days, week)}
+              </span>
+              {weekdayLabels.map((_, weekday) => (
+                <CalendarCell key={weekday} day={streak?.days[week * weekdayLabels.length + weekday]} asOf={streak?.as_of} />
+              ))}
+            </Fragment>
           ))}
         </div>
         {hasActivityData ? (
-          <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs leading-5 text-slate-600">
-            <span>Fewer</span>
+          <p className="mt-3 flex flex-wrap items-center gap-[3px] text-xs leading-5 text-slate-600">
+            <span className="mr-1">Fewer</span>
             {submissionLevels.map(({ maximum, color }) => (
-              <span key={maximum} aria-hidden="true" className={`size-2.5 rounded-[2px] border ${color}`} />
+              <span key={maximum} aria-hidden="true" className={`size-2.5 rounded-[2px] ${color}`} />
             ))}
-            <span>more accepted submissions</span>
+            <span className="ml-1">more<span className="sr-only"> accepted submissions</span></span>
           </p>
         ) : (
           <p className="mt-2 text-xs leading-5 text-slate-600">
