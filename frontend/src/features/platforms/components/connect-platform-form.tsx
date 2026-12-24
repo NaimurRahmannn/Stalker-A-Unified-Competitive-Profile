@@ -21,7 +21,7 @@ const platformLabels = {
   ctftime: "CTFtime",
   kaggle: "Kaggle",
 };
-const fieldClass = "h-10 w-full min-w-0 rounded-sm border border-sidebar-rule bg-white px-3 text-sm text-sidebar-ink";
+const fieldClass = "h-10 w-full min-w-0 rounded-lg border border-card-rule bg-white px-3 text-sm text-sidebar-ink";
 
 export function ConnectPlatformForm({ availablePlatforms, onConnect }: ConnectPlatformFormProps) {
   const {
@@ -51,8 +51,8 @@ export function ConnectPlatformForm({ availablePlatforms, onConnect }: ConnectPl
   });
 
   return (
-    <section id="connect-platform" aria-labelledby="connect-platform-heading" className="min-w-0 border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-5 sm:px-5">
-      <h2 id="connect-platform-heading" className="text-lg font-semibold tracking-tight">Connect a platform</h2>
+    <section id="connect-platform" aria-labelledby="connect-platform-heading" className="min-w-0 rounded-xl border border-card-rule bg-panel px-4 py-5 sm:px-5">
+      <h2 id="connect-platform-heading" className="font-display text-xl font-semibold tracking-[-0.02em]">Connect a platform</h2>
 
       <form onSubmit={submit} className="mt-4 grid min-w-0 items-start gap-3 sm:grid-cols-[minmax(8rem,12rem)_minmax(0,1fr)_auto]" noValidate>
         <div className="min-w-0">
@@ -83,7 +83,7 @@ export function ConnectPlatformForm({ availablePlatforms, onConnect }: ConnectPl
           ) : null}
         </div>
 
-        <button type="submit" disabled={isSubmitting} className="inline-flex min-h-10 items-center justify-center gap-2 justify-self-start rounded-sm bg-sidebar-ink px-3 text-sm font-semibold text-white hover:enabled:bg-[#3c4234] sm:mt-5">
+        <button type="submit" disabled={isSubmitting} className="ui-button ui-button-lg ui-button-primary justify-self-start sm:mt-5">
           {isSubmitting ? <Loader2 aria-hidden="true" className="size-4 animate-spin" /> : <ArrowRight aria-hidden="true" className="size-4" />}
           {isSubmitting ? "Connecting…" : "Connect"}
         </button>

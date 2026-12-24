@@ -15,6 +15,7 @@ import { connectablePlatforms, type ConnectPlatformFormValues } from "@/features
 import type { PlatformAccount } from "@/features/platforms/types";
 import { useAuth } from "@/hooks/use-auth";
 import { formatPlatformName, getApiErrorMessage } from "@/lib/utils";
+import { PageBody, PageHeader } from "@/components/layout/dashboard-shell";
 import { ConnectPlatformForm } from "./connect-platform-form";
 import { PlatformAccountCard } from "./platform-account-card";
 
@@ -204,9 +205,8 @@ export function PlatformsManager() {
   }
 
   return (
-    <div className="min-w-0">
-      <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sidebar-ink pb-4 sm:mb-7 sm:pb-5">
-        <h1 className="text-[2rem] font-semibold leading-none tracking-[-0.045em] sm:text-[2.75rem] lg:text-5xl">Platforms</h1>
+    <>
+      <PageHeader title="Platforms">
         <button
           type="button"
           onClick={toggleConnectionForm}
@@ -214,12 +214,13 @@ export function PlatformsManager() {
           aria-controls="platform-connection"
           aria-expanded={firstConnection ? undefined : showConnect}
           title={availablePlatforms.length === 0 ? "All supported platforms are linked" : undefined}
-          className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-sidebar-ink px-3 text-xs font-semibold text-white hover:enabled:bg-[#3c4234] sm:text-sm"
+          className="ui-button ui-button-lg ui-button-primary"
         >
           {connectOpen && !firstConnection ? <X aria-hidden="true" className="size-4" /> : <Plus aria-hidden="true" className="size-4" />}
           {connectOpen && !firstConnection ? "Close form" : "Connect platform"}
         </button>
-      </header>
+      </PageHeader>
+      <PageBody>
 
       <div id="platform-connection" hidden={!showConnect} className="mb-6 sm:mb-7">
         {showConnect ? <ConnectPlatformForm availablePlatforms={availablePlatforms} onConnect={handleConnect} /> : null}
@@ -227,27 +228,27 @@ export function PlatformsManager() {
 
       <section aria-labelledby="connected-accounts-heading" className="min-w-0">
         <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h2 id="connected-accounts-heading" tabIndex={-1} className="text-lg font-semibold tracking-tight">Connected accounts</h2>
-          {!pending && (!error || accounts.length > 0) ? <span className="font-mono text-[11px] tabular-nums text-sidebar-muted">{accounts.length} linked</span> : null}
+          <h2 id="connected-accounts-heading" tabIndex={-1} className="font-display text-xl font-semibold tracking-[-0.02em]">Connected accounts</h2>
+          {!pending && (!error || accounts.length > 0) ? <span className="text-[13px] tabular-nums text-sidebar-muted">{accounts.length} linked</span> : null}
         </div>
 
         {pending ? (
-          <p role="status" className="flex items-center gap-2 border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-5 text-sm text-sidebar-muted">
+          <p role="status" className="flex items-center gap-2 rounded-xl border border-card-rule bg-panel px-4 py-5 text-sm text-sidebar-muted">
             <Loader2 aria-hidden="true" className="size-4 animate-spin" />
             Loading your platforms…
           </p>
         ) : (
           <>
             {error ? (
-              <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
+              <div role="alert" className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
                 <p>{error}</p>
-                <button type="button" onClick={reloadAccounts} className="inline-flex min-h-9 items-center rounded-sm border border-rose-200 bg-white px-3 text-xs font-semibold hover:border-rose-800">
+                <button type="button" onClick={reloadAccounts} className="inline-flex min-h-9 items-center rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold hover:border-rose-800">
                   Try again
                 </button>
               </div>
             ) : null}
             {accounts.length > 0 ? (
-              <div className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+              <div className="space-y-4">
                 {accounts.map((account) => (
                   <PlatformAccountCard
                     key={`${account.id}-${account.sync_cooldown_seconds}`}
@@ -258,11 +259,12 @@ export function PlatformsManager() {
                 ))}
               </div>
             ) : !error ? (
-              <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-5 text-sm text-sidebar-muted">No platforms connected yet.</p>
+              <p className="rounded-xl border border-card-rule bg-panel px-4 py-5 text-sm text-sidebar-muted">No platforms connected yet.</p>
             ) : null}
           </>
         )}
       </section>
-    </div>
+      </PageBody>
+    </>
   );
 }
