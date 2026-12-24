@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.png">
-    <img src="docs/assets/logo-light.png" alt="Stalker. Every skill. One profile." width="440">
+    <img src="docs/assets/logo-light.png" alt="Stalker. Every skill. One profile." width="560">
   </picture>
 </p>
 
