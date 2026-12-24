@@ -10,7 +10,7 @@ type SyncAction = {
   cooldownSeconds: number;
 };
 
-const syncButtonClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-sm border border-sidebar-rule px-3 text-xs font-semibold text-sidebar-ink hover:border-sidebar-ink hover:bg-[#f5f5ef] disabled:hover:border-sidebar-rule disabled:hover:bg-transparent";
+const syncButtonClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-card-rule px-3 text-xs font-semibold text-sidebar-ink hover:border-primary hover:bg-panel disabled:hover:border-card-rule disabled:hover:bg-transparent";
 const axisNumber = new Intl.NumberFormat("en", { maximumFractionDigits: 1, useGrouping: false });
 
 function TeamSyncHeader({ account, onSync, isSyncing, cooldownSeconds }: SyncAction & { account: PlatformAccount }) {
@@ -45,7 +45,7 @@ function TeamSyncHeader({ account, onSync, isSyncing, cooldownSeconds }: SyncAct
       </div>
       <p className="mt-3 text-xs text-sidebar-muted">{account.handle_validated ? "Team found" : "Team not validated"}</p>
       {!profile ? (
-        <p className="mt-4 border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-3 text-sm text-sidebar-muted">
+        <p className="mt-4 rounded-xl border border-card-rule bg-panel px-4 py-3 text-sm text-sidebar-muted">
           {unavailable
             ? "Team results will appear after a successful sync."
             : "Run the first sync to load this team’s profile and yearly rankings."}
@@ -85,12 +85,12 @@ function YearlyRatingChart({ rankings }: { rankings: CTFYearlyRanking[] }) {
   return (
     <section aria-labelledby="ctftime-rating-history" className="min-w-0">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id="ctftime-rating-history" className="text-lg font-semibold tracking-tight">Rating history</h2>
+        <h2 id="ctftime-rating-history" className="font-display text-xl font-semibold tracking-[-0.02em]">Rating history</h2>
         <span className="font-mono text-[11px] tabular-nums text-sidebar-muted">
           {history.length} ranked {history.length === 1 ? "year" : "years"}
         </span>
       </div>
-      <div className="border-y border-sidebar-rule bg-[#f5f5ef] px-1 sm:px-2">
+      <div className="rounded-xl border border-card-rule bg-panel px-1 sm:px-2">
         <svg
           viewBox={`0 0 ${width} ${height}`}
           role="img"
@@ -108,8 +108,8 @@ function YearlyRatingChart({ rankings }: { rankings: CTFYearlyRanking[] }) {
           })}
           {yearSpan > 0 ? (
             <>
-              <polygon points={`${xFor(firstYear)},${baseline} ${line} ${xFor(lastYear)},${baseline}`} fill="#e7edd2" />
-              <polyline points={line} fill="none" stroke="#52672d" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <polygon points={`${xFor(firstYear)},${baseline} ${line} ${xFor(lastYear)},${baseline}`} fill="#e9dfff" />
+              <polyline points={line} fill="none" stroke="#6519ed" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             </>
           ) : null}
           {history.map(({ year, rating_points }) => (
@@ -118,8 +118,8 @@ function YearlyRatingChart({ rankings }: { rankings: CTFYearlyRanking[] }) {
               cx={xFor(year)}
               cy={yFor(rating_points)}
               r={year === lastYear ? 5.5 : 4}
-              fill={year === lastYear ? "#52672d" : "#f5f5ef"}
-              stroke="#52672d"
+              fill={year === lastYear ? "#6519ed" : "#ffffff"}
+              stroke="#6519ed"
               strokeWidth="1.5"
               vectorEffect="non-scaling-stroke"
             >
@@ -159,8 +159,8 @@ function SyncSummary({ account }: { account: PlatformAccount }) {
 
   return (
     <section aria-labelledby="ctftime-sync-history">
-      <h2 id="ctftime-sync-history" className="mb-3 text-lg font-semibold tracking-tight">Sync history</h2>
-      <dl className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+      <h2 id="ctftime-sync-history" className="mb-3 font-display text-xl font-semibold tracking-[-0.02em]">Sync history</h2>
+      <dl className="divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule px-4">
         <div className="flex justify-between gap-3 py-2.5 text-sm">
           <dt className="text-sidebar-muted">Sync status</dt>
           <dd className={`text-right font-medium ${state?.status === "failed" ? "text-rose-800" : ""}`}>{status}</dd>
@@ -183,8 +183,9 @@ const columns = ["Year", "Global rank", "Country rank", "Rating points", "Organi
 function YearlyRankingsTable({ rankings }: { rankings: CTFYearlyRanking[] }) {
   return (
     <section aria-labelledby="ctftime-yearly-rankings">
-      <h2 id="ctftime-yearly-rankings" className="mb-3 text-lg font-semibold tracking-tight">Yearly rankings</h2>
-      <table aria-labelledby="ctftime-yearly-rankings" className="w-full table-fixed border-y border-sidebar-rule text-left text-xs sm:text-sm">
+      <h2 id="ctftime-yearly-rankings" className="mb-3 font-display text-xl font-semibold tracking-[-0.02em]">Yearly rankings</h2>
+      <div className="overflow-hidden rounded-xl border border-card-rule bg-white">
+      <table aria-labelledby="ctftime-yearly-rankings" className="w-full table-fixed text-left text-xs sm:text-sm">
         <colgroup>
           <col className="w-[15%]" />
           <col className="w-[19%]" />
@@ -192,7 +193,7 @@ function YearlyRankingsTable({ rankings }: { rankings: CTFYearlyRanking[] }) {
           <col className="w-[22%]" />
           <col className="w-[24%]" />
         </colgroup>
-        <thead className="bg-[#f5f5ef] text-sidebar-muted">
+        <thead className="bg-panel-strong text-sidebar-muted">
           <tr>
             {columns.map((label, index) => (
               <th key={label} scope="col" className={`px-1.5 py-2 font-medium sm:px-3 ${index ? "text-right" : ""}`}>{label}</th>
@@ -215,6 +216,7 @@ function YearlyRankingsTable({ rankings }: { rankings: CTFYearlyRanking[] }) {
           ))}
         </tbody>
       </table>
+      </div>
     </section>
   );
 }
@@ -232,8 +234,8 @@ export function CTFtimeAnalyticsView({ account, onSync, isSyncing, cooldownSecon
         {rankings.length > 0 ? <YearlyRatingChart rankings={rankings} /> : null}
         {profile && rankings.length === 0 ? (
           <section aria-labelledby="ctftime-yearly-rankings">
-            <h2 id="ctftime-yearly-rankings" className="mb-3 text-lg font-semibold tracking-tight">Yearly rankings</h2>
-            <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-4 text-sm text-sidebar-muted">No yearly rankings published for this team.</p>
+            <h2 id="ctftime-yearly-rankings" className="mb-3 font-display text-xl font-semibold tracking-[-0.02em]">Yearly rankings</h2>
+            <p className="rounded-xl border border-card-rule bg-panel px-4 py-4 text-sm text-sidebar-muted">No yearly rankings published for this team.</p>
           </section>
         ) : null}
         <SyncSummary account={account} />

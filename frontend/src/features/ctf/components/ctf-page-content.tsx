@@ -1,11 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
-import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
-import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
+import { DashboardShell, PageBody, PageHeader, tabClass, tabListClass } from "@/components/layout/dashboard-shell";
 import { listPlatformAccounts, syncPlatformAccount } from "@/features/platforms/api";
 import type { PlatformAccount } from "@/features/platforms/types";
 import { useAuth } from "@/hooks/use-auth";
@@ -20,25 +19,16 @@ const tabs: readonly { id: Tab; label: string }[] = [
   { id: "ctftime", label: "CTFtime" },
 ];
 
-function DashboardShell({ children }: { children: ReactNode }) {
-  return (
-    <main className="min-h-screen bg-sidebar-surface text-sidebar-ink">
-      <div className="mx-auto grid min-h-screen w-full grid-cols-1 overflow-x-clip lg:grid-cols-[256px_minmax(0,1fr)]">
-        <aside className="hidden bg-sidebar-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-width:thin] lg:border-r lg:border-sidebar-rule">
-          <DashboardSidebar activeItem="ctf" />
-        </aside>
-        <div className="min-w-0">
-          <DashboardMobileNav activeItem="ctf" />
-          <div className="mx-auto max-w-[76rem] px-4 pt-7 pb-10 sm:px-7 sm:pt-9 lg:px-9 lg:pt-12 xl:px-12">
-            {children}
-          </div>
-        </div>
-      </div>
-    </main>
-  );
-}
+const heading = (
+  <PageHeader title="CTF /" accent="Cybersecurity">
+    <Link href="/platforms" className="ui-button ui-button-lg ui-button-secondary">
+      Manage platforms
+      <ArrowUpRight aria-hidden="true" className="size-4 shrink-0" />
+    </Link>
+  </PageHeader>
+);
 
-function PageHeader({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
+function PageTabs({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
     let next: Tab;
     switch (event.key) {
@@ -62,33 +52,24 @@ function PageHeader({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) =>
   }
 
   return (
-    <header>
-      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sidebar-ink pb-4 sm:pb-5">
-        <h1 className="text-[2rem] font-semibold leading-none tracking-[-0.045em] sm:text-[2.75rem] lg:text-5xl">CTF / Cybersecurity</h1>
-        <Link href="/platforms" className="inline-flex min-h-7 items-center gap-2 text-xs font-semibold hover:underline hover:underline-offset-4 sm:text-sm">
-          Manage platforms
-          <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-sidebar-muted" />
-        </Link>
-      </div>
-      <div role="tablist" aria-label="CTF platform" className="flex flex-wrap gap-x-5 border-b border-sidebar-rule sm:gap-x-7">
-        {tabs.map(({ id, label }) => (
-          <button
-            key={id}
-            id={`ctf-tab-${id}`}
-            type="button"
-            role="tab"
-            aria-controls="ctf-active-panel"
-            aria-selected={tab === id}
-            tabIndex={tab === id ? 0 : -1}
-            onClick={() => onTabChange(id)}
-            onKeyDown={(event) => moveTab(event, id)}
-            className="min-h-11 border-b-2 border-transparent py-2 text-xs font-medium text-sidebar-muted hover:border-sidebar-rule hover:text-sidebar-ink focus-visible:outline-offset-1 aria-selected:border-sidebar-ink aria-selected:font-semibold aria-selected:text-sidebar-ink sm:min-h-12 sm:text-sm"
-          >
-            {label}
-          </button>
-        ))}
-      </div>
-    </header>
+    <div role="tablist" aria-label="CTF platform" className={tabListClass}>
+      {tabs.map(({ id, label }) => (
+        <button
+          key={id}
+          id={`ctf-tab-${id}`}
+          type="button"
+          role="tab"
+          aria-controls="ctf-active-panel"
+          aria-selected={tab === id}
+          tabIndex={tab === id ? 0 : -1}
+          onClick={() => onTabChange(id)}
+          onKeyDown={(event) => moveTab(event, id)}
+          className={tabClass}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
   );
 }
 
@@ -102,9 +83,9 @@ function LoadingState() {
           <div className="h-3 w-24 animate-pulse bg-sidebar-hover" />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-px border border-sidebar-rule bg-sidebar-rule sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-card-rule bg-card-rule sm:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
-          <div key={index} className="bg-[#f5f5ef] px-4 py-5">
+          <div key={index} className="bg-panel px-4 py-5">
             <div className="h-6 w-16 animate-pulse bg-sidebar-rule" />
             <div className="mt-3 h-3 w-20 animate-pulse bg-sidebar-hover" />
           </div>
@@ -190,35 +171,38 @@ export function CTFPageContent() {
   }
 
   return (
-    <DashboardShell>
-      <PageHeader tab={tab} onTabChange={setTab} />
-      <div id="ctf-active-panel" role="tabpanel" aria-labelledby={`ctf-tab-${tab}`} aria-busy={pending || isLoading} tabIndex={0} className="mt-5 min-w-0 sm:mt-7">
-        {pending ? <LoadingState /> : (
-          <>
-            {error ? (
-              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
-                <p>{error}{account ? " Showing the last loaded team data." : ""}</p>
-                <button type="button" onClick={() => void loadAccount()} disabled={isLoading} className="inline-flex min-h-9 items-center gap-2 rounded-sm border border-rose-200 bg-white px-3 text-xs font-semibold hover:border-rose-800">
-                  <RefreshCw aria-hidden="true" className="size-3.5" />
-                  Retry
-                </button>
-              </div>
-            ) : null}
-            {syncError ? (
-              <p role="alert" className="mb-5 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">{syncError}</p>
-            ) : lastSyncState?.status === "failed" ? (
-              <p className="mb-5 border-l-2 border-amber-700 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 sm:px-4">
-                The last sync failed{failureReason ? ` (${failureReason})` : ""}.
-              </p>
-            ) : null}
-            {error && !account ? null : tab === "overview" ? (
-              <CTFOverview account={account} onView={openAnalytics} />
-            ) : (
-              <CTFtimeAnalyticsView account={account} onSync={() => void handleSync()} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} />
-            )}
-          </>
-        )}
-      </div>
+    <DashboardShell activeItem="ctf">
+      {heading}
+      <PageBody>
+        <PageTabs tab={tab} onTabChange={setTab} />
+        <div id="ctf-active-panel" role="tabpanel" aria-labelledby={`ctf-tab-${tab}`} aria-busy={pending || isLoading} tabIndex={0} className="mt-5 min-w-0 sm:mt-7">
+          {pending ? <LoadingState /> : (
+            <>
+              {error ? (
+                <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
+                  <p>{error}{account ? " Showing the last loaded team data." : ""}</p>
+                  <button type="button" onClick={() => void loadAccount()} disabled={isLoading} className="inline-flex min-h-9 items-center gap-2 rounded-lg border border-rose-200 bg-white px-3 text-xs font-semibold hover:border-rose-800">
+                    <RefreshCw aria-hidden="true" className="size-3.5" />
+                    Retry
+                  </button>
+                </div>
+              ) : null}
+              {syncError ? (
+                <p role="alert" className="mb-5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">{syncError}</p>
+              ) : lastSyncState?.status === "failed" ? (
+                <p className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900 sm:px-4">
+                  The last sync failed{failureReason ? ` (${failureReason})` : ""}.
+                </p>
+              ) : null}
+              {error && !account ? null : tab === "overview" ? (
+                <CTFOverview account={account} onView={openAnalytics} />
+              ) : (
+                <CTFtimeAnalyticsView account={account} onSync={() => void handleSync()} isSyncing={isSyncing} cooldownSeconds={cooldownSeconds} />
+              )}
+            </>
+          )}
+        </div>
+      </PageBody>
     </DashboardShell>
   );
 }
