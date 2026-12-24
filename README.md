@@ -1,50 +1,80 @@
-# STALKER
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark.png">
+    <img src="docs/assets/logo-light.png" alt="Stalker. Every skill. One profile." width="440">
+  </picture>
+</p>
 
-**A unified profile for competitive programming, cybersecurity, and hackathon work.**
+<p align="center">
+  <strong>One shareable profile for competitive programming, CTFs, hackathons and datathons.</strong>
+</p>
 
-STALKER brings platform accounts, cached activity, manually recorded achievements, and selected projects into one dashboard and shareable profile. Account owners control which hackathon projects and participations appear publicly.
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
+  <img src="https://img.shields.io/badge/Django-5.1%2B-092E20?logo=django&logoColor=white" alt="Django 5.1 or newer">
+  <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16">
+  <img src="https://img.shields.io/badge/React-19-149ECA?logo=react&logoColor=white" alt="React 19">
+  <img src="https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white" alt="TypeScript 5">
+  <a href="https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile/commits/main"><img src="https://img.shields.io/github/last-commit/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile?color=6000e6" alt="Last commit"></a>
+</p>
 
-## What the project supports
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="docs/user-guide.md">User guide</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/api.md">API reference</a> ·
+  <a href="CONTRIBUTING.md">Contributing</a>
+</p>
 
-| Area | Current capabilities |
-| --- | --- |
-| Accounts | Registration, JWT login and refresh, and profile editing. |
-| Competitive programming | Codeforces, AtCoder, and LeetCode account synchronization and cached analytics. The overview combines comparable metrics and identifies incomplete data. |
-| Cybersecurity | CTFtime team synchronization, including team profile and yearly rankings. |
-| Hackathons | Manual events, participations, projects, submissions, and achievements; owner-scoped search and filtering; privacy controls; public portfolios and project detail pages. |
-| Devpost | Account linking and **user-supplied JSON** import with signed preview, field changes, import history, and possible duplicate review. |
-| Datathons / Kaggle | Public username linking and private, self-reported Competition, Code, and Dataset rankings. Owners can edit or remove each track. Automatic collection is not enabled. |
-| Contest calendar | The dashboard previews live and upcoming CLIST contests; `/contests` provides a paged list across platforms when backend API credentials are configured. |
+---
 
-The platform account model also recognizes other services, including CodeChef, GitHub, TryHackMe, Hack The Box, and DoraHacks. A recognized account type does not imply that synchronization or analytics are implemented for it.
+Stalker collects your results from the platforms you compete on, adds the achievements no platform records, and puts them on one dashboard. You choose what to publish, then share a single link with recruiters, teammates or friends.
 
-## Architecture
+<p align="center">
+  <img src="docs/assets/homepage.webp" alt="The Stalker homepage, with the mascot Scout waving below the headline" width="860">
+</p>
 
-```text
-STALKER/
-├── backend/
-│   ├── apps/
-│   │   ├── accounts/       # Users and authentication
-│   │   ├── connectors/     # Platform accounts, providers, and cached analytics
-│   │   ├── dashboard/      # Authenticated summary
-│   │   ├── hackathons/     # Manual records, Devpost import, and duplicate review
-│   │   └── profiles/       # Public profile and hackathon portfolio APIs
-│   └── config/             # Django settings and API routing
-├── frontend/
-│   ├── src/app/            # Next.js App Router pages
-│   └── src/features/       # Feature components, API clients, and types
-└── examples/               # Replaceable Devpost import example
+## Features
+
+- **Competitive programming.** Sync Codeforces, AtCoder and LeetCode to see ratings, solved problems, rating history and ranks in each platform's own colours.
+- **Activity streak.** Accepted submissions from those three platforms share one 12-week calendar, with current and longest streaks.
+- **Capture the Flag.** Sync a CTFtime team's profile and yearly rankings.
+- **Hackathons.** Record events, projects, submissions and achievements, or import your Devpost projects from a JSON file and preview every change first.
+- **Datathons.** Keep your Kaggle Competitions, Code and Datasets rankings by track.
+- **Contest results with proof.** Add onsite and online results such as ICPC, IUPC or Meta Hacker Cup. An entry needs a certificate or a proof link before it can be published.
+- **Contest calendar.** Browse live and upcoming contests from many platforms through CLIST.
+- **Public profile.** Share `/profile/your-username`. Hackathon records and contest results start private.
+- **People.** Search public profiles by name, username or institution, and follow other users.
+
+<p align="center">
+  <img src="docs/assets/progress-preview.webp" alt="Sample activity streak and competitive programming card" width="860">
+</p>
+
+## Supported platforms
+
+| Platform | How data gets in | What you see |
+| --- | --- | --- |
+| Codeforces | Sync by handle | Rating, rank, rating history, solved problems, recent activity |
+| AtCoder | Sync by handle | Algorithm rating history, solved problems, submissions |
+| LeetCode | Sync by username | Solved problems by difficulty, contest rating, submission activity |
+| CTFtime | Sync by numeric team ID | Team profile and yearly rankings |
+| Kaggle | Entered by you | Rank, tier and medals for each track |
+| Devpost | JSON import | Projects and submissions |
+
+CodeChef, GitHub, TryHackMe, Hack The Box and DoraHacks are recognised as account types, but they don't sync yet.
+
+## Quick start
+
+You need **Python 3.12** and **Node.js 22.13 or newer in the 22 line, or 24 and newer**. SQLite works without any setup. The commands below are for PowerShell; [the setup guide](docs/setup.md) also covers macOS, Linux and PostgreSQL.
+
+**1. Get the code**
+
+```powershell
+git clone https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile.git
+cd Stalker-A-Unified-Competitive-Profile
 ```
 
-The backend uses Django, Django REST Framework, SimpleJWT, and PostgreSQL or SQLite. The frontend uses Next.js 16, React 19, TypeScript, and Tailwind CSS. Provider sync results are stored in the backend; dashboard and public profile reads use stored data. The contest calendar is a separate cached CLIST feed.
-
-## Run locally
-
-Use Python 3.12 and a Node.js version compatible with the frontend dependencies. PostgreSQL is recommended for development that exercises row-lock concurrency; SQLite is available for a simpler local setup. Run the backend and frontend in separate terminals.
-
-### 1. Backend
-
-From the repository root, in PowerShell:
+**2. Start the backend**
 
 ```powershell
 cd backend
@@ -53,31 +83,19 @@ python -m venv .venv
 python -m pip install -r requirements/dev.txt
 ```
 
-On macOS or Linux, activate the virtual environment with `source .venv/bin/activate` instead.
-
-Create `backend/.env` with local values:
+Create `backend/.env`:
 
 ```dotenv
-DJANGO_SECRET_KEY=replace-with-a-unique-random-secret
+DJANGO_SECRET_KEY=replace-with-a-long-random-secret
 DJANGO_DEBUG=True
-DJANGO_ALLOWED_HOSTS=localhost,127.0.0.1
-CORS_ALLOWED_ORIGINS=http://localhost:3000
 ```
-
-When all five PostgreSQL variables (`DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST`, and `DB_PORT`) are set, Django uses PostgreSQL. Otherwise it uses `backend/db.sqlite3`. Both `.env` and the SQLite database are ignored by Git.
-
-To show the optional contest calendar, add your CLIST account username and API key to `backend/.env` as `CLIST_USERNAME` and `CLIST_API`. Keep the key on the backend. The event feed caches each page of successful responses for 10 minutes and displays a retry state if CLIST is unavailable.
 
 ```powershell
 python manage.py migrate
 python manage.py runserver
 ```
 
-The development API is available at `http://localhost:8000/api/v1/`. `manage.py` selects the development settings by default.
-
-### 2. Frontend
-
-In a second terminal, from the repository root:
+**3. Start the frontend** in a second terminal, from the repository root
 
 ```powershell
 cd frontend
@@ -86,65 +104,46 @@ npm ci
 npm run dev
 ```
 
-On macOS or Linux, use `cp .env.example .env.local`. The example sets `NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api/v1`; keep the `/api/v1` suffix when changing the host. Open `http://localhost:3000`.
+Open <http://localhost:3000>, create an account and link your first platform.
 
-## Typical workflow
+## Built with
 
-1. Register and sign in, then link a supported platform account.
-2. Sync Codeforces, AtCoder, LeetCode, or CTFtime data from the platform account page when available.
-3. Record hackathon work manually on `/hackathon`, or link a Devpost account and import your own JSON document. The file in `examples/` is a placeholder that must be replaced with real data before import.
-4. Review the Devpost preview and confirm the import. Possible duplicate records can be marked related, distinct, or unresolved without merging either record.
-5. Publish projects and participations independently. Visit `/profile/{username}` to see the public profile, or open a published project's detail page from its portfolio card.
-
-## API overview
-
-All routes below are relative to `/api/v1/`. Management routes require a JWT access token unless noted otherwise.
-
-| Area | Representative routes |
+| Part | Technology |
 | --- | --- |
-| Accounts | `POST /accounts/register/`, `POST /accounts/login/`, `POST /accounts/token/refresh/`, `GET /accounts/me/` |
-| Platform accounts | `GET/POST /platform-accounts/`, `POST /platform-accounts/{id}/sync/` |
-| Competitive analytics | `GET /competitive-programming/overview/`, `/codeforces/`, `/atcoder/`, `/leetcode/` |
-| Contest calendar | `GET /dashboard/events/?page=1` (authenticated, 50 contests per page) |
-| Hackathon management | `GET /hackathons/overview/`; CRUD under `/hackathons/events/`, `/projects/`, `/participations/`, `/submissions/`, and `/achievements/` |
-| Devpost import | `POST /hackathons/devpost/imports/preview/`; `GET/POST /hackathons/devpost/imports/` |
-| Duplicate review | `GET/POST /hackathons/duplicate-reviews/`; `PATCH /hackathons/duplicate-reviews/{id}/` |
-| Public profiles | `GET /profile/{username}/`, `/profile/{username}/hackathons/`, and `/profile/{username}/hackathons/projects/{projectId}/` — no authentication required |
+| Frontend | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| Backend | Django, Django REST Framework, Simple JWT |
+| Database | PostgreSQL, with SQLite as the local default |
+| Background jobs | Celery and Redis, only for the optional Kaggle pipeline |
 
-Project discovery supports `search`, `source`, `visibility`, `technology`, `ordering`, `page`, and `page_size`. Event discovery supports `name`, `status`, `year`, `event_format`, `source`, `ordering`, and pagination. Invalid filters return validation errors; sorting uses explicit allowed values and stable tie breakers.
-
-## Privacy and data integrity
-
-- Hackathon projects and participations start private. Publishing one does not publish the other or reveal private relationships.
-- Public project APIs return only published projects and eligible related work. Private or wrongly owned project details return 404.
-- Imported Devpost metadata is protected from manual edits. Import preview is read-only; apply uses a signed preview and transactional checks.
-- Achievement verification is an administrative action. Imported data, links, and duplicate-review decisions do not verify achievements.
-- Duplicate-review decisions are owner-only metadata. **“Related” never merges, deletes, publishes, or reassigns records.**
-
-## Verify changes
-
-From `backend/`:
-
-```powershell
-python manage.py check
-python manage.py makemigrations --check --dry-run
-python manage.py test
+```text
+backend/     Django API, platform connectors and tests
+frontend/    Next.js app and tests
+docs/        Guides and reference
+examples/    Devpost import template
+postman/     OpenAPI description of the dashboard endpoint
 ```
 
-From `frontend/`:
+## Documentation
 
-```powershell
-npm run test:hackathons
-npm run lint
-npx tsc --noEmit
-npm run build
-```
+| Guide | Read it to |
+| --- | --- |
+| [User guide](docs/user-guide.md) | Link accounts, add results and control what is public |
+| [Setup and configuration](docs/setup.md) | Install, configure and prepare a deployment |
+| [Architecture](docs/architecture.md) | See how the parts fit together and why |
+| [Platform integrations](docs/integrations.md) | Understand how each sync works and its limits |
+| [API reference](docs/api.md) | Look up every endpoint |
+| [Contributing](CONTRIBUTING.md) | Set up checks and send a change |
 
-The backend suite uses the configured database. PostgreSQL is required to exercise the row-lock concurrency tests; SQLite skips those cases. Frontend tests use local fixtures rather than live provider services.
+## Good to know
 
-## Current boundaries
+- **Accounts are not proven to be yours.** A successful sync shows that a handle exists, not that you own it.
+- **Contest proof is not verified by Stalker.** Entries say "Proof provided" so that readers can open the proof and judge it themselves.
+- **Devpost and Kaggle are not collected automatically.** Their data comes from you.
 
-Devpost data is imported from user-provided JSON; STALKER does not scrape or continuously synchronize Devpost. Duplicate suggestions use bounded URL matching and are not proof that two records are identical. The repository does not currently provide a configured Docker Compose development stack.
+## Contributing
 
-Hackathon phase notes are kept locally and ignored by Git. This README describes the functionality available in the tracked project.
+Bug reports and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md).
 
+## License
+
+This repository doesn't have a license yet, so all rights are reserved by its author. The bundled fonts keep [their own licenses](frontend/public/fonts/stalker). Platform names and logos belong to their owners, and Stalker is not affiliated with them.
