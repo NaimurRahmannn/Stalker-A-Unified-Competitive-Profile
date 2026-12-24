@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "apps.profiles",
     "apps.hackathons",
     "apps.datathons",
+    "apps.contests",
 ]
 
 MIDDLEWARE = [
@@ -164,6 +165,8 @@ CLIST_USERNAME = config("CLIST_USERNAME", default="")
 STATIC_URL = "static/"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(config("DJANGO_MEDIA_ROOT", default=str(BASE_DIR / "media")))
+# Certificates live here. This folder must never be served directly.
+PRIVATE_MEDIA_ROOT = Path(config("DJANGO_PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media")))
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"

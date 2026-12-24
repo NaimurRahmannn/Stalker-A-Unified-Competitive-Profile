@@ -4,6 +4,7 @@ __pycache__/
 .env
 db.sqlite3
 media/
+private_media/
 node_modules/
 dist/
 build/

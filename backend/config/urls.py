@@ -12,6 +12,7 @@ urlpatterns = [
     path("api/v1/", include("apps.connectors.urls")),
     path("api/v1/hackathons/", include("apps.hackathons.urls")),
     path("api/v1/datathons/", include("apps.datathons.urls")),
+    path("api/v1/contests/", include("apps.contests.urls")),
 ]
 
 if settings.DEBUG:
