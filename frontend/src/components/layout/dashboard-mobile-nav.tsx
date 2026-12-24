@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { Menu, X } from "lucide-react";
+import { StalkerBrand } from "@/components/shared/stalker-brand";
 import {
   DashboardSidebar,
   type DashboardSidebarActiveItem,
@@ -76,14 +76,7 @@ export function DashboardMobileNav({
         >
           <Menu className="size-5" aria-hidden="true" />
         </button>
-        <Image
-          src="/images/stalker_main_logo_lockup_transparent_generated.png"
-          alt="STALKER"
-          width={140}
-          height={53}
-          loading="eager"
-          className="h-8 w-auto max-w-full object-contain brightness-65"
-        />
+        <StalkerBrand />
       </header>
 
       {open ? (

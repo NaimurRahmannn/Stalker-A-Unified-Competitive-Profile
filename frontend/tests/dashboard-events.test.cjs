@@ -81,9 +81,9 @@ test("right sidebar shows a full-width contest list and streak without the botto
     { id: 4, title: "Weekend Challenge", platform: "example.org", start: "2026-11-15T10:00:00Z", end: "2026-11-15T12:00:00Z", url: "https://example.org/contest", ongoing: false },
   ] });
   const root = await mount();
-  assert.match(document.body.textContent, /Live & upcoming contests/);
+  assert.match(document.body.textContent, /Live and upcoming contests/);
   assert.match(document.body.textContent, /Weekend Challenge/);
-  assert.match(document.body.textContent, /Streak Summary/);
+  assert.match(document.body.textContent, /Streak summary/);
   const streakSummary = document.querySelector('section[aria-labelledby="streak-summary-heading"]');
   assert.equal(streakSummary.querySelector("figcaption").textContent, "12-week activity calendar");
   assert.match(streakSummary.querySelector("figure").textContent, /Daily activity data is unavailable/);
@@ -156,7 +156,7 @@ test("CLIST failure offers retry without hiding the streak section", async () =>
   fetchEvents = () => Promise.reject(new Error("provider offline"));
   const root = await mount();
   assert.match(document.body.textContent, /Contests are unavailable right now/);
-  assert.match(document.body.textContent, /Streak Summary/);
+  assert.match(document.body.textContent, /Streak summary/);
   fetchEvents = () => Promise.resolve({ status: "ready", source: "CLIST", updated_at: "2026-11-14T00:00:00Z", next_page: null, events: [] });
   const retry = [...document.querySelectorAll("button")].find((button) => button.textContent === "Try again");
   assert.ok(retry);

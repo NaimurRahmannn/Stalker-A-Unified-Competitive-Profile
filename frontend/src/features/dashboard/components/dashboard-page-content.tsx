@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { AlertCircle } from "lucide-react";
-import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
+import { PageBody } from "@/components/layout/dashboard-shell";
 import { getDashboard, type DashboardResponse } from "@/features/dashboard/api";
 import { buildDashboardViewModel } from "@/features/dashboard/view-model";
 import { getApiErrorMessage } from "@/lib/utils";
@@ -11,34 +11,37 @@ import { DashboardTopHeader } from "./dashboard-top-header";
 import { RightWidgetsPanel } from "./right-widgets-panel";
 import { TechnicalJourneySection, TechnicalJourneySkeleton } from "./technical-journey-section";
 
+/** Results on the left, contests and streak in a right-hand column that moves below on narrower screens. */
+function DashboardColumns({ children, aside }: { children: ReactNode; aside: ReactNode }) {
+  return (
+    <div className="grid min-w-0 grid-cols-1 items-start gap-8 xl:grid-cols-[minmax(0,1fr)_18.5rem] xl:gap-x-6 2xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:gap-x-8">
+      <div className="min-w-0 space-y-8">{children}</div>
+      <aside aria-label="Contests and streak" className="min-w-0">{aside}</aside>
+    </div>
+  );
+}
+
 function DashboardLoadingState() {
   return (
     <>
-      <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-        <DashboardTopHeader loading />
-      </section>
-      <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <section className="min-w-0 p-5 sm:p-6 lg:p-8">
-          <TechnicalJourneySkeleton />
-          <div className="mt-6">
-            <ConnectedPlatformsSkeleton />
-          </div>
-        </section>
-        <aside className="min-w-0 border-t border-slate-200 bg-white p-5 sm:p-6 lg:p-8 xl:border-l xl:border-t-0 xl:px-5 xl:py-8">
-          <div className="animate-pulse">
-            <div className="h-4 w-40 rounded bg-slate-200" />
-            <div className="mt-6 divide-y divide-slate-100">
-              {Array.from({ length: 4 }, (_, index) => (
-                <div key={index} className="py-4">
-                  <div className="h-4 w-4/5 rounded bg-slate-200" />
-                  <div className="mt-2 h-3 w-2/3 rounded bg-slate-100" />
+      <DashboardTopHeader loading />
+      <PageBody wide>
+        <DashboardColumns
+          aside={
+            <div aria-hidden="true" className="grid gap-8 motion-safe:animate-pulse md:grid-cols-2 xl:grid-cols-1">
+              {Array.from({ length: 2 }, (_, index) => (
+                <div key={index}>
+                  <div className="h-6 w-52 rounded bg-slate-200" />
+                  <div className="mt-4 h-96 rounded-xl border border-card-rule bg-panel" />
                 </div>
               ))}
             </div>
-            <div className="mt-6 h-4 w-28 rounded bg-slate-200" />
-          </div>
-        </aside>
-      </div>
+          }
+        >
+          <TechnicalJourneySkeleton />
+          <ConnectedPlatformsSkeleton />
+        </DashboardColumns>
+      </PageBody>
     </>
   );
 }
@@ -51,7 +54,7 @@ function DashboardErrorState({
   onRetry: () => void;
 }) {
   return (
-    <div className="rounded-2xl border border-red-100 bg-red-50/70 px-5 py-12 text-center shadow-[0_14px_34px_rgba(15,23,42,0.04)]">
+    <div className="rounded-xl border border-red-100 bg-red-50/70 px-5 py-12 text-center">
       <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-white text-red-600">
         <AlertCircle className="size-6" />
       </span>
@@ -80,7 +83,7 @@ function RefreshErrorBanner({
   onRetry: () => void;
 }) {
   return (
-    <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-red-100 bg-red-50/70 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mb-4 flex flex-col gap-3 rounded-xl border border-red-100 bg-red-50/70 px-4 py-3 text-sm text-red-700 sm:flex-row sm:items-center sm:justify-between">
       <span className="font-medium">{message}</span>
       <button
         type="button"
@@ -141,46 +144,28 @@ export function DashboardPageContent() {
   );
 
   return (
-    <div className="min-w-0 bg-slate-50">
-      <DashboardMobileNav activeItem="overview" />
-
+    <>
       {!viewModel && isLoading ? (
         <DashboardLoadingState />
       ) : !viewModel && error ? (
         <>
-          <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-            <DashboardTopHeader />
-          </section>
-          <div className="p-5 sm:p-6 lg:p-8">
+          <DashboardTopHeader />
+          <PageBody wide>
             <DashboardErrorState message={error} onRetry={retry} />
-          </div>
+          </PageBody>
         </>
       ) : viewModel ? (
         <>
-          <section className="px-5 pt-5 sm:px-6 sm:pt-6 lg:px-8 lg:pt-8">
-            <DashboardTopHeader username={viewModel.username} />
-          </section>
-
-          <div className="grid min-w-0 grid-cols-1 xl:grid-cols-[minmax(0,1fr)_300px]">
-            <section className="min-w-0 p-5 sm:p-6 lg:p-8">
-              {error ? <RefreshErrorBanner message={error} onRetry={retry} /> : null}
-
+          <DashboardTopHeader username={viewModel.username} />
+          <PageBody wide>
+            {error ? <RefreshErrorBanner message={error} onRetry={retry} /> : null}
+            <DashboardColumns aside={<RightWidgetsPanel streak={dashboard?.activity_streak} />}>
               <TechnicalJourneySection items={viewModel.journeyItems} />
-
-              <div className="mt-6">
-                <ConnectedPlatformsSection
-                  platforms={viewModel.connectedPlatforms}
-                />
-              </div>
-
-            </section>
-
-            <aside className="min-w-0 border-t border-slate-200 bg-white p-5 sm:p-6 lg:p-8 xl:border-l xl:border-t-0 xl:px-5 xl:py-8">
-              <RightWidgetsPanel streak={dashboard?.activity_streak} />
-            </aside>
-          </div>
+              <ConnectedPlatformsSection platforms={viewModel.connectedPlatforms} />
+            </DashboardColumns>
+          </PageBody>
         </>
       ) : null}
-    </div>
+    </>
   );
 }

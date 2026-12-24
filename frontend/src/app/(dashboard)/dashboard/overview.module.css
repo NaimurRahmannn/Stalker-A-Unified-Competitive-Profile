@@ -1,0 +1,27 @@
+.overview {
+  --primary: #6000e6;
+  --primary-hover: #4f00bc;
+  --primary-soft: #f1ebff;
+  --success: #087c46;
+  --panel-heading: #2d2049;
+  --panel-accent: #dccaff;
+
+  --sidebar-ink: #181528;
+  --sidebar-selected: var(--primary);
+  --sidebar-muted: #615b76;
+  --sidebar-rule: #e2deee;
+  --sidebar-hover: var(--primary-soft);
+  --sidebar-accent: #f4edff;
+
+  --color-slate-50: #faf9fd;
+  --color-slate-100: #f2f0f8;
+  --color-slate-200: #e7e4ef;
+  --color-slate-300: #d9d4e6;
+  --color-slate-400: #928ea5;
+  --color-slate-500: #6b667f;
+  --color-slate-600: #535069;
+  --color-slate-700: #413d58;
+  --color-slate-800: #29263d;
+  --color-slate-900: #1c192e;
+  --color-slate-950: #0c0c1b;
+}

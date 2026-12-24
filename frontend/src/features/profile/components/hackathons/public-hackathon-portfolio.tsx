@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, BadgeCheck, Trophy } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BadgeCheck } from "lucide-react";
 import Link from "next/link";
 import { getApiErrorMessage } from "@/lib/utils";
 import { verificationLabel } from "@/features/hackathons/verification";
@@ -28,7 +28,7 @@ function ExternalLinkItem({ href, children }: { href: string | null; children: R
       href={safe}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex min-h-8 items-center gap-1 rounded-sm text-sm font-medium text-teal-800 underline-offset-4 hover:underline"
+      className="inline-flex min-h-8 items-center gap-1 rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline"
     >
       {children}
       <ArrowUpRight aria-hidden="true" className="size-3.5 shrink-0" />
@@ -38,15 +38,14 @@ function ExternalLinkItem({ href, children }: { href: string | null; children: R
 
 function PortfolioPanel({ children, updating = false }: { children: ReactNode; updating?: boolean }) {
   return (
-    <section id="hackathons" aria-labelledby="public-hackathons-title" className="@container min-w-0 scroll-mt-20 rounded-lg border border-slate-200 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-t-[inherit] bg-[#182a30] px-5 py-4 text-white sm:px-6">
-        <h2 id="public-hackathons-title" className="flex items-center gap-2.5 text-lg font-semibold tracking-tight">
-          <Trophy aria-hidden="true" className="size-5 shrink-0 text-teal-200" />
+    <section id="hackathons" aria-labelledby="public-hackathons-title" className="@container min-w-0 scroll-mt-20">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 id="public-hackathons-title" className="font-display text-xl font-semibold tracking-[-0.02em] text-slate-950 sm:text-[1.375rem]">
           Hackathon portfolio
         </h2>
-        {updating ? <span role="status" className="text-xs text-slate-200">Updating portfolio…</span> : null}
+        {updating ? <span role="status" className="text-xs text-slate-600">Updating portfolio…</span> : null}
       </div>
-      {children}
+      <div className="overflow-hidden rounded-xl border border-card-rule bg-white">{children}</div>
     </section>
   );
 }
@@ -64,14 +63,14 @@ function PortfolioCollection({ title, page, data, onPage, disabled, children }: 
   if (!data.count) return null;
 
   return (
-    <div className="border-t border-slate-200 px-5 pt-5 sm:px-6">
+    <div className="border-t border-card-rule px-5 pt-5 sm:px-6">
       <h3 className="text-base font-semibold text-slate-900">{title}</h3>
       <div className="mt-1 divide-y divide-slate-200">{children}</div>
       {data.next || data.previous ? (
         <nav aria-label={`${title} pages`} className="flex items-center justify-between gap-2 border-t border-slate-200 py-3">
-          <button type="button" disabled={disabled || !data.previous} onClick={() => onPage(page - 1)} className="ui-button ui-button-secondary ui-button-sm text-teal-800">Previous</button>
+          <button type="button" disabled={disabled || !data.previous} onClick={() => onPage(page - 1)} className="ui-button ui-button-secondary ui-button-sm text-primary">Previous</button>
           <span className="text-center font-mono text-xs tabular-nums text-slate-600">Page {page}</span>
-          <button type="button" disabled={disabled || !data.next} onClick={() => onPage(page + 1)} className="ui-button ui-button-secondary ui-button-sm text-teal-800">Next</button>
+          <button type="button" disabled={disabled || !data.next} onClick={() => onPage(page + 1)} className="ui-button ui-button-secondary ui-button-sm text-primary">Next</button>
         </nav>
       ) : null}
     </div>
@@ -103,7 +102,7 @@ function ProjectRow({ project, username }: { project: PublicHackathonProject; us
       ) : null}
       <div className="min-w-0">
         <h4 className="wrap-anywhere text-lg font-semibold leading-snug text-slate-950">
-          <Link href={projectPath} className="inline-flex items-baseline gap-2 rounded-sm text-teal-900 underline-offset-4 hover:underline">
+          <Link href={projectPath} className="inline-flex items-baseline gap-2 rounded-sm text-primary underline-offset-4 hover:underline">
             {project.title}
             <ArrowRight aria-hidden="true" className="size-4 shrink-0 self-center" />
           </Link>
@@ -152,7 +151,7 @@ function AchievementRow({ achievement }: { achievement: PublicHackathonAchieveme
         <p className="mt-1 text-sm capitalize text-slate-600">{details}</p>
         {achievement.description ? <p className="mt-2 text-sm leading-6 text-slate-700">{achievement.description}</p> : null}
       </div>
-      <p className={`inline-flex items-center gap-1.5 text-xs font-medium leading-6 ${verified ? "text-teal-800" : "text-slate-600"}`}>
+      <p className={`inline-flex items-center gap-1.5 text-xs font-medium leading-6 ${verified ? "text-success" : "text-slate-600"}`}>
         {verified ? <BadgeCheck aria-hidden="true" className="size-4" /> : null}
         {verificationLabel[achievement.verification_status]}
       </p>
@@ -175,11 +174,11 @@ export function PublicHackathonPortfolioContent({ portfolio, pages, onPage, user
   return (
     <PortfolioPanel updating={loading}>
       {noRecords ? <p className="px-5 py-6 text-sm text-slate-600 sm:px-6">No Hackathon work has been published yet.</p> : (
-        <dl className="grid grid-cols-2 gap-px bg-slate-200 @min-[32rem]:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-px bg-card-rule @min-[32rem]:grid-cols-4">
           {counts.map(([label, count]) => (
-            <div key={label} className="flex min-w-0 flex-col gap-1 bg-slate-50 px-5 py-3.5 sm:px-6">
+            <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-1 bg-panel px-5 py-4 sm:px-6">
               <dt className="text-xs font-medium leading-5 text-slate-600">{label}</dt>
-              <dd className="font-mono text-xl font-semibold tabular-nums text-slate-950">{count}</dd>
+              <dd className="font-display text-2xl font-medium leading-tight tracking-[-0.03em] text-slate-950 sm:text-[2rem]">{count}</dd>
             </div>
           ))}
         </dl>
@@ -236,7 +235,7 @@ export function PublicHackathonPortfolio({ username }: { username: string }) {
         ) : (
           <div className="px-5 py-6 sm:px-6">
             <p role="alert" className="text-sm text-rose-700">{error}</p>
-            <button type="button" onClick={retry} className="ui-button ui-button-secondary ui-button-sm mt-3 text-teal-800">Retry portfolio</button>
+            <button type="button" onClick={retry} className="ui-button ui-button-secondary ui-button-sm mt-3 text-primary">Retry portfolio</button>
           </div>
         )}
       </PortfolioPanel>

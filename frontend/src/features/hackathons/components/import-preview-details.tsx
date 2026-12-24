@@ -8,7 +8,7 @@ function valueText(value: ImportFieldChange["before"]): string {
 function Changes({ rows }: { rows: ImportFieldChange[] }) {
   if (!rows.length) return null;
   return (
-    <dl className="mt-2 divide-y divide-sidebar-rule border-y border-sidebar-rule text-xs leading-5 text-sidebar-muted">
+    <dl className="mt-2 divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule px-4 text-xs leading-5 text-sidebar-muted">
       {rows.map((row) => (
         <div key={row.field} className="grid min-w-0 gap-1 py-1.5 sm:grid-cols-[minmax(6rem,0.4fr)_minmax(0,1fr)]">
           <dt className="font-medium capitalize text-sidebar-ink">{row.field.replaceAll("_", " ")}</dt>
@@ -32,7 +32,7 @@ export function ImportPreviewDetails({ preview }: { preview: DevpostPreview }) {
       </div>
       {preview.potential_manual_duplicates > 0 && <p className="text-xs leading-5 text-sidebar-muted">{preview.potential_manual_duplicates} possible manual matches. Import keeps the records separate.</p>}
       {preview.conflicts.length > 0 && (
-        <div role="alert" className="space-y-1 border-l-2 border-rose-800 bg-rose-50/60 p-3 text-xs leading-5 text-rose-900">
+        <div role="alert" className="space-y-1 rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs leading-5 text-rose-900">
           <p>{preview.conflicts.length} conflicts block import. Review the source identities and preview again after resolving them.</p>
           {preview.conflicts.slice(0, 5).map((row, index) => <p key={`${index}-${row.project_url}-${row.event_url}`} className="font-mono [overflow-wrap:anywhere]">{row.project_url || row.event_url}</p>)}
         </div>

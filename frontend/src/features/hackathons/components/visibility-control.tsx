@@ -31,7 +31,7 @@ export function VisibilityControl({ kind, id, isPublic, onSaved }: {
   return <div className="flex flex-col items-start gap-1">
     <button type="button" disabled={busy} onClick={() => void change()}
       aria-label={`${isPublic ? "Unpublish" : "Publish"} ${kind}`}
-      className="min-h-9 rounded-sm border border-sidebar-rule bg-white px-2.5 text-xs font-semibold text-sidebar-ink hover:enabled:border-sidebar-ink hover:enabled:bg-[#f5f5ef]">
+      className="min-h-9 rounded-lg border border-card-rule bg-white px-2.5 text-xs font-semibold text-sidebar-ink hover:enabled:border-primary hover:enabled:bg-panel">
       {busy ? "Saving visibility…" : isPublic ? "Remove from profile" : "Publish to profile"}
     </button>
     {error && <span role="alert" className="text-xs text-rose-700">{error}</span>}
