@@ -56,7 +56,7 @@ function accountFacts(account: PlatformAccount, rankings: CTFYearlyRanking[]): S
     return [
       { label: "Total solved", value: count.format(stats.solved_total) },
       { label: "Easy / Med / Hard", value: [stats.solved_easy, stats.solved_medium, stats.solved_hard].map((value) => count.format(value)).join(" / ") },
-      { label: "Contest rating", value: formatRating(stats.current_contest_rating === null ? null : Math.round(stats.current_contest_rating)), leetcodeRank: leetcodeRank(stats.current_contest_rating) },
+      { label: "Contest rating", value: formatRating(stats.current_contest_rating === null ? null : Math.round(stats.current_contest_rating)), leetcodeRank: leetcodeRank(stats.contest_top_percentage) },
       { label: "Contests", value: count.format(stats.attended_contest_count) },
     ];
   }

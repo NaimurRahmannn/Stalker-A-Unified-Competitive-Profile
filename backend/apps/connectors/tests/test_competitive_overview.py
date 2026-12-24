@@ -194,6 +194,7 @@ class CompetitiveProgrammingOverviewTests(APITestCase):
             problem_stats_complete=True,
             current_contest_rating=1842.75,
             attended_contest_count=12,
+            contest_top_percentage=9.2,
             data_updated_at=timezone.now(),
         )
         self.client.force_authenticate(user=self.user)
@@ -209,6 +210,8 @@ class CompetitiveProgrammingOverviewTests(APITestCase):
         self.assertFalse(summary["accepted_submission_count_complete"])
         leetcode_summary = response.data["platforms"][2]
         self.assertEqual(leetcode_summary["rating"], 1842.75)
+        self.assertEqual(leetcode_summary["contest_top_percentage"], 9.2)
+        self.assertIsNone(response.data["platforms"][0]["contest_top_percentage"])
         self.assertEqual(
             leetcode_summary["problem_breakdown"],
             {"easy": 40, "medium": 30, "hard": 10},

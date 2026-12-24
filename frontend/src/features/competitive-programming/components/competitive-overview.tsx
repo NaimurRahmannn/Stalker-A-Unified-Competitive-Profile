@@ -59,7 +59,7 @@ function PlatformResult({ platform, onView }: { platform: CompetitivePlatformSum
   const awaitingSync = platform.connected && platform.rating === null && platform.solved_count === null && platform.contest_count === null;
   const status = platform.connected ? awaitingSync ? "Awaiting sync" : null : "Not linked";
   const rating = platform.rating === null ? status ? "—" : "Unrated" : number.format(platform.rating);
-  const leetcodeBadge = platform.platform === "leetcode" ? leetcodeRank(platform.rating) : null;
+  const leetcodeBadge = platform.platform === "leetcode" ? leetcodeRank(platform.contest_top_percentage) : null;
   const ratingColor = ratingColorClass(platform.platform, platform.rating, platform.rank);
 
   return (

@@ -166,7 +166,7 @@ function buildPlatform(platform: PublicProfilePlatform): PublicPlatformView {
       : isKaggle
       ? (kaggleBestRank ? `#${formatNumber(kaggleBestRank.rank)}` : "—")
       : "—",
-    leetcodeRank: leetcodeRank(leetcode?.current_contest_rating),
+    leetcodeRank: leetcodeRank(leetcode?.contest_top_percentage),
     hasDetailedStats: Boolean(stats && (isKaggle ? kaggle?.has_data : true)),
   };
 }

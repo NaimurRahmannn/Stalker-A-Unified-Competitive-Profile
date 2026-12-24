@@ -214,7 +214,7 @@ function buildCompetitiveProgrammingJourney(
     stats: connected.flatMap((platform) => [
       { value: formatNumber(platform.rating, "Unrated"), label: `${platform.platform === "codeforces" ? "Codeforces" : platform.platform === "leetcode" ? "LeetCode" : "AtCoder"} rating` },
       platform.platform === "leetcode"
-        ? { value: leetcodeRank(platform.rating)?.name ?? "Unranked", label: "LC rank", leetcodeRank: leetcodeRank(platform.rating) }
+        ? { value: leetcodeRank(platform.contest_top_percentage)?.name ?? "Unranked", label: "LC rank", leetcodeRank: leetcodeRank(platform.contest_top_percentage) }
         : { value: platform.rank ?? "Unranked", label: `${platform.platform === "codeforces" ? "CF" : "AC"} rank` },
     ]),
     actionLabel: "View Programming Stats",

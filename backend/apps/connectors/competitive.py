@@ -83,6 +83,7 @@ def _platform_summary(platform: str, account: PlatformAccount | None) -> dict:
         "solved_count": None,
         "solved_count_complete": account is None,
         "contest_count": None,
+        "contest_top_percentage": None,
         "contest_label": (
             "Contests" if platform == PlatformAccount.Platform.CODEFORCES
             else "Rated contests"
@@ -156,6 +157,7 @@ def _platform_summary(platform: str, account: PlatformAccount | None) -> dict:
             "solved_count": stats.solved_total,
             "solved_count_complete": stats.problem_stats_complete,
             "contest_count": stats.attended_contest_count,
+            "contest_top_percentage": stats.contest_top_percentage,
             "problem_breakdown": {
                 "easy": stats.solved_easy,
                 "medium": stats.solved_medium,

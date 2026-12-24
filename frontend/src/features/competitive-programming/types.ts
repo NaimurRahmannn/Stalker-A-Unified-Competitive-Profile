@@ -272,6 +272,7 @@ export type CompetitivePlatformSummary = {
   solved_count_complete: boolean;
   contest_count: number | null;
   contest_label: "Contests" | "Rated contests";
+  contest_top_percentage: number | null;
   accepted_submission_count: number | null;
   accepted_submission_count_complete: boolean;
 };

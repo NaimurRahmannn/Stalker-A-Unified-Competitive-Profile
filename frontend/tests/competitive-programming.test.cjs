@@ -66,7 +66,7 @@ const atcoder = {
 const leetcode = { ...emptyHistory, platform: "leetcode", account: null };
 const unsyncedMetrics = {
   rating: null, max_rating: null, rank: null, solved_count: null,
-  solved_count_complete: false, contest_count: null, contest_label: "Rated contests",
+  solved_count_complete: false, contest_count: null, contest_label: "Rated contests", contest_top_percentage: null,
   accepted_submission_count: null, accepted_submission_count_complete: false,
   problem_breakdown: null, data_updated_at: null,
 };
@@ -247,18 +247,18 @@ test("the rating chart and cached analytics remain usable through a failed sync 
   assert.deepEqual(syncCalls, [codeforcesAccount.id]);
 });
 
-test("LeetCode ranks follow the rating cut-offs", () => {
+test("LeetCode ranks follow the top percentage", () => {
   const { leetcodeRank } = require("../src/features/competitive-programming/leetcode-rank.ts");
   const { LeetCodeRankBadge } = require("../src/features/competitive-programming/components/leetcode-rank-badge.tsx");
   const { renderToStaticMarkup } = require("react-dom/server");
   const cases = [
-    [null, undefined], [undefined, undefined], [1785, undefined], [1853.4, undefined],
-    [1853.5, "Knight"], [1854, "Knight"], [2123, "Knight"], [2124, "Guardian"], [3000, "Guardian"],
+    [null, undefined], [undefined, undefined], [100, undefined], [25.01, undefined],
+    [25, "Knight"], [9.2, "Knight"], [5.01, "Knight"], [5, "Guardian"], [0.1, "Guardian"],
   ];
-  for (const [rating, name] of cases) assert.equal(leetcodeRank(rating)?.name, name, String(rating));
+  for (const [percentage, name] of cases) assert.equal(leetcodeRank(percentage)?.name, name, String(percentage));
 
-  const badge = (rating) => renderToStaticMarkup(React.createElement(LeetCodeRankBadge, { rank: leetcodeRank(rating) }));
-  assert.equal(badge(1785), "");
-  assert.match(badge(1900), /top 25%, rated 1,854 or higher.*Knight<\/span>/);
-  assert.match(badge(2200), /top 5%, rated 2,124 or higher.*Guardian<\/span>/);
+  const badge = (percentage) => renderToStaticMarkup(React.createElement(LeetCodeRankBadge, { rank: leetcodeRank(percentage) }));
+  assert.equal(badge(40), "");
+  assert.match(badge(9.2), /top 25% of contest participants.*Knight<\/span>/);
+  assert.match(badge(3), /top 5% of contest participants.*Guardian<\/span>/);
 });

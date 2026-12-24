@@ -11,7 +11,7 @@ export function LeetCodePerformanceCard({ account, stats, onSync, isSyncing, coo
   isSyncing: boolean;
   cooldownSeconds: number;
 }) {
-  const rank = leetcodeRank(stats?.current_contest_rating);
+  const rank = leetcodeRank(stats?.contest_top_percentage);
   const metrics = stats ? [
     { label: "Contest rating", value: stats.current_contest_rating === null ? "Unrated" : resultNumber.format(Math.round(stats.current_contest_rating)), badge: rank ? <LeetCodeRankBadge rank={rank} /> : undefined },
     { label: "Problems solved", value: `${resultNumber.format(stats.solved_total)}${stats.problem_stats_complete ? "" : "+"}` },
