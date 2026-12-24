@@ -16,6 +16,7 @@ import {
   ShieldCheck,
   Trophy,
   UserRound,
+  UserSearch,
   type LucideIcon,
 } from "lucide-react";
 import { StalkerBrand } from "@/components/shared/stalker-brand";
@@ -29,6 +30,7 @@ export type DashboardSidebarActiveItem =
   | "datathon"
   | "platforms"
   | "contests"
+  | "people"
   | "public-profile"
   | "settings";
 
@@ -42,6 +44,7 @@ type SidebarItem = {
 const overviewItems: SidebarItem[] = [
   { id: "overview", label: "Overview", href: "/dashboard", icon: LayoutGrid },
   { id: "contests", label: "Contest calendar", href: "/contests", icon: CalendarDays },
+  { id: "people", label: "Find people", href: "/people", icon: UserSearch },
 ];
 
 const resultItems: SidebarItem[] = [
