@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { DashboardShell, PageBody, PageHeader, tabClass, tabListClass } from "@/components/layout/dashboard-shell";
+import { ContestRecords } from "@/features/contests/components/contest-records";
 import { syncPlatformAccount } from "@/features/platforms/api";
 import { useAuth } from "@/hooks/use-auth";
 import { getApiErrorMessage } from "@/lib/utils";
@@ -18,13 +19,14 @@ import { CodeforcesAnalyticsView } from "./codeforces-analytics-view";
 import { CompetitiveOverview } from "./competitive-overview";
 import { LeetCodeAnalyticsView } from "./leetcode-analytics-view";
 
-type Tab = "overview" | CompetitivePlatform;
+type Tab = "overview" | CompetitivePlatform | "contests";
 
 const tabs: readonly { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "codeforces", label: competitivePlatforms.codeforces.name },
   { id: "atcoder", label: competitivePlatforms.atcoder.name },
   { id: "leetcode", label: competitivePlatforms.leetcode.name },
+  { id: "contests", label: "Contests" },
 ];
 
 const heading = (
@@ -122,8 +124,8 @@ export function CompetitiveProgrammingPageContent() {
   const [leetcode, setLeetCode] = useState<LeetCodeAnalyticsResponse | null>(null);
   const [errors, setErrors] = useState<Partial<Record<Tab, string>>>({});
   const [isLoading, setIsLoading] = useState(true);
-  const [syncing, setSyncing] = useState<Tab | null>(null);
-  const [cooldowns, setCooldowns] = useState<Record<Exclude<Tab, "overview">, number>>({ codeforces: 0, atcoder: 0, leetcode: 0 });
+  const [syncing, setSyncing] = useState<CompetitivePlatform | null>(null);
+  const [cooldowns, setCooldowns] = useState<Record<CompetitivePlatform, number>>({ codeforces: 0, atcoder: 0, leetcode: 0 });
 
   const loadAnalytics = useCallback(async () => {
     const results = await Promise.allSettled([getCompetitiveProgrammingOverview(), getCodeforcesAnalytics(), getAtCoderAnalytics(), getLeetCodeAnalytics()]);
@@ -177,7 +179,7 @@ export function CompetitiveProgrammingPageContent() {
     return () => window.clearInterval(interval);
   }, [cooldowns]);
 
-  const handleSync = async (platform: Exclude<Tab, "overview">) => {
+  const handleSync = async (platform: CompetitivePlatform) => {
     const account = platform === "codeforces" ? codeforces?.account : platform === "atcoder" ? atcoder?.account : leetcode?.account;
     if (!account || syncing || cooldowns[platform] > 0) return;
     setSyncing(platform);
@@ -210,7 +212,7 @@ export function CompetitiveProgrammingPageContent() {
       <PageBody>
         <PageTabs tab={tab} onTabChange={setTab} />
         <div id="cp-active-panel" role="tabpanel" aria-labelledby={`cp-tab-${tab}`} aria-busy={pending} tabIndex={0} className="mt-5 min-w-0 sm:mt-7">
-          {pending ? <LoadingState /> : (
+          {pending ? <LoadingState /> : tab === "contests" ? <ContestRecords domain="competitive_programming" /> : (
             <>
               {error ? (
                 <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">

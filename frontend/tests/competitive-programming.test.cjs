@@ -120,6 +120,7 @@ Module._load = function (request, parent, ...rest) {
   }
   if (request === "next/navigation") return { useRouter: () => router };
   if (request === "@/hooks/use-auth") return { useAuth: () => ({ user, isLoading: false }) };
+  if (request === "@/features/contests/components/contest-records") return { ContestRecords: ({ domain }) => React.createElement("p", null, `Contests for ${domain}`) };
   if (request === "@/features/platforms/api") return { syncPlatformAccount: (id) => syncAccount(id) };
   if (request === "../api" && parent?.filename.endsWith("competitive-programming-page-content.tsx")) {
     return {
@@ -187,6 +188,10 @@ test("overview distinguishes known totals and platform states while opening anal
   const atcoderTab = assertActiveTab("atcoder");
   assert.equal(document.activeElement, atcoderTab);
   await act(async () => atcoderTab.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+  const contestsTab = assertActiveTab("contests");
+  assert.equal(document.activeElement, contestsTab);
+  assert.match(panel().textContent, /Contests for competitive_programming/);
+  await act(async () => contestsTab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
   const leetcodeTab = assertActiveTab("leetcode");
   assert.equal(document.activeElement, leetcodeTab);
   assert.ok(panel().querySelector('a[href="/platforms"]'));
