@@ -8,8 +8,7 @@ import {
   LogOut, Mail, SlidersHorizontal, Trash2, UserRound, type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
-import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
+import { DashboardShell, PageBody, PageHeader } from "@/components/layout/dashboard-shell";
 import { updateUserProfile } from "@/features/auth/api";
 import type { User } from "@/features/auth/types";
 import { categoryLabels } from "@/features/dashboard/contest-categories";
@@ -23,7 +22,7 @@ function Row({ icon: Icon, title, detail, children }: {
   icon: LucideIcon; title: string; detail: string; children: ReactNode;
 }) {
   return <div className={s.row}>
-    <Icon size={20} aria-hidden />
+    <span className={s.icon}><Icon size={18} aria-hidden /></span>
     <div><h3>{title}</h3><p>{detail}</p></div>
     {children}
   </div>;
@@ -54,31 +53,35 @@ function General({ user, open }: { user: User; open: (action: Action) => void })
     <div className={s.card}>
       <Portrait user={user} />
     </div>
-    <section className={s.card}>
+    <section className={s.section}>
       <h2>Preferences</h2>
-      <Row icon={user.profile_public ? Globe2 : LockKeyhole} title="Public profile"
-        detail={user.profile_public ? "Anyone with your link can view your profile and published projects." : "Only you can view your profile and portfolio."}>
-        <button type="button" role="switch" aria-label="Public profile" aria-checked={user.profile_public}
-          className={s.toggle} disabled={saving} onClick={() => save("profile_public", String(!user.profile_public))} />
-      </Row>
-      <Row icon={CalendarDays} title="Contest calendar" detail="Choose the category that opens first.">
-        <select aria-label="Default contest category" value={user.calendar_category} disabled={saving}
-          onChange={event => save("calendar_category", event.target.value)}>
-          {Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-        </select>
-      </Row>
-      <Row icon={Link2} title="Connected platforms" detail="Manage your handles and sync competition results.">
-        <Link className={s.button} href="/platforms">Manage platforms <ChevronRight size={15} /></Link>
-      </Row>
+      <div className={s.card}>
+        <Row icon={user.profile_public ? Globe2 : LockKeyhole} title="Public profile"
+          detail={user.profile_public ? "Anyone with your link can view your profile and published projects." : "Only you can view your profile and portfolio."}>
+          <button type="button" role="switch" aria-label="Public profile" aria-checked={user.profile_public}
+            className={s.toggle} disabled={saving} onClick={() => save("profile_public", String(!user.profile_public))} />
+        </Row>
+        <Row icon={CalendarDays} title="Contest calendar" detail="Choose the category that opens first.">
+          <select aria-label="Default contest category" value={user.calendar_category} disabled={saving}
+            onChange={event => save("calendar_category", event.target.value)}>
+            {Object.entries(categoryLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </Row>
+        <Row icon={Link2} title="Connected platforms" detail="Manage your handles and sync competition results.">
+          <Link className={s.button} href="/platforms">Manage platforms <ChevronRight size={15} /></Link>
+        </Row>
+      </div>
     </section>
-    <section className={s.card}>
+    <section className={s.section}>
       <h2>Security</h2>
-      <Row icon={KeyRound} title="Password" detail="Changing your password signs you out on other devices.">
-        <button className={s.button} disabled={saving} onClick={() => open("password")}>Change password</button>
-      </Row>
-      <Row icon={LogOut} title="Current session" detail="Sign out of STALKER on this browser.">
-        <button className={s.button} disabled={saving} onClick={() => { logout(); router.replace("/login"); }}>Log out</button>
-      </Row>
+      <div className={s.card}>
+        <Row icon={KeyRound} title="Password" detail="Changing your password signs you out on other devices.">
+          <button className={s.button} disabled={saving} onClick={() => open("password")}>Change password</button>
+        </Row>
+        <Row icon={LogOut} title="Current session" detail="Sign out of STALKER on this browser.">
+          <button className={s.danger} disabled={saving} onClick={() => { logout(); router.replace("/login"); }}>Log out</button>
+        </Row>
+      </div>
     </section>
   </>;
 }
@@ -94,35 +97,34 @@ export function Settings({ profile = false }: { profile?: boolean }) {
 
   if (isLoading || !user) return <main className="grid min-h-screen place-items-center" role="status">Loading settings…</main>;
 
-  return <div className="grid min-h-screen bg-white text-sidebar-ink lg:grid-cols-[256px_minmax(0,1fr)]">
-    <aside className="hidden lg:sticky lg:top-0 lg:block lg:h-dvh lg:overflow-y-auto lg:border-r lg:border-sidebar-rule">
-      <DashboardSidebar activeItem="settings" />
-    </aside>
-    <div className="min-w-0">
-      <DashboardMobileNav activeItem="settings" />
-      <main className={s.page}>
-        <header>
-          <h1>{profile ? "Profile settings" : "Settings"}</h1>
-          <Link href={"/profile/" + encodeURIComponent(user.username)}>View profile <ArrowUpRight size={16} /></Link>
-        </header>
+  return <DashboardShell activeItem="settings">
+    <PageHeader title={profile ? "Profile" : "Settings"} accent={profile ? "settings" : undefined}>
+      <Link href={"/profile/" + encodeURIComponent(user.username)} className="ui-button ui-button-lg ui-button-secondary">
+        View profile <ArrowUpRight size={16} aria-hidden />
+      </Link>
+    </PageHeader>
+    <PageBody>
+      <div className={s.page}>
         <nav aria-label="Settings">
           <Link href="/settings" aria-current={!profile ? "page" : undefined}><SlidersHorizontal size={17} />General</Link>
           <Link href="/settings/profile" aria-current={profile ? "page" : undefined}><UserRound size={17} />Profile &amp; account</Link>
         </nav>
         {profile ? <>
           <ProfileEditor user={user} key={user.id} />
-          <section className={s.card}>
+          <section className={s.section}>
             <h2>Account</h2>
-            <Row icon={Mail} title="Email address" detail={user.email}>
-              <button className={s.button} onClick={() => setAction("email")}>Change email</button>
-            </Row>
-            <Row icon={Trash2} title="Delete account" detail="Permanently delete your profile, results and projects from STALKER.">
-              <button className={s.danger} onClick={() => setAction("delete")}>Delete account</button>
-            </Row>
+            <div className={s.card}>
+              <Row icon={Mail} title="Email address" detail={user.email}>
+                <button className={s.button} onClick={() => setAction("email")}>Change email</button>
+              </Row>
+              <Row icon={Trash2} title="Delete account" detail="Permanently delete your profile, results and projects from STALKER.">
+                <button className={s.danger} onClick={() => setAction("delete")}>Delete account</button>
+              </Row>
+            </div>
           </section>
         </> : <General user={user} open={setAction} />}
         {action && <AccountDialog user={user} action={action} close={() => setAction(null)} />}
-      </main>
-    </div>
-  </div>;
+      </div>
+    </PageBody>
+  </DashboardShell>;
 }
