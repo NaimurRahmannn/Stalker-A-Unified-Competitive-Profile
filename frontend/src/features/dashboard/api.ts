@@ -1,6 +1,7 @@
 import type { AtCoderRatingColor, CodeforcesStats, CTFTeamProfile } from "@/features/platforms/types";
 import type { CompetitiveOverviewSummary, CompetitivePlatformSummary } from "@/features/competitive-programming/types";
 import type { Overview as HackathonOverview } from "@/features/hackathons/types";
+import type { ContestOverview } from "@/features/contests/types";
 import type { KaggleOverviewResponse } from "@/features/datathons/types";
 import api from "@/lib/api";
 
@@ -79,6 +80,7 @@ export type DashboardResponse = {
   };
   hackathons: HackathonOverview;
   datathons?: KaggleOverviewResponse;
+  contests?: ContestOverview;
   activity_streak?: DashboardActivityStreak;
 };
 

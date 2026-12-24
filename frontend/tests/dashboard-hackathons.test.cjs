@@ -234,3 +234,18 @@ test("dashboard and profile display code track stats without userid in datathon 
   assert.equal(kagglePlatform.solved, "1 track active");
   assert.equal(kagglePlatform.hasDetailedStats, true);
 });
+
+test("added contests appear on their journey cards without changing platform results", () => {
+  const data = dashboard({ hackathons_attended: 0, projects_submitted: 0, achievements_recorded: 0, placements_recorded: 0 });
+  const rows = (contests) => Object.fromEntries(buildDashboardViewModel({ ...data, contests }).journeyItems
+    .map((item) => [item.title, item.stats.map(({ label, value }) => [label, value])]));
+  const before = rows(undefined);
+  const after = rows({
+    competitive_programming: { count: 3, best_rank: 12 },
+    ctf: { count: 1, best_rank: null },
+    datathon: { count: 0, best_rank: null },
+  });
+  assert.deepEqual(after["Competitive Programming"], [["Contests added", "3"], ["Best added rank", "#12"]]);
+  assert.deepEqual(after["CTF / Cybersecurity"], [["Contests added", "1"]]);
+  assert.deepEqual(after["Datathon / Data Science"], before["Datathon / Data Science"]);
+});

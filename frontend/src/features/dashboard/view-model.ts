@@ -18,6 +18,7 @@ import type { Overview as HackathonOverview } from "@/features/hackathons/types"
 import { ratingColorClass } from "@/features/competitive-programming/rating-colors";
 import { formatTier } from "@/features/datathons/formatters";
 import { kaggleTierColorClass } from "@/features/datathons/tier-colors";
+import type { ContestDomain, ContestOverview } from "@/features/contests/types";
 import type { KaggleOverviewResponse } from "@/features/datathons/types";
 import { formatDashboardPlatformName, getPlatformMark } from "./data";
 import type {
@@ -462,18 +463,33 @@ function buildHackathonJourneyItem(overview: HackathonOverview): JourneyItem {
   };
 }
 
+/** Contests the user added themselves, kept apart from the platform's own totals. */
+function withContests(item: JourneyItem, domain: ContestDomain, contests?: ContestOverview): JourneyItem {
+  const summary = contests?.[domain];
+  if (!summary?.count) return item;
+  return {
+    ...item,
+    stats: [
+      ...item.stats,
+      { value: formatNumber(summary.count, "0"), label: "Contests added" },
+      ...(summary.best_rank === null ? [] : [{ value: `#${formatNumber(summary.best_rank, "")}`, label: "Best added rank" }]),
+    ],
+  };
+}
+
 function buildJourneyItems(
   platforms: DashboardPlatform[],
   competitivePlatforms: CompetitivePlatformSummary[],
   summary: CompetitiveOverviewSummary,
   hackathons: HackathonOverview,
   datathons?: KaggleOverviewResponse | null,
+  contests?: ContestOverview,
 ): JourneyItem[] {
   return [
-    buildCompetitiveProgrammingJourney(competitivePlatforms, summary),
-    buildCTFJourneyItem(platforms),
+    withContests(buildCompetitiveProgrammingJourney(competitivePlatforms, summary), "competitive_programming", contests),
+    withContests(buildCTFJourneyItem(platforms), "ctf", contests),
     buildHackathonJourneyItem(hackathons),
-    buildDatathonJourneyItem(platforms, datathons),
+    withContests(buildDatathonJourneyItem(platforms, datathons), "datathon", contests),
   ];
 }
 
@@ -532,6 +548,7 @@ export function buildDashboardViewModel(
       dashboard.competitive_programming.summary,
       dashboard.hackathons,
       dashboard.datathons,
+      dashboard.contests,
     ),
     profileProgress: profileCompletion.progress,
     profileChecklist: profileCompletion.checklist,
