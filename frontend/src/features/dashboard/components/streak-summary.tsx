@@ -1,16 +1,16 @@
 import Link from "next/link";
-import { ArrowRight, Flame } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import type { DashboardActivityDay, DashboardActivityStreak } from "../api";
 
 const weekdayLabels = ["Mon", "", "Wed", "", "Fri", "", "Sun"];
 const calendarDays = 12 * weekdayLabels.length;
 const emptyCell = "border-dashed border-slate-300 bg-slate-50";
 const submissionLevels = [
-  { maximum: 0, color: "border-slate-300 bg-slate-200" },
-  { maximum: 1, color: "border-teal-200 bg-teal-100" },
-  { maximum: 3, color: "border-teal-300 bg-teal-200" },
-  { maximum: 7, color: "border-teal-600 bg-teal-500" },
-  { maximum: Infinity, color: "border-teal-800 bg-teal-800" },
+  { maximum: 0, color: "border-[#e4e7e8] bg-[#edf0f2]" },
+  { maximum: 1, color: "border-[#b4e8c9] bg-[#beefd0]" },
+  { maximum: 3, color: "border-[#6ed098] bg-[#73d99d]" },
+  { maximum: 7, color: "border-[#24ac64] bg-[#26b96a]" },
+  { maximum: Infinity, color: "border-[#087c46] bg-[#087c46]" },
 ];
 const sourceNames = { codeforces: "Codeforces", atcoder: "AtCoder", leetcode: "LeetCode" };
 const dayFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeZone: "UTC" });
@@ -42,9 +42,9 @@ function CalendarCell({ day, asOf }: { day?: DashboardActivityDay; asOf?: string
 
 function StreakDays({ label, days, partial }: { label: string; days: number | null; partial: boolean }) {
   return (
-    <div className="min-w-0 px-4 py-3">
+    <div className="min-w-0 px-5 py-4">
       <dt className="text-xs font-medium leading-5 text-slate-600">{label}</dt>
-      <dd className="mt-1 font-mono text-xl leading-7 text-slate-700">
+      <dd className="mt-1 font-display text-2xl font-medium leading-8 tracking-[-0.03em] text-slate-950">
         {days === null ? (
           <>
             <span aria-hidden="true">—</span>
@@ -73,19 +73,17 @@ export function StreakSummary({ streak }: { streak?: DashboardActivityStreak }) 
   const needsSync = Boolean(streak && streak.status !== "ready");
 
   return (
-    <section aria-labelledby="streak-summary-heading" className="min-w-0 overflow-hidden rounded-lg border border-slate-300 bg-white">
-      <header className="flex items-center justify-between gap-3 bg-[#182a30] px-4 py-3 text-white">
-        <h2 id="streak-summary-heading" className="text-sm font-semibold">Streak Summary</h2>
-        <Flame aria-hidden="true" className="size-4 shrink-0 text-teal-200" />
-      </header>
-      <figure className="px-3 py-3">
-        <figcaption className="text-xs font-semibold text-slate-800">12-week activity calendar</figcaption>
+    <section aria-labelledby="streak-summary-heading" className="min-w-0">
+      <h2 id="streak-summary-heading" className="mb-3 font-display text-xl font-semibold tracking-[-0.02em] text-slate-950">Streak summary</h2>
+      <div className="overflow-hidden rounded-xl border border-card-rule bg-white">
+      <figure className="px-5 py-5">
+        <figcaption className="text-sm font-semibold text-slate-950">12-week activity calendar</figcaption>
         {streak?.sources.length ? (
-          <p className="mt-1 text-[11px] leading-4 text-slate-600">
+          <p className="mt-1 text-[13px] leading-5 text-slate-600">
             {streak.sources.map((source) => sourceNames[source]).join(", ")} · {streak.timezone}
           </p>
         ) : null}
-        <div className="mt-2 grid max-w-72 grid-flow-col grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] grid-rows-7 items-center gap-[3px]">
+        <div className="mt-4 grid grid-flow-col grid-cols-[1.75rem_repeat(12,minmax(0,1fr))] grid-rows-7 items-center gap-1">
           {weekdayLabels.map((label, day) => (
             <span key={day} aria-hidden="true" className="font-mono text-[10px] leading-none text-slate-600">{label}</span>
           ))}
@@ -94,7 +92,7 @@ export function StreakSummary({ streak }: { streak?: DashboardActivityStreak }) 
           ))}
         </div>
         {hasActivityData ? (
-          <p className="mt-2 flex flex-wrap items-center gap-1 text-[10px] leading-4 text-slate-600">
+          <p className="mt-3 flex flex-wrap items-center gap-1.5 text-xs leading-5 text-slate-600">
             <span>Fewer</span>
             {submissionLevels.map(({ maximum, color }) => (
               <span key={maximum} aria-hidden="true" className={`size-2.5 rounded-[2px] border ${color}`} />
@@ -115,14 +113,15 @@ export function StreakSummary({ streak }: { streak?: DashboardActivityStreak }) 
         <StreakDays label="Current streak" days={streak?.current_streak ?? null} partial={partial} />
         <StreakDays label="Longest streak" days={streak?.longest_streak ?? null} partial={partial} />
       </dl>
-      <div className="border-t border-slate-200 bg-slate-50 px-4 py-1">
+      <div className="border-t border-slate-200 bg-panel px-5 py-1">
         <Link
           href={needsSync ? "/platforms" : "/competitive-programming"}
-          className="inline-flex min-h-10 items-center gap-2 rounded-sm text-xs font-semibold text-teal-800 underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-800"
+          className="inline-flex min-h-10 items-center gap-2 rounded-sm text-sm font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {needsSync ? "Connect or sync platforms" : "View programming activity"}
           <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
         </Link>
+      </div>
       </div>
     </section>
   );
