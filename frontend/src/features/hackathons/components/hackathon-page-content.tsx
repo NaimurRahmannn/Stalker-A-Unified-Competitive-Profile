@@ -4,8 +4,7 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Reac
 import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
-import { DashboardSidebar } from "@/components/layout/dashboard-sidebar";
-import { DashboardMobileNav } from "@/components/layout/dashboard-mobile-nav";
+import { DashboardShell, PageBody, PageHeader, tabClass, tabListClass } from "@/components/layout/dashboard-shell";
 import { useAuth } from "@/hooks/use-auth";
 import { getApiErrorMessage } from "@/lib/utils";
 import { hackathonApi } from "../api";
@@ -26,7 +25,7 @@ const portfolioTabs: readonly { id: PortfolioTab; label: string }[] = [
 const countFormat = new Intl.NumberFormat();
 const eventMonth = new Intl.DateTimeFormat(undefined, { month: "short", year: "numeric", timeZone: "UTC" });
 const eventDate = new Intl.DateTimeFormat(undefined, { dateStyle: "long", timeZone: "UTC" });
-const outlineAction = "inline-flex min-h-9 items-center justify-center gap-2 rounded-sm border border-sidebar-rule px-3 text-xs font-semibold hover:enabled:border-sidebar-ink hover:enabled:bg-[#f5f5ef]";
+const outlineAction = "inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border border-card-rule px-3 text-xs font-semibold hover:enabled:border-primary hover:enabled:bg-panel";
 
 function PortfolioTabs({ tab, onChange }: { tab: PortfolioTab; onChange: (tab: PortfolioTab) => void }) {
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -54,7 +53,7 @@ function PortfolioTabs({ tab, onChange }: { tab: PortfolioTab; onChange: (tab: P
   }
 
   return (
-    <div role="tablist" aria-label="Hackathon portfolio" className="flex flex-wrap gap-x-6 border-b border-sidebar-rule sm:gap-x-8">
+    <div role="tablist" aria-label="Hackathon portfolio" className={tabListClass}>
       {portfolioTabs.map(({ id, label }, index) => (
         <button
           key={id}
@@ -66,7 +65,7 @@ function PortfolioTabs({ tab, onChange }: { tab: PortfolioTab; onChange: (tab: P
           aria-selected={tab === id}
           onClick={() => onChange(id)}
           onKeyDown={(event) => moveTab(event, index)}
-          className="min-h-11 border-b-2 border-transparent py-2 text-sm font-medium text-sidebar-muted hover:border-sidebar-rule hover:text-sidebar-ink focus-visible:outline-offset-1 aria-selected:border-sidebar-ink aria-selected:font-semibold aria-selected:text-sidebar-ink sm:min-h-12"
+          className={tabClass}
         >
           {label}
         </button>
@@ -84,11 +83,11 @@ function PortfolioSummary({ overview }: { overview: Overview }) {
   ] as const;
 
   return (
-    <dl aria-label="Hackathon portfolio totals" className="mb-5 grid grid-cols-2 gap-px border border-sidebar-rule bg-sidebar-rule sm:mb-7 sm:grid-cols-4">
+    <dl aria-label="Hackathon portfolio totals" className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-card-rule bg-card-rule sm:mb-7 sm:grid-cols-4">
       {metrics.map(([label, value]) => (
-        <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-2 bg-[#f5f5ef] px-3 py-4 sm:px-5 sm:py-5">
+        <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-2 bg-panel px-3 py-4 sm:px-5 sm:py-5">
           <dt className="text-xs font-medium leading-snug text-sidebar-muted sm:text-sm">{label}</dt>
-          <dd className="font-mono text-xl font-semibold leading-none tracking-tight tabular-nums sm:text-2xl lg:text-3xl">{countFormat.format(value)}</dd>
+          <dd className="font-display text-2xl font-medium leading-tight tracking-[-0.03em] lg:text-[2.125rem]">{countFormat.format(value)}</dd>
         </div>
       ))}
     </dl>
@@ -130,38 +129,38 @@ function EventRecord({ event, expanded, onToggle, children }: {
 
   return (
     <li className="min-w-0">
-      <div className={`grid grid-cols-[4.1rem_minmax(0,1fr)] gap-x-3 py-3.5 sm:grid-cols-[5.25rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-5 sm:py-4 ${expanded ? "bg-[#f9f9f6]" : ""}`}>
-        <div className="border-r border-sidebar-rule pr-2 pl-2.5 sm:px-3">
+      <div className={`grid grid-cols-[4.5rem_minmax(0,1fr)] gap-x-4 px-4 py-4 sm:grid-cols-[5.25rem_minmax(0,1fr)_auto] sm:items-center sm:gap-x-6 sm:px-6 sm:py-5 ${expanded ? "bg-panel" : ""}`}>
+        <div className="self-start rounded-lg bg-panel-strong px-1.5 py-3 text-center">
           {start ? (
             <time dateTime={event.start_date ?? undefined} title={eventDate.format(start)} className="block font-mono text-sidebar-muted">
-              <span className="block text-xl font-semibold leading-none text-sidebar-ink sm:text-2xl">{String(start.getUTCDate()).padStart(2, "0")}</span>
-              <span className="mt-1 block text-[10px] leading-4">{eventMonth.format(start)}</span>
+              <span className="block font-display text-2xl font-medium leading-none tracking-[-0.03em] text-primary sm:text-3xl">{String(start.getUTCDate()).padStart(2, "0")}</span>
+              <span className="mt-1 block text-xs leading-4">{eventMonth.format(start)}</span>
             </time>
           ) : <span className="block py-1 font-mono text-[10px] leading-4 text-sidebar-muted">Date not set</span>}
         </div>
         <div className="min-w-0 pr-2.5 sm:pr-0">
-          <h3 className="text-sm font-semibold leading-snug [overflow-wrap:anywhere] sm:text-base">{event.name}</h3>
+          <h3 className="font-display text-base font-semibold leading-snug tracking-[-0.01em] [overflow-wrap:anywhere] sm:text-lg">{event.name}</h3>
           <p className="mt-1 text-xs leading-5 text-sidebar-muted [overflow-wrap:anywhere]">{details.join(" · ")}</p>
           <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-sidebar-muted">
-            <span className={`font-semibold capitalize ${status === "submitted" ? "text-[#44582a]" : "text-sidebar-ink"}`}>{status || "No participation"}</span>
+            <span className={`font-semibold capitalize ${status === "submitted" ? "text-success" : status ? "text-primary" : "text-sidebar-ink"}`}>{status || "No participation"}</span>
             <span>{event.submissions.length} submission{event.submissions.length === 1 ? "" : "s"}</span>
             <span>{event.achievements.length} achievement{event.achievements.length === 1 ? "" : "s"}</span>
           </div>
         </div>
-        <div className="col-start-2 mt-2 justify-self-start sm:col-start-3 sm:mt-0 sm:mr-3 sm:justify-self-end">
+        <div className="col-start-2 mt-2 justify-self-start sm:col-start-3 sm:mt-0 sm:justify-self-end">
           <button
             type="button"
             onClick={onToggle}
             aria-expanded={expanded}
             aria-controls={expanded ? `hackathon-detail-${event.id}` : undefined}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold hover:underline hover:underline-offset-4"
+            className="ui-button ui-button-lg ui-button-outline"
           >
             {expanded ? "Hide details" : "View & manage"}
             <ChevronDown aria-hidden="true" className={`size-3.5 shrink-0 ${expanded ? "rotate-180" : ""}`} />
           </button>
         </div>
       </div>
-      {expanded ? <div id={`hackathon-detail-${event.id}`} className="min-w-0 bg-[#f9f9f6] px-2.5 pt-1 pb-3 sm:px-3">{children}</div> : null}
+      {expanded ? <div id={`hackathon-detail-${event.id}`} className="min-w-0 bg-panel px-4 pt-1 pb-4 sm:px-6">{children}</div> : null}
     </li>
   );
 }
@@ -264,112 +263,97 @@ export function HackathonPageContent() {
   const pending = authLoading || !user || loading;
 
   return (
-    <main className="min-h-screen bg-sidebar-surface text-sidebar-ink">
-      <div className="mx-auto grid min-h-screen w-full grid-cols-1 overflow-x-clip lg:grid-cols-[256px_minmax(0,1fr)]">
-        <aside className="hidden bg-sidebar-surface lg:sticky lg:top-0 lg:block lg:h-dvh lg:self-start lg:overflow-y-auto lg:overscroll-y-contain lg:[scrollbar-width:thin] lg:border-r lg:border-sidebar-rule">
-          <DashboardSidebar activeItem="hackathon" />
-        </aside>
-        <div className="min-w-0">
-          <DashboardMobileNav activeItem="hackathon" />
-          <div className="mx-auto max-w-[76rem] px-4 pt-7 pb-10 sm:px-7 sm:pt-9 lg:px-9 lg:pt-12 xl:px-12">
-            <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b-2 border-sidebar-ink pb-4 sm:mb-7 sm:pb-5">
-              <h1 className="text-[2rem] font-semibold leading-none tracking-[-0.045em] sm:text-[2.75rem] lg:text-5xl">Hackathons</h1>
-              <button
-                ref={addButton}
-                type="button"
-                onClick={openAddForm}
-                disabled={pending}
-                className="inline-flex min-h-10 items-center gap-2 rounded-sm bg-sidebar-ink px-3 text-xs font-semibold text-white hover:enabled:bg-[#3c4234] sm:text-sm"
-              >
-                <Plus aria-hidden="true" className="size-4" />
-                Add Hackathon
-              </button>
-            </header>
-            {pending ? (
-              <p role="status" className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-6 text-sm text-sidebar-muted">Loading hackathons…</p>
-            ) : (
-              <>
-                {error ? (
-                  <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
-                    <p>{error}{overview ? " Showing the last loaded portfolio." : ""}</p>
-                    <button type="button" onClick={() => void refresh()} disabled={fetching} className={outlineAction + " bg-white"}>Retry</button>
-                  </div>
-                ) : null}
-                {overview ? <PortfolioSummary overview={overview} /> : null}
-                <PortfolioTabs tab={tab} onChange={selectTab} />
+    <DashboardShell activeItem="hackathon">
+      <PageHeader title="Hackathons">
+        <button ref={addButton} type="button" onClick={openAddForm} disabled={pending} className="ui-button ui-button-lg ui-button-primary">
+          <Plus aria-hidden="true" className="size-4" />
+          Add Hackathon
+        </button>
+      </PageHeader>
+      <PageBody>
+        {pending ? (
+          <p role="status" className="rounded-xl border border-card-rule bg-panel px-4 py-6 text-sm text-sidebar-muted">Loading hackathons…</p>
+        ) : (
+          <>
+            {error ? (
+              <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">
+                <p>{error}{overview ? " Showing the last loaded portfolio." : ""}</p>
+                <button type="button" onClick={() => void refresh()} disabled={fetching} className={outlineAction + " bg-white"}>Retry</button>
+              </div>
+            ) : null}
+            {overview ? <PortfolioSummary overview={overview} /> : null}
+            <PortfolioTabs tab={tab} onChange={selectTab} />
 
-                <section id="hackathon-panel-events" role="tabpanel" aria-labelledby="hackathon-tab-events" hidden={tab !== "events"} tabIndex={0} className="mt-5 min-w-0">
-                  {adding ? (
-                    <div ref={addForm} tabIndex={-1} className="mb-6">
-                      <HackathonEntryForm onCancel={closeAddForm} onSaved={entrySaved} />
+            <section id="hackathon-panel-events" role="tabpanel" aria-labelledby="hackathon-tab-events" hidden={tab !== "events"} tabIndex={0} className="mt-5 min-w-0">
+              {adding ? (
+                <div ref={addForm} tabIndex={-1} className="mb-6">
+                  <HackathonEntryForm onCancel={closeAddForm} onSaved={entrySaved} />
+                </div>
+              ) : null}
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em]">Your hackathons</h2>
+              <EventDiscoveryFilters filters={eventFilters} onChange={changeEventFilters} onReset={() => changeEventFilters(initialEventFilters)} />
+              {events ? (
+                <>
+                  <p role="status" className="my-3 text-[13px] text-sidebar-muted">
+                    {fetching ? "Updating results…" : `${countFormat.format(events.count)} matching hackathon${events.count === 1 ? "" : "s"}`}
+                  </p>
+                  {events.results.length ? (
+                    <ul role="list" className="divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule bg-white">
+                      {events.results.map((event) => (
+                        <EventRecord key={event.id} event={event} expanded={selected === event.id} onToggle={() => setSelected((current) => current === event.id ? null : event.id)}>
+                          {selected === event.id ? (
+                            <HackathonDetail event={event} projects={projects?.results ?? []} refresh={refresh} onDeleted={() => setSelected(null)} />
+                          ) : null}
+                        </EventRecord>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p className="rounded-xl border border-card-rule bg-panel px-4 py-5 text-sm text-sidebar-muted">No hackathons match these filters.</p>
+                  )}
+                </>
+              ) : null}
+              <PortfolioPagination page={eventPage} data={events} busy={fetching} label="Hackathon"
+                onPrevious={() => { setSelected(null); setEventPage((page) => page - 1); }}
+                onNext={() => { setSelected(null); setEventPage((page) => page + 1); }}
+              />
+            </section>
+
+            <section id="hackathon-panel-projects" role="tabpanel" aria-labelledby="hackathon-tab-projects" hidden={tab !== "projects"} tabIndex={0} className="mt-5 min-w-0">
+              <h2 className="font-display text-xl font-semibold tracking-[-0.02em]">Your projects</h2>
+              <p className="mt-1 max-w-prose text-xs leading-5 text-sidebar-muted">Published projects appear on your public profile. Hackathon participation has its own visibility setting.</p>
+              <ProjectDiscoveryFilters filters={projectFilters} onChange={changeProjectFilters} onReset={() => changeProjectFilters(initialProjectFilters)} />
+              {projects ? (
+                <>
+                  <p role="status" className="my-3 text-[13px] text-sidebar-muted">
+                    {fetching ? "Updating results…" : `${countFormat.format(projects.count)} matching project${projects.count === 1 ? "" : "s"}`}
+                  </p>
+                  {projects.results.length ? (
+                    <div className="divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule bg-white">
+                      {projects.results.map((project) => (
+                        <ProjectManagementCard key={project.id} project={project} onSaved={refresh} onEdit={() => setEditingProject(project.id)} onDelete={() => void deleteProject(project.id)} deleting={deletingProject === project.id}>
+                          {editingProject === project.id ? (
+                            <Editor resource="projects" record={project as unknown as Record<string, unknown>} onCancel={() => setEditingProject(null)} onSaved={async () => { setEditingProject(null); await refresh(); }} />
+                          ) : null}
+                        </ProjectManagementCard>
+                      ))}
                     </div>
-                  ) : null}
-                  <h2 className="text-lg font-semibold tracking-tight">Your hackathons</h2>
-                  <EventDiscoveryFilters filters={eventFilters} onChange={changeEventFilters} onReset={() => changeEventFilters(initialEventFilters)} />
-                  {events ? (
-                    <>
-                      <p role="status" className="my-3 font-mono text-[11px] text-sidebar-muted">
-                        {fetching ? "Updating results…" : `${countFormat.format(events.count)} matching hackathon${events.count === 1 ? "" : "s"}`}
-                      </p>
-                      {events.results.length ? (
-                        <ul role="list" className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
-                          {events.results.map((event) => (
-                            <EventRecord key={event.id} event={event} expanded={selected === event.id} onToggle={() => setSelected((current) => current === event.id ? null : event.id)}>
-                              {selected === event.id ? (
-                                <HackathonDetail event={event} projects={projects?.results ?? []} refresh={refresh} onDeleted={() => setSelected(null)} />
-                              ) : null}
-                            </EventRecord>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-5 text-sm text-sidebar-muted">No hackathons match these filters.</p>
-                      )}
-                    </>
-                  ) : null}
-                  <PortfolioPagination page={eventPage} data={events} busy={fetching} label="Hackathon"
-                    onPrevious={() => { setSelected(null); setEventPage((page) => page - 1); }}
-                    onNext={() => { setSelected(null); setEventPage((page) => page + 1); }}
-                  />
-                </section>
+                  ) : (
+                    <p className="rounded-xl border border-card-rule bg-panel px-4 py-5 text-sm text-sidebar-muted">No projects match these filters.</p>
+                  )}
+                </>
+              ) : null}
+              <PortfolioPagination
+                page={projectPage} data={projects} busy={fetching} label="Project"
+                onPrevious={() => setProjectPage((page) => page - 1)} onNext={() => setProjectPage((page) => page + 1)}
+              />
+            </section>
 
-                <section id="hackathon-panel-projects" role="tabpanel" aria-labelledby="hackathon-tab-projects" hidden={tab !== "projects"} tabIndex={0} className="mt-5 min-w-0">
-                  <h2 className="text-lg font-semibold tracking-tight">Your projects</h2>
-                  <p className="mt-1 max-w-prose text-xs leading-5 text-sidebar-muted">Published projects appear on your public profile. Hackathon participation has its own visibility setting.</p>
-                  <ProjectDiscoveryFilters filters={projectFilters} onChange={changeProjectFilters} onReset={() => changeProjectFilters(initialProjectFilters)} />
-                  {projects ? (
-                    <>
-                      <p role="status" className="my-3 font-mono text-[11px] text-sidebar-muted">
-                        {fetching ? "Updating results…" : `${countFormat.format(projects.count)} matching project${projects.count === 1 ? "" : "s"}`}
-                      </p>
-                      {projects.results.length ? (
-                        <div className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
-                          {projects.results.map((project) => (
-                            <ProjectManagementCard key={project.id} project={project} onSaved={refresh} onEdit={() => setEditingProject(project.id)} onDelete={() => void deleteProject(project.id)} deleting={deletingProject === project.id}>
-                              {editingProject === project.id ? (
-                                <Editor resource="projects" record={project as unknown as Record<string, unknown>} onCancel={() => setEditingProject(null)} onSaved={async () => { setEditingProject(null); await refresh(); }} />
-                              ) : null}
-                            </ProjectManagementCard>
-                          ))}
-                        </div>
-                      ) : (
-                        <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-5 text-sm text-sidebar-muted">No projects match these filters.</p>
-                      )}
-                    </>
-                  ) : null}
-                  <PortfolioPagination
-                    page={projectPage} data={projects} busy={fetching} label="Project"
-                    onPrevious={() => setProjectPage((page) => page - 1)} onNext={() => setProjectPage((page) => page + 1)}
-                  />
-                </section>
-
-                <section id="hackathon-panel-devpost" role="tabpanel" aria-labelledby="hackathon-tab-devpost" hidden={tab !== "devpost"} tabIndex={0} className="mt-5 min-w-0">
-                  {devpostOpened ? <DevpostIntegration onImported={refresh} /> : null}
-                </section>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-    </main>
+            <section id="hackathon-panel-devpost" role="tabpanel" aria-labelledby="hackathon-tab-devpost" hidden={tab !== "devpost"} tabIndex={0} className="mt-5 min-w-0">
+              {devpostOpened ? <DevpostIntegration onImported={refresh} /> : null}
+            </section>
+          </>
+        )}
+      </PageBody>
+    </DashboardShell>
   );
 }

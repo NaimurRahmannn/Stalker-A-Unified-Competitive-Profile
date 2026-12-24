@@ -7,7 +7,7 @@ import type { EventFilters, ProjectFilters } from "../types";
 export const initialProjectFilters: ProjectFilters = { search: "", source: "", visibility: "", technology: "", ordering: "newest" };
 export const initialEventFilters: EventFilters = { name: "", status: "", year: "", event_format: "", source: "", ordering: "newest" };
 
-const inputClass = "h-10 w-full min-w-0 rounded-sm border border-sidebar-rule bg-white px-2.5 text-sm font-normal text-sidebar-ink placeholder:text-sidebar-muted/80";
+const inputClass = "h-11.5 w-full min-w-0 rounded-lg border border-card-rule bg-white px-2.5 text-sm font-normal text-sidebar-ink placeholder:text-sidebar-muted/80";
 const labelClass = "flex min-w-0 flex-col gap-1 text-xs font-medium text-sidebar-muted";
 
 function SelectField({ label, value, options, onChange }: { label: string; value: string; options: Array<[string, string]>; onChange: (value: string) => void }) {
@@ -55,16 +55,16 @@ function FilterToolbar({ label, search, sort, active, resetLabel, onReset, child
           aria-expanded={expanded}
           aria-controls={id}
           onClick={() => setExpanded((value) => !value)}
-          className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-sidebar-rule px-2.5 text-xs font-semibold hover:border-sidebar-ink hover:bg-[#f5f5ef] sm:gap-2 sm:px-3"
+          className="inline-flex h-11.5 items-center justify-center gap-1.5 rounded-lg border border-card-rule px-2.5 text-xs font-semibold hover:border-primary hover:bg-panel sm:gap-2 sm:px-3"
         >
           More filters
           {active > 0 ? <span className="font-mono text-[11px] tabular-nums text-sidebar-muted">({active})</span> : null}
           <ChevronDown aria-hidden="true" className={`size-3.5 shrink-0 ${expanded ? "rotate-180" : ""}`} />
         </button>
       </div>
-      <div id={id} hidden={!expanded} className="mt-3 grid grid-cols-2 items-end gap-3 border-y border-sidebar-rule bg-[#f5f5ef] p-3 lg:grid-cols-5">
+      <div id={id} hidden={!expanded} className="mt-3 grid grid-cols-2 items-end gap-3 rounded-xl border border-card-rule bg-panel p-3 lg:grid-cols-5">
         {children}
-        <button type="button" onClick={onReset} className="min-h-10 justify-self-start rounded-sm border border-sidebar-rule bg-white px-2.5 py-1.5 text-left text-xs font-semibold hover:border-sidebar-ink">
+        <button type="button" onClick={onReset} className="min-h-11.5 justify-self-start rounded-lg border border-card-rule bg-white px-2.5 py-1.5 text-left text-xs font-semibold hover:border-primary">
           {resetLabel}
         </button>
       </div>

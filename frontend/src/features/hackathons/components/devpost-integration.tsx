@@ -20,9 +20,9 @@ import { ImportPreviewDetails } from "./import-preview-details";
 const accountFormSchema = z.object({ reference: devpostAccountSchema });
 type AccountValues = z.infer<typeof accountFormSchema>;
 
-const outlineAction = "inline-flex min-h-10 items-center justify-center gap-2 rounded-sm border border-sidebar-rule bg-white px-3 text-sm font-semibold text-sidebar-ink hover:border-sidebar-ink hover:bg-[#f5f5ef] disabled:opacity-45";
-const primaryAction = "inline-flex min-h-10 items-center justify-center gap-2 rounded-sm bg-sidebar-ink px-3 text-sm font-semibold text-white hover:bg-[#3d442f] disabled:opacity-45";
-const controlClass = "min-w-0 w-full rounded-sm border border-sidebar-rule bg-white px-3 py-2 text-sm text-sidebar-ink placeholder:text-sidebar-muted";
+const outlineAction = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-card-rule bg-white px-3 text-sm font-semibold text-sidebar-ink hover:border-primary hover:bg-panel disabled:opacity-45";
+const primaryAction = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-3 text-sm font-semibold text-white hover:bg-primary-hover disabled:opacity-45";
+const controlClass = "min-w-0 w-full rounded-lg border border-card-rule bg-white px-3 py-2 text-sm text-sidebar-ink placeholder:text-sidebar-muted";
 
 export function DevpostIntegration({ onImported }: { onImported: () => Promise<void> }) {
   const [account, setAccount] = useState<PlatformAccount | null>(null);
@@ -137,9 +137,9 @@ export function DevpostIntegration({ onImported }: { onImported: () => Promise<v
         </div>
       </header>
 
-      {error && <p role="alert" className="border-l-2 border-rose-800 bg-rose-50/60 px-3 py-2.5 text-sm text-rose-900 [overflow-wrap:anywhere]">{error}</p>}
+      {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 [overflow-wrap:anywhere]">{error}</p>}
       {loading ? <p role="status" className="text-sm text-sidebar-muted">Loading Devpost integration…</p> : <>
-        <section aria-labelledby="devpost-profile-heading" className="grid min-w-0 gap-4 border-y border-sidebar-rule py-4 sm:py-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-6">
+        <section aria-labelledby="devpost-profile-heading" className="grid min-w-0 gap-4 rounded-xl border border-card-rule bg-white p-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-6">
           <div className="min-w-0 space-y-1.5">
             <h3 id="devpost-profile-heading" className="font-semibold tracking-tight">Profile connection</h3>
             {account ? (
@@ -170,9 +170,9 @@ export function DevpostIntegration({ onImported }: { onImported: () => Promise<v
           <div className="min-w-0 space-y-7">
             {account && (
               <section aria-labelledby="devpost-import-heading" className="min-w-0">
-                <h3 id="devpost-import-heading" className="text-lg font-semibold tracking-tight">Import data</h3>
+                <h3 id="devpost-import-heading" className="font-display text-xl font-semibold tracking-[-0.02em]">Import data</h3>
                 <p className="mt-1.5 text-sm leading-6 text-sidebar-muted">Use the STALKER JSON v1 format. Imports can include up to 100 projects and 20 submissions per project, with a 1 MB document limit. Projects can be imported on their own.</p>
-                <div className="mt-4 space-y-3 border-y border-sidebar-rule bg-[#f5f5ef] p-3 sm:p-4">
+                <div className="mt-4 space-y-3 rounded-xl border border-card-rule bg-panel p-3 sm:p-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <label className={`${outlineAction} cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-sidebar-ink`}>
                       <Upload aria-hidden="true" className="size-4" />
@@ -193,7 +193,7 @@ export function DevpostIntegration({ onImported }: { onImported: () => Promise<v
 
             {preview && (
               <section aria-labelledby="devpost-preview-heading" className="min-w-0 border-t border-sidebar-rule pt-4">
-                <h3 id="devpost-preview-heading" className="text-lg font-semibold tracking-tight">Import preview</h3>
+                <h3 id="devpost-preview-heading" className="font-display text-xl font-semibold tracking-[-0.02em]">Import preview</h3>
                 <ImportPreviewDetails preview={preview} />
                 <label className="mt-4 flex items-start gap-2 text-sm leading-5 text-sidebar-ink">
                   <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} className="mt-0.5 size-4 shrink-0 accent-sidebar-ink" />
@@ -204,7 +204,7 @@ export function DevpostIntegration({ onImported }: { onImported: () => Promise<v
             )}
 
             {result && (
-              <div role="status" className="space-y-1 border-l-2 border-[#6f7c49] bg-[#f5f5ef] p-3 text-sm leading-5 text-sidebar-ink sm:p-4">
+              <div role="status" className="space-y-1 rounded-xl border border-card-rule bg-panel p-3 text-sm leading-5 text-sidebar-ink sm:p-4">
                 <h3 className="font-semibold">Import completed</h3>
                 <p className="font-mono text-xs tabular-nums">{result.created_count} created · {result.updated_count} updated · {result.skipped_count} skipped</p>
                 <p className="text-xs text-sidebar-muted">{result.result.events_created ?? 0} hackathons, {result.result.participations_created ?? 0} participations, and {result.result.submissions_created ?? 0} submissions created.</p>
@@ -216,9 +216,9 @@ export function DevpostIntegration({ onImported }: { onImported: () => Promise<v
           </div>
 
           <section aria-labelledby="devpost-history-heading" className="min-w-0">
-            <h3 id="devpost-history-heading" className="mb-3 text-lg font-semibold tracking-tight">Import history</h3>
+            <h3 id="devpost-history-heading" className="mb-3 font-display text-xl font-semibold tracking-[-0.02em]">Import history</h3>
             {history?.count ? (
-              <ol className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+              <ol className="divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule px-4">
                 {history.results.map((run) => (
                   <li key={run.id} className="space-y-1 py-3 text-xs leading-5">
                     <p className="font-semibold capitalize [overflow-wrap:anywhere]">{run.status} <span className="font-normal normal-case text-sidebar-muted">· {run.profile_handle}</span></p>
@@ -228,7 +228,7 @@ export function DevpostIntegration({ onImported }: { onImported: () => Promise<v
                   </li>
                 ))}
               </ol>
-            ) : <p className="border-y border-sidebar-rule py-3 text-sm text-sidebar-muted">No imports yet.</p>}
+            ) : <p className="rounded-xl border border-card-rule px-4 py-3 text-sm text-sidebar-muted">No imports yet.</p>}
             {history && (history.previous || history.next) && (
               <nav aria-label="Import history pages" className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-sidebar-muted">
                 <button type="button" disabled={!history.previous} onClick={() => setHistoryPage((page) => page - 1)} className={outlineAction}>Previous</button>
