@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { DashboardShell, PageBody, PageHeader, tabClass, tabListClass } from "@/components/layout/dashboard-shell";
+import { ContestRecords } from "@/features/contests/components/contest-records";
 import { listPlatformAccounts, syncPlatformAccount } from "@/features/platforms/api";
 import type { PlatformAccount } from "@/features/platforms/types";
 import { useAuth } from "@/hooks/use-auth";
@@ -12,11 +13,12 @@ import { getApiErrorMessage } from "@/lib/utils";
 import { CTFOverview } from "./ctf-overview";
 import { CTFtimeAnalyticsView } from "./ctftime-analytics-view";
 
-type Tab = "overview" | "ctftime";
+type Tab = "overview" | "ctftime" | "contests";
 
 const tabs: readonly { id: Tab; label: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "ctftime", label: "CTFtime" },
+  { id: "contests", label: "Contests" },
 ];
 
 const heading = (
@@ -30,17 +32,19 @@ const heading = (
 
 function PageTabs({ tab, onTabChange }: { tab: Tab; onTabChange: (tab: Tab) => void }) {
   function moveTab(event: KeyboardEvent<HTMLButtonElement>, current: Tab) {
+    const index = tabs.findIndex((item) => item.id === current);
+    const offset = event.key === "ArrowRight" ? 1 : -1;
     let next: Tab;
     switch (event.key) {
       case "ArrowRight":
       case "ArrowLeft":
-        next = current === "overview" ? "ctftime" : "overview";
+        next = tabs[(index + offset + tabs.length) % tabs.length].id;
         break;
       case "Home":
-        next = "overview";
+        next = tabs[0].id;
         break;
       case "End":
-        next = "ctftime";
+        next = tabs[tabs.length - 1].id;
         break;
       default:
         return;
@@ -176,7 +180,7 @@ export function CTFPageContent() {
       <PageBody>
         <PageTabs tab={tab} onTabChange={setTab} />
         <div id="ctf-active-panel" role="tabpanel" aria-labelledby={`ctf-tab-${tab}`} aria-busy={pending || isLoading} tabIndex={0} className="mt-5 min-w-0 sm:mt-7">
-          {pending ? <LoadingState /> : (
+          {pending ? <LoadingState /> : tab === "contests" ? <ContestRecords domain="ctf" /> : (
             <>
               {error ? (
                 <div role="alert" className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-900 sm:px-4">

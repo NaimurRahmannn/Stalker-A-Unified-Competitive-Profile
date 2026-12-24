@@ -74,6 +74,7 @@ Module._load = function (request, parent, ...rest) {
   }
   if (request === "next/navigation") return { useRouter: () => router };
   if (request === "@/hooks/use-auth") return { useAuth: () => ({ user, isLoading: false }) };
+  if (request === "@/features/contests/components/contest-records") return { ContestRecords: ({ domain }) => React.createElement("p", null, `Contests for ${domain}`) };
   if (request === "@/features/platforms/api") {
     return { listPlatformAccounts: () => listAccounts(), syncPlatformAccount: (id) => syncAccount(id) };
   }
@@ -126,7 +127,11 @@ test("overview shows the latest season and keyboard navigation retains sorted ra
   assert.deepEqual(results[0], ["2026", "—", "—", "0.00", "0.00"]);
 
   await act(async () => tab.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowLeft", bubbles: true })));
-  assert.equal(document.activeElement, assertActiveTab("overview"));
+  const overview = assertActiveTab("overview");
+  assert.equal(document.activeElement, overview);
+  await act(async () => overview.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true })));
+  assert.equal(document.activeElement, assertActiveTab("contests"));
+  assert.match(panel().textContent, /Contests for ctf/);
 });
 
 test("a failed CTFtime sync keeps cached team standings visible", async (t) => {
