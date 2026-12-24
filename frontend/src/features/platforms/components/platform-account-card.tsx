@@ -5,6 +5,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight, ChevronDown, Link2, RefreshCw, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { LeetCodeRankBadge } from "@/features/competitive-programming/components/leetcode-rank-badge";
+import { leetcodeRank, type LeetCodeRank } from "@/features/competitive-programming/leetcode-rank";
 import { ratingColorClass } from "@/features/competitive-programming/rating-colors";
 import { formatCTFPoints, formatCTFRank } from "@/features/ctf/rankings";
 import { getPlatformMark, platformLogoSrc } from "@/features/dashboard/data";
@@ -17,7 +19,7 @@ type PlatformAccountCardProps = {
   onDelete: (id: number) => Promise<void>;
 };
 
-type Stat = { label: string; value: string; color?: string };
+type Stat = { label: string; value: string; color?: string; leetcodeRank?: LeetCodeRank | null };
 
 const count = new Intl.NumberFormat("en");
 const rowActionClass = "min-h-11 px-3.5";
@@ -54,7 +56,7 @@ function accountFacts(account: PlatformAccount, rankings: CTFYearlyRanking[]): S
     return [
       { label: "Total solved", value: count.format(stats.solved_total) },
       { label: "Easy / Med / Hard", value: [stats.solved_easy, stats.solved_medium, stats.solved_hard].map((value) => count.format(value)).join(" / ") },
-      { label: "Contest rating", value: formatRating(stats.current_contest_rating === null ? null : Math.round(stats.current_contest_rating)) },
+      { label: "Contest rating", value: formatRating(stats.current_contest_rating === null ? null : Math.round(stats.current_contest_rating)), leetcodeRank: leetcodeRank(stats.current_contest_rating) },
       { label: "Contests", value: count.format(stats.attended_contest_count) },
     ];
   }
@@ -76,10 +78,13 @@ function AccountFacts({ facts, account }: { facts: Stat[]; account: PlatformAcco
   if (facts.length > 0) {
     return (
       <dl className="grid grid-cols-2 gap-x-3 gap-y-3 px-4 py-4 @min-[29rem]:grid-cols-4 sm:px-6">
-        {facts.map(({ label, value, color }) => (
+        {facts.map(({ label, value, color, leetcodeRank: rank }) => (
           <div key={label} className="min-w-0">
             <dt className="text-[13px] leading-4 text-sidebar-muted">{label}</dt>
-            <dd className={`mt-1.5 font-mono text-[15px] font-semibold tabular-nums capitalize [overflow-wrap:anywhere] ${color ?? ""}`}>{value}</dd>
+            <dd className={`mt-1.5 font-mono text-[15px] font-semibold tabular-nums capitalize [overflow-wrap:anywhere] ${color ?? ""}`}>
+              {value}
+              {rank ? <LeetCodeRankBadge rank={rank} className="ml-2" /> : null}
+            </dd>
           </div>
         ))}
       </dl>

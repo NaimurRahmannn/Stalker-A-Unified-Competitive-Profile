@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
+import { LeetCodeRankBadge } from "@/features/competitive-programming/components/leetcode-rank-badge";
 import { formatDashboardPlatformName, platformLogoSrc } from "../data";
 import type { JourneyItem } from "../types";
 
@@ -47,7 +48,9 @@ function JourneyCard({ item }: { item: JourneyItem }) {
             {item.stats.map((stat) => (
               <div key={stat.label} className="flex items-baseline justify-between gap-3 py-2.5 text-sm leading-5">
                 <dt className="min-w-0 break-words text-slate-600">{stat.label}</dt>
-                <dd className="max-w-[55%] shrink-0 break-words text-right font-mono tabular-nums text-slate-900">{stat.value}</dd>
+                <dd className="max-w-[55%] shrink-0 break-words text-right font-mono tabular-nums text-slate-900">
+                  {stat.leetcodeRank ? <LeetCodeRankBadge rank={stat.leetcodeRank} /> : stat.value}
+                </dd>
               </div>
             ))}
           </dl>

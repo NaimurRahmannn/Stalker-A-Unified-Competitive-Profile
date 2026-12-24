@@ -1,4 +1,5 @@
 import type { LucideIcon } from "lucide-react";
+import type { LeetCodeRank } from "@/features/competitive-programming/leetcode-rank";
 
 export type MetricAccent = "green" | "blue" | "purple" | "orange" | "cyan";
 export type WidgetAccent = MetricAccent | "slate";
@@ -11,6 +12,7 @@ export type JourneyItem = {
   stats: Array<{
     value: string;
     label: string;
+    leetcodeRank?: LeetCodeRank | null;
   }>;
   platformMarks?: PlatformMark[];
   platformLabel?: string;

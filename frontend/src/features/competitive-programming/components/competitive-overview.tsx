@@ -3,7 +3,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { overviewActivity } from "../adapters";
 import { competitivePlatforms, type CompetitivePlatform } from "../platforms";
+import { leetcodeRank } from "../leetcode-rank";
 import { ratingColorClass } from "../rating-colors";
+import { LeetCodeRankBadge } from "./leetcode-rank-badge";
 import type { CompetitiveOverviewResponse, CompetitivePlatformSummary } from "../types";
 import { CompetitiveActivityList } from "./competitive-activity-list";
 
@@ -57,6 +59,7 @@ function PlatformResult({ platform, onView }: { platform: CompetitivePlatformSum
   const awaitingSync = platform.connected && platform.rating === null && platform.solved_count === null && platform.contest_count === null;
   const status = platform.connected ? awaitingSync ? "Awaiting sync" : null : "Not linked";
   const rating = platform.rating === null ? status ? "—" : "Unrated" : number.format(platform.rating);
+  const leetcodeBadge = platform.platform === "leetcode" ? leetcodeRank(platform.rating) : null;
   const ratingColor = ratingColorClass(platform.platform, platform.rating, platform.rank);
 
   return (
@@ -77,6 +80,7 @@ function PlatformResult({ platform, onView }: { platform: CompetitivePlatformSum
           <dt className="text-[11px] text-sidebar-muted md:sr-only">Rating</dt>
           <dd className={`font-mono text-sm font-semibold tabular-nums ${ratingColor ?? ""}`}>{rating}</dd>
           {platform.rank ? <dd className={`text-[11px] leading-4 capitalize ${ratingColor ?? "text-sidebar-muted"}`}>{platform.rank}</dd> : null}
+          {leetcodeBadge ? <dd className="mt-1"><LeetCodeRankBadge rank={leetcodeBadge} /></dd> : null}
         </div>
         <div className="min-w-0">
           <dt className="text-[11px] text-sidebar-muted md:sr-only">Solved</dt>

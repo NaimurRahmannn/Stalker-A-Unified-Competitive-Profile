@@ -1,3 +1,4 @@
+import { leetcodeRank } from "@/features/competitive-programming/leetcode-rank";
 import {
   BarChart3,
   Code2,
@@ -212,7 +213,9 @@ function buildCompetitiveProgrammingJourney(
     note: summary.solved_count_complete ? `${connected.length} active ${pluralize(connected.length, "platform")}` : "AtCoder history is still indexing.",
     stats: connected.flatMap((platform) => [
       { value: formatNumber(platform.rating, "Unrated"), label: `${platform.platform === "codeforces" ? "Codeforces" : platform.platform === "leetcode" ? "LeetCode" : "AtCoder"} rating` },
-      { value: platform.rank ?? "Unranked", label: `${platform.platform === "codeforces" ? "CF" : platform.platform === "leetcode" ? "LC" : "AC"} rank` },
+      platform.platform === "leetcode"
+        ? { value: leetcodeRank(platform.rating)?.name ?? "Unranked", label: "LC rank", leetcodeRank: leetcodeRank(platform.rating) }
+        : { value: platform.rank ?? "Unranked", label: `${platform.platform === "codeforces" ? "CF" : "AC"} rank` },
     ]),
     actionLabel: "View Programming Stats",
     actionHref: "/competitive-programming",

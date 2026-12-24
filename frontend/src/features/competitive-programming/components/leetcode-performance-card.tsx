@@ -1,5 +1,7 @@
 import { formatRelativeTime } from "@/lib/utils";
 import type { LeetCodeAnalyticsAccount, LeetCodeStats } from "../types";
+import { leetcodeRank } from "../leetcode-rank";
+import { LeetCodeRankBadge } from "./leetcode-rank-badge";
 import { ProviderResults, resultNumber } from "./provider-results";
 
 export function LeetCodePerformanceCard({ account, stats, onSync, isSyncing, cooldownSeconds }: {
@@ -9,8 +11,9 @@ export function LeetCodePerformanceCard({ account, stats, onSync, isSyncing, coo
   isSyncing: boolean;
   cooldownSeconds: number;
 }) {
+  const rank = leetcodeRank(stats?.current_contest_rating);
   const metrics = stats ? [
-    { label: "Contest rating", value: stats.current_contest_rating === null ? "Unrated" : resultNumber.format(Math.round(stats.current_contest_rating)) },
+    { label: "Contest rating", value: stats.current_contest_rating === null ? "Unrated" : resultNumber.format(Math.round(stats.current_contest_rating)), badge: rank ? <LeetCodeRankBadge rank={rank} /> : undefined },
     { label: "Problems solved", value: `${resultNumber.format(stats.solved_total)}${stats.problem_stats_complete ? "" : "+"}` },
     { label: "Contests attended", value: resultNumber.format(stats.attended_contest_count) },
     { label: "Global problem rank", value: stats.global_problem_ranking === null ? "—" : `#${resultNumber.format(stats.global_problem_ranking)}` },

@@ -246,3 +246,19 @@ test("the rating chart and cached analytics remain usable through a failed sync 
   await act(async () => disabledSync.click());
   assert.deepEqual(syncCalls, [codeforcesAccount.id]);
 });
+
+test("LeetCode ranks follow the rating cut-offs", () => {
+  const { leetcodeRank } = require("../src/features/competitive-programming/leetcode-rank.ts");
+  const { LeetCodeRankBadge } = require("../src/features/competitive-programming/components/leetcode-rank-badge.tsx");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const cases = [
+    [null, undefined], [undefined, undefined], [1785, undefined], [1853.4, undefined],
+    [1853.5, "Knight"], [1854, "Knight"], [2123, "Knight"], [2124, "Guardian"], [3000, "Guardian"],
+  ];
+  for (const [rating, name] of cases) assert.equal(leetcodeRank(rating)?.name, name, String(rating));
+
+  const badge = (rating) => renderToStaticMarkup(React.createElement(LeetCodeRankBadge, { rank: leetcodeRank(rating) }));
+  assert.equal(badge(1785), "");
+  assert.match(badge(1900), /top 25%, rated 1,854 or higher.*Knight<\/span>/);
+  assert.match(badge(2200), /top 5%, rated 2,124 or higher.*Guardian<\/span>/);
+});

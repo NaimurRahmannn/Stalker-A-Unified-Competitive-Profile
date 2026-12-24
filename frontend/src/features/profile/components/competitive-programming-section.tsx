@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { LeetCodeRankBadge } from "@/features/competitive-programming/components/leetcode-rank-badge";
 import type { ProfileMetricView, PublicPlatformView } from "../view-model";
 import { ProfilePlatformLogo } from "./profile-platform-logo";
 
@@ -38,6 +39,7 @@ function PlatformRecord({ platform }: { platform: PublicPlatformView }) {
             <dd className="mt-0.5 break-words font-mono text-lg font-semibold leading-tight tabular-nums text-slate-950">
               {platform.rating}
             </dd>
+            {platform.leetcodeRank ? <dd className="mt-1"><LeetCodeRankBadge rank={platform.leetcodeRank} /></dd> : null}
           </dl>
         ) : null}
       </div>

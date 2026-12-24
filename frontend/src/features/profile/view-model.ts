@@ -1,3 +1,4 @@
+import { leetcodeRank, type LeetCodeRank } from "@/features/competitive-programming/leetcode-rank";
 import { formatDashboardPlatformName, getPlatformMark } from "@/features/dashboard/data";
 import type { PlatformMark } from "@/features/dashboard/types";
 import type { CTFTeamProfile } from "@/features/platforms/types";
@@ -9,7 +10,7 @@ import type { PublicAtCoderStats, PublicCodeforcesStats, PublicHackathonSummary,
 export type ProfileSocialLink = { label: string; href: string; kind: "github" | "linkedin" };
 export type ProfileHeroView = { displayName: string; username: string; initials: string; avatarUrl: string | null; coverUrl: string | null; bio: string | null; country: string | null; institution: string | null; socialLinks: ProfileSocialLink[] };
 export type ProfileMetricView = { label: string; value: string };
-export type PublicPlatformView = { id: number; slug: string; name: string; handle: string; handleValid: boolean; mark: PlatformMark | null; profileUrl: string | null; lastSyncedLabel: string; rating: string; ratingLabel?: string; maxRating: string; rank: string; solved: string; contests: string; hasDetailedStats: boolean };
+export type PublicPlatformView = { id: number; slug: string; name: string; handle: string; handleValid: boolean; mark: PlatformMark | null; profileUrl: string | null; lastSyncedLabel: string; rating: string; ratingLabel?: string; maxRating: string; rank: string; solved: string; contests: string; hasDetailedStats: boolean; leetcodeRank: LeetCodeRank | null };
 export type DomainAccountView = Pick<PublicPlatformView, "id" | "name" | "handle" | "handleValid" | "mark" | "profileUrl" | "rating" | "rank" | "contests" | "solved">;
 export type DomainCardView = { key: "ctf" | "hackathon" | "datathon"; title: string; subtitle: string; accounts: DomainAccountView[]; metrics?: Array<{ label: string; value: string }> };
 export type PerformanceSummaryView = { lastActive: string; memberSince: string };
@@ -165,6 +166,7 @@ function buildPlatform(platform: PublicProfilePlatform): PublicPlatformView {
       : isKaggle
       ? (kaggleBestRank ? `#${formatNumber(kaggleBestRank.rank)}` : "—")
       : "—",
+    leetcodeRank: leetcodeRank(leetcode?.current_contest_rating),
     hasDetailedStats: Boolean(stats && (isKaggle ? kaggle?.has_data : true)),
   };
 }

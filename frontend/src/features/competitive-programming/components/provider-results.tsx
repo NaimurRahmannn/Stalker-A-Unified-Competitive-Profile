@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { ArrowUpRight, RefreshCw } from "lucide-react";
 import { formatRelativeTime } from "@/lib/utils";
 import { competitivePlatforms, type CompetitivePlatform } from "../platforms";
@@ -14,6 +15,7 @@ type Result = {
   value: string | number;
   note?: string;
   textColor?: string;
+  badge?: ReactNode;
 };
 
 const actionClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-card-rule px-3 text-xs font-semibold text-sidebar-ink hover:border-primary hover:bg-panel disabled:hover:border-card-rule disabled:hover:bg-transparent";
@@ -128,12 +130,13 @@ export function ProviderResults({
       {metrics ? (
         <>
           <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-card-rule bg-card-rule sm:grid-cols-4">
-            {metrics.map(({ label, value, note, textColor }) => (
+            {metrics.map(({ label, value, note, textColor, badge }) => (
               <div key={label} className="min-w-0 bg-panel px-3 py-3 sm:px-4 sm:py-4">
                 <dt className="text-xs leading-5 text-sidebar-muted">{label}</dt>
                 <dd className={`mt-1 font-display text-2xl font-medium leading-tight tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-[1.75rem] ${textColor ?? ""}`}>
                   {value}
                   {note ? <span className={`mt-1 block font-sans text-xs font-normal capitalize ${textColor ?? "text-sidebar-muted"}`}>{note}</span> : null}
+                  {badge ? <span className="mt-1.5 flex">{badge}</span> : null}
                 </dd>
               </div>
             ))}
