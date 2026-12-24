@@ -12,7 +12,14 @@ build/
 .vscode/
 STALKER_project_brief.md
 prompts.txt
-/docs/
+# Local notes stay private; only the published guides are tracked.
+/docs/*
+!/docs/assets/
+!/docs/user-guide.md
+!/docs/setup.md
+!/docs/architecture.md
+!/docs/integrations.md
+!/docs/api.md
 /HACKATHONS_PHASE*.md
 /DATATHONS_KAGGLE_PHASE1.md
 /DATATHONS_KAGGLE_PHASE2.md
