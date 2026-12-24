@@ -3,16 +3,18 @@ import { formatDashboardPlatformName, getPlatformMark } from "@/features/dashboa
 import type { PlatformMark } from "@/features/dashboard/types";
 import type { CTFTeamProfile } from "@/features/platforms/types";
 import type { KaggleOverviewResponse } from "@/features/datathons/types";
+import { ratingColorClass } from "@/features/competitive-programming/rating-colors";
 import { formatTier } from "@/features/datathons/formatters";
+import { kaggleTierColorClass } from "@/features/datathons/tier-colors";
 import { formatRelativeTime } from "@/lib/utils";
 import type { PublicAtCoderStats, PublicCodeforcesStats, PublicHackathonSummary, PublicKaggleStats, PublicLeetCodeStats, PublicProfilePlatform, PublicProfileResponse, PublicProfileUser } from "./types";
 
 export type ProfileSocialLink = { label: string; href: string; kind: "github" | "linkedin" };
 export type ProfileHeroView = { displayName: string; username: string; initials: string; avatarUrl: string | null; coverUrl: string | null; bio: string | null; country: string | null; institution: string | null; socialLinks: ProfileSocialLink[] };
 export type ProfileMetricView = { label: string; value: string };
-export type PublicPlatformView = { id: number; slug: string; name: string; handle: string; handleValid: boolean; mark: PlatformMark | null; profileUrl: string | null; lastSyncedLabel: string; rating: string; ratingLabel?: string; maxRating: string; rank: string; solved: string; contests: string; hasDetailedStats: boolean; leetcodeRank: LeetCodeRank | null };
+export type PublicPlatformView = { id: number; slug: string; name: string; handle: string; handleValid: boolean; mark: PlatformMark | null; profileUrl: string | null; lastSyncedLabel: string; rating: string; ratingLabel?: string; maxRating: string; rank: string; solved: string; contests: string; hasDetailedStats: boolean; leetcodeRank: LeetCodeRank | null; ratingColor?: string; maxRatingColor?: string };
 export type DomainAccountView = Pick<PublicPlatformView, "id" | "name" | "handle" | "handleValid" | "mark" | "profileUrl" | "rating" | "rank" | "contests" | "solved">;
-export type DomainCardView = { key: "ctf" | "hackathon" | "datathon"; title: string; subtitle: string; accounts: DomainAccountView[]; metrics?: Array<{ label: string; value: string }> };
+export type DomainCardView = { key: "ctf" | "hackathon" | "datathon"; title: string; subtitle: string; accounts: DomainAccountView[]; metrics?: Array<{ label: string; value: string; color?: string }> };
 export type PerformanceSummaryView = { lastActive: string; memberSince: string };
 export type PublicProfileViewModel = { hero: ProfileHeroView; summaryMetrics: ProfileMetricView[]; platforms: PublicPlatformView[]; competitivePlatforms: PublicPlatformView[]; competitiveMetrics: ProfileMetricView[]; domainCards: DomainCardView[]; performance: PerformanceSummaryView };
 
@@ -166,6 +168,16 @@ function buildPlatform(platform: PublicProfilePlatform): PublicPlatformView {
       : isKaggle
       ? (kaggleBestRank ? `#${formatNumber(kaggleBestRank.rank)}` : "—")
       : "—",
+    ratingColor: codeforces
+      ? ratingColorClass("codeforces", codeforces.rating, codeforces.rank)
+      : atcoder
+      ? ratingColorClass("atcoder", atcoder.current_rating, atcoder.rating_color)
+      : kaggleTierColorClass(kaggleBestTier),
+    maxRatingColor: codeforces
+      ? ratingColorClass("codeforces", codeforces.max_rating)
+      : atcoder
+      ? ratingColorClass("atcoder", atcoder.max_rating)
+      : undefined,
     leetcodeRank: leetcodeRank(leetcode?.contest_top_percentage),
     hasDetailedStats: Boolean(stats && (isKaggle ? kaggle?.has_data : true)),
   };
@@ -222,7 +234,7 @@ function buildDomains(platforms: PublicPlatformView[], hackathons: PublicHackath
       { label: "Achievements", value: String(hackathons.public_achievements) },
     ] },
     { key: "datathon", title: "Datathon / Data Science", subtitle: "Data science and competition profiles", accounts: select(["kaggle"]), metrics: [
-      { label: "Best Tier", value: bestTier ?? "—" },
+      { label: "Best Tier", value: bestTier ?? "—", color: kaggleTierColorClass(bestTier) },
       { label: bestRankLabel, value: bestRankValue },
       { label: "Medals", value: String(totalMedals) },
     ] },

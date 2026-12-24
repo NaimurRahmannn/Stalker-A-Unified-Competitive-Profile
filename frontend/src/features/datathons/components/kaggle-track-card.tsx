@@ -1,5 +1,6 @@
 import { formatNumber, formatPoints, formatRank, formatTier, formatTimestamp } from "../formatters";
 import type { KaggleManualTrackStatistics, KaggleTrack, KaggleTrackStatistics } from "../types";
+import { kaggleTierColorClass } from "../tier-colors";
 import { KaggleTierIcon } from "./kaggle-tier-icon";
 
 const trackLabels: Record<KaggleTrack, string> = {
@@ -42,7 +43,7 @@ export function KaggleTrackCard({ track, statistics, collected, manual }: {
             <dt className="text-xs leading-4 text-sidebar-muted">Tier</dt>
             <dd className="mt-1 flex min-w-0 items-center gap-1.5 font-medium">
               <KaggleTierIcon tier={statistics.tier} className="size-5 shrink-0" />
-              <span className="min-w-0 [overflow-wrap:anywhere]">{formatTier(statistics.tier)}</span>
+              <span className={`min-w-0 [overflow-wrap:anywhere] ${kaggleTierColorClass(statistics.tier) ?? ""}`}>{formatTier(statistics.tier)}</span>
             </dd>
           </div>
           <div className="min-w-0">

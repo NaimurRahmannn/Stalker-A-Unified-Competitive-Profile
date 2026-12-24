@@ -17,6 +17,7 @@ import { formatPoints, formatRank, formatTier, formatTimestamp } from "../format
 import type { KaggleCapabilitiesResponse, KaggleCollectionRunStatus, KaggleOverviewResponse, KaggleSyncStatusResponse } from "../types";
 import { KaggleAccountPanel } from "./kaggle-account-panel";
 import { KaggleManualEditor } from "./kaggle-manual-editor";
+import { kaggleTierColorClass } from "../tier-colors";
 import { KaggleTierIcon } from "./kaggle-tier-icon";
 import { KaggleTrackCard, trackLabels } from "./kaggle-track-card";
 
@@ -125,7 +126,7 @@ function KaggleStandings({ overview, onEdit }: { overview: KaggleOverviewRespons
                   <dt className="text-[11px] text-sidebar-muted sm:sr-only">Tier</dt>
                   <dd className="mt-1 flex items-center gap-1.5 text-xs font-medium [overflow-wrap:anywhere] sm:mt-0 sm:text-sm">
                     <KaggleTierIcon tier={shown.tier} className="size-4 shrink-0 sm:size-5" />
-                    {formatTier(shown.tier)}
+                    <span className={kaggleTierColorClass(shown.tier) ? `font-semibold ${kaggleTierColorClass(shown.tier)}` : undefined}>{formatTier(shown.tier)}</span>
                   </dd>
                 </div>
                 <div className="min-w-0 sm:text-right">

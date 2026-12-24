@@ -17,8 +17,8 @@ function PlatformRow({ platform, showStats }: { platform: PublicPlatformView; sh
       </span>
     </>
   );
-  const details = showStats ? [
-    { label: platform.ratingLabel ?? "Rating", value: platform.rating },
+  const details: Array<{ label: string; value: string; color?: string }> = showStats ? [
+    { label: platform.ratingLabel ?? "Rating", value: platform.rating, color: platform.ratingColor },
     { label: "Activity", value: platform.solved },
   ].filter(({ value }) => value !== "—") : [];
 
@@ -44,10 +44,10 @@ function PlatformRow({ platform, showStats }: { platform: PublicPlatformView; sh
         </p>
         {details.length ? (
           <dl className="mt-2 space-y-1 border-t border-slate-200 pt-2 text-xs leading-5">
-            {details.map(({ label, value }) => (
+            {details.map(({ label, value, color }) => (
               <div key={label} className="flex items-baseline justify-between gap-2">
                 <dt className="text-slate-600">{label}</dt>
-                <dd className="min-w-0 wrap-anywhere text-right font-mono tabular-nums text-slate-900">{value}</dd>
+                <dd className={`min-w-0 wrap-anywhere text-right font-mono tabular-nums ${color ? `font-semibold ${color}` : "text-slate-900"}`}>{value}</dd>
               </div>
             ))}
           </dl>

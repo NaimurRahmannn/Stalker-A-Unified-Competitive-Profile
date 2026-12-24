@@ -7,11 +7,14 @@ export type WidgetAccent = MetricAccent | "slate";
 export type JourneyItem = {
   title: string;
   value: string;
+  valueColor?: string;
   label: string;
   icon: LucideIcon;
   stats: Array<{
     value: string;
     label: string;
+    color?: string;
+    tier?: string | null;
     leetcodeRank?: LeetCodeRank | null;
   }>;
   platformMarks?: PlatformMark[];

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { LeetCodeRankBadge } from "@/features/competitive-programming/components/leetcode-rank-badge";
+import { kaggleTierColorClass } from "@/features/datathons/tier-colors";
 import { formatDashboardPlatformName, platformLogoSrc } from "../data";
 import type { JourneyItem } from "../types";
 
@@ -37,7 +38,7 @@ function JourneyCard({ item }: { item: JourneyItem }) {
 
         <dl className="mt-5">
           <dt className="text-sm font-medium leading-5 text-slate-700">{item.label}</dt>
-          <dd className={`mt-1 break-words font-display font-medium leading-tight tracking-[-0.03em] text-slate-950 ${item.isPlaceholder ? "text-xl" : "text-[2.5rem]"}`}>
+          <dd className={`mt-1 break-words font-display font-medium leading-tight tracking-[-0.03em] ${item.valueColor ?? "text-slate-950"} ${item.isPlaceholder ? "text-xl" : "text-[2.5rem]"}`}>
             {item.value}
           </dd>
         </dl>
@@ -47,8 +48,11 @@ function JourneyCard({ item }: { item: JourneyItem }) {
           <dl className="mt-4 divide-y divide-slate-200 border-t border-slate-200">
             {item.stats.map((stat) => (
               <div key={stat.label} className="flex items-baseline justify-between gap-3 py-2.5 text-sm leading-5">
-                <dt className="min-w-0 break-words text-slate-600">{stat.label}</dt>
-                <dd className="max-w-[55%] shrink-0 break-words text-right font-mono tabular-nums text-slate-900">
+                <dt className="min-w-0 break-words text-slate-600">
+                  {stat.label}
+                  {stat.tier ? <> (<span className={`font-semibold ${kaggleTierColorClass(stat.tier) ?? ""}`}>{stat.tier}</span>)</> : null}
+                </dt>
+                <dd className={`max-w-[55%] shrink-0 break-words text-right font-mono tabular-nums ${stat.color ? `font-semibold capitalize ${stat.color}` : "text-slate-900"}`}>
                   {stat.leetcodeRank ? <LeetCodeRankBadge rank={stat.leetcodeRank} /> : stat.value}
                 </dd>
               </div>

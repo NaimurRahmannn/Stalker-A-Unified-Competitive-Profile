@@ -13,14 +13,14 @@ const filters = [
 ];
 
 function PlatformRecord({ platform }: { platform: PublicPlatformView }) {
-  const entries = [
-    { label: "Rank", value: platform.rank },
+  const entries: Array<{ label: string; value: string; color?: string }> = [
+    { label: "Rank", value: platform.rank, color: platform.ratingColor },
     { label: "Solved", value: platform.solved },
     { label: "Contests", value: platform.contests },
     { label: "Last synced", value: platform.lastSyncedLabel },
   ];
   if (platform.slug !== "leetcode") {
-    entries.unshift({ label: "Best rating", value: platform.maxRating });
+    entries.unshift({ label: "Best rating", value: platform.maxRating, color: platform.maxRatingColor });
   }
 
   return (
@@ -36,7 +36,7 @@ function PlatformRecord({ platform }: { platform: PublicPlatformView }) {
         {platform.hasDetailedStats ? (
           <dl className="max-w-[42%] shrink-0 text-right">
             <dt className="text-xs text-slate-600">Current rating</dt>
-            <dd className="mt-0.5 break-words font-mono text-lg font-semibold leading-tight tabular-nums text-slate-950">
+            <dd className={`mt-0.5 break-words font-mono text-lg font-semibold leading-tight tabular-nums ${platform.ratingColor ?? "text-slate-950"}`}>
               {platform.rating}
             </dd>
             {platform.leetcodeRank ? <dd className="mt-1"><LeetCodeRankBadge rank={platform.leetcodeRank} /></dd> : null}
@@ -45,10 +45,10 @@ function PlatformRecord({ platform }: { platform: PublicPlatformView }) {
       </div>
       {platform.hasDetailedStats ? (
         <dl className="mt-4 grid grid-cols-2 gap-x-3 gap-y-3 border-t border-slate-200 pt-3 text-xs @min-[20rem]:grid-cols-3 @min-[36rem]:grid-cols-5">
-          {entries.map(({ label, value }) => (
+          {entries.map(({ label, value, color }) => (
             <div key={label} className="min-w-0">
               <dt className="text-slate-600">{label}</dt>
-              <dd className="mt-1 break-words font-semibold leading-5 tabular-nums text-slate-900">{value}</dd>
+              <dd className={`mt-1 break-words font-semibold leading-5 tabular-nums ${color ? `capitalize ${color}` : "text-slate-900"}`}>{value}</dd>
             </div>
           ))}
         </dl>

@@ -15,7 +15,9 @@ import type {
 } from "./api";
 import type { CompetitiveOverviewSummary, CompetitivePlatformSummary } from "@/features/competitive-programming/types";
 import type { Overview as HackathonOverview } from "@/features/hackathons/types";
+import { ratingColorClass } from "@/features/competitive-programming/rating-colors";
 import { formatTier } from "@/features/datathons/formatters";
+import { kaggleTierColorClass } from "@/features/datathons/tier-colors";
 import type { KaggleOverviewResponse } from "@/features/datathons/types";
 import { formatDashboardPlatformName, getPlatformMark } from "./data";
 import type {
@@ -212,10 +214,10 @@ function buildCompetitiveProgrammingJourney(
     label: summary.solved_count_complete ? "Problems Solved" : "Known Problems Solved",
     note: summary.solved_count_complete ? `${connected.length} active ${pluralize(connected.length, "platform")}` : "AtCoder history is still indexing.",
     stats: connected.flatMap((platform) => [
-      { value: formatNumber(platform.rating, "Unrated"), label: `${platform.platform === "codeforces" ? "Codeforces" : platform.platform === "leetcode" ? "LeetCode" : "AtCoder"} rating` },
+      { value: formatNumber(platform.rating, "Unrated"), color: ratingColorClass(platform.platform, platform.rating, platform.rank), label: `${platform.platform === "codeforces" ? "Codeforces" : platform.platform === "leetcode" ? "LeetCode" : "AtCoder"} rating` },
       platform.platform === "leetcode"
         ? { value: leetcodeRank(platform.contest_top_percentage)?.name ?? "Unranked", label: "LC rank", leetcodeRank: leetcodeRank(platform.contest_top_percentage) }
-        : { value: platform.rank ?? "Unranked", label: `${platform.platform === "codeforces" ? "CF" : "AC"} rank` },
+        : { value: platform.rank ?? "Unranked", color: ratingColorClass(platform.platform, platform.rating, platform.rank), label: `${platform.platform === "codeforces" ? "CF" : "AC"} rank` },
     ]),
     actionLabel: "View Programming Stats",
     actionHref: "/competitive-programming",
@@ -307,15 +309,21 @@ function buildDatathonJourneyItem(
   const datathonStats = [
     {
       value: compRank ? `#${formatNumber(compRank, "Unranked")}` : (compTier ?? "Unranked"),
-      label: compTier ? `Competitions (${compTier})` : "Competitions",
+      color: compRank ? undefined : kaggleTierColorClass(compTier),
+      label: "Competitions",
+      tier: compTier,
     },
     {
       value: codeRank ? `#${formatNumber(codeRank, "Unranked")}` : (codeTier ?? "Unranked"),
-      label: codeTier ? `Code (${codeTier})` : "Code",
+      color: codeRank ? undefined : kaggleTierColorClass(codeTier),
+      label: "Code",
+      tier: codeTier,
     },
     {
       value: datasetsRank ? `#${formatNumber(datasetsRank, "Unranked")}` : (datasetsTier ?? "Unranked"),
-      label: datasetsTier ? `Datasets (${datasetsTier})` : "Datasets",
+      color: datasetsRank ? undefined : kaggleTierColorClass(datasetsTier),
+      label: "Datasets",
+      tier: datasetsTier,
     },
     {
       value: String(totalMedals),
@@ -363,6 +371,7 @@ function buildDatathonJourneyItem(
   return {
     ...baseItem,
     value: heroValue,
+    valueColor: kaggleTierColorClass(bestTierEntry?.tier),
     label: heroLabel,
     note: anyManual ? "Self-reported Kaggle statistics" : "Collected Kaggle statistics",
     actionLabel: "View Datathon",

@@ -124,7 +124,8 @@ test("linked Kaggle account and datathon overview populate dashboard journey ite
   assert.equal(datathonItem.label, "Competitions Rank #1,200");
   assert.equal(datathonItem.actionHref, "/datathon");
   assert.equal(datathonItem.isPlaceholder, false);
-  assert.deepEqual(datathonItem.stats.map((s) => [s.label, s.value]), [
+  assert.equal(datathonItem.valueColor, "text-[#954c91]");
+  assert.deepEqual(datathonItem.stats.map((s) => [s.tier ? `${s.label} (${s.tier})` : s.label, s.value]), [
     ["Competitions (Expert)", "#1,200"],
     ["Code", "Unranked"],
     ["Datasets", "Unranked"],
@@ -159,7 +160,7 @@ test("public profile connects Kaggle account and datathon domain card metrics", 
   assert.equal(datathonCard.accounts[0].name, "Kaggle");
   assert.equal(datathonCard.accounts[0].handle, "@kaggler");
   assert.deepEqual(datathonCard.metrics, [
-    { label: "Best Tier", value: "Expert" },
+    { label: "Best Tier", value: "Expert", color: "text-[#954c91]" },
     { label: "Comp Rank", value: "#1,200" },
     { label: "Medals", value: "3" },
   ]);
@@ -204,7 +205,7 @@ test("dashboard and profile display code track stats without userid in datathon 
   assert.equal(datathonItem.isPlaceholder, false);
   assert.doesNotMatch(datathonItem.value, /seifmohmed/);
   assert.doesNotMatch(datathonItem.label, /seifmohmed/);
-  assert.deepEqual(datathonItem.stats.map((s) => [s.label, s.value]), [
+  assert.deepEqual(datathonItem.stats.map((s) => [s.tier ? `${s.label} (${s.tier})` : s.label, s.value]), [
     ["Competitions", "Unranked"],
     ["Code (Expert)", "#9,725"],
     ["Datasets", "Unranked"],
@@ -221,7 +222,7 @@ test("dashboard and profile display code track stats without userid in datathon 
 
   const datathonCard = profileModel.domainCards.find((c) => c.key === "datathon");
   assert.deepEqual(datathonCard.metrics, [
-    { label: "Best Tier", value: "Expert" },
+    { label: "Best Tier", value: "Expert", color: "text-[#954c91]" },
     { label: "Code Rank", value: "#9,725" },
     { label: "Medals", value: "0" },
   ]);

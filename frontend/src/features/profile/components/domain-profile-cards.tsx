@@ -37,7 +37,7 @@ function DomainAccount({ account }: { account: DomainAccountView }) {
 function DomainRecord({ card }: { card: DomainCardView }) {
   const Icon = domainIcons[card.key];
   const account = card.accounts[0];
-  const metrics = card.metrics ?? (card.key === "ctf" && account
+  const metrics: NonNullable<DomainCardView["metrics"]> = card.metrics ?? (card.key === "ctf" && account
     ? [
         { label: "Rating", value: account.rating },
         { label: "Global rank", value: account.rank },
@@ -61,10 +61,10 @@ function DomainRecord({ card }: { card: DomainCardView }) {
       </div>
       {hasResults ? (
         <dl className="grid grid-cols-3 gap-3 border-t border-slate-200 pt-3 @min-[34rem]:border-l @min-[34rem]:border-t-0 @min-[34rem]:pl-5 @min-[34rem]:pt-0">
-          {metrics.map(({ label, value }) => (
+          {metrics.map(({ label, value, color }) => (
             <div key={label} className="min-w-0">
               <dt className="text-xs leading-4 text-slate-600">{label}</dt>
-              <dd className="mt-1 break-words font-mono text-sm font-semibold tabular-nums text-slate-950">{value}</dd>
+              <dd className={`mt-1 break-words font-mono text-sm font-semibold tabular-nums ${color ?? "text-slate-950"}`}>{value}</dd>
             </div>
           ))}
         </dl>

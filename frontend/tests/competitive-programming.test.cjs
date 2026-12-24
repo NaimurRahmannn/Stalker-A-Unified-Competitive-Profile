@@ -262,3 +262,28 @@ test("LeetCode ranks follow the top percentage", () => {
   assert.match(badge(9.2), /top 25% of contest participants.*Knight<\/span>/);
   assert.match(badge(3), /top 5% of contest participants.*Guardian<\/span>/);
 });
+
+test("rank names use their platform's colors", () => {
+  const { ratingColorClass } = require("../src/features/competitive-programming/rating-colors.ts");
+  const { kaggleTierColorClass } = require("../src/features/datathons/tier-colors.ts");
+  const cases = [
+    ["codeforces", 1199, "newbie", "#6b6b6b"], ["codeforces", 1200, "pupil", "#008000"],
+    ["codeforces", 1400, "specialist", "#027a73"], ["codeforces", 1600, "expert", "#0000ff"],
+    ["codeforces", 1900, "candidate master", "#aa00aa"], ["codeforces", 2100, "master", "#ad5600"],
+    ["codeforces", 2400, "grandmaster", "#d90000"], ["codeforces", 1599, null, "#027a73"],
+    ["atcoder", 399, "gray", "#6b6b6b"], ["atcoder", 400, "brown", "#804000"],
+    ["atcoder", 800, "green", "#008000"], ["atcoder", 1200, "cyan", "#007a7a"],
+    ["atcoder", 1600, "blue", "#0000ff"], ["atcoder", 2000, "yellow", "#737300"],
+    ["atcoder", 2400, "orange", "#ad5600"], ["atcoder", 2800, "red", "#d90000"],
+  ];
+  for (const [platform, rating, rank, color] of cases) {
+    assert.equal(ratingColorClass(platform, rating, rank), `text-[${color}]`, `${platform} ${rating}`);
+  }
+  assert.equal(ratingColorClass("codeforces", null), undefined);
+  assert.equal(ratingColorClass("leetcode", 1900), undefined);
+
+  const tiers = ["Novice", "Contributor", "expert", "Master", "Grandmaster"].map(kaggleTierColorClass);
+  assert.ok(tiers.every(Boolean));
+  assert.equal(new Set(tiers).size, 5);
+  assert.equal(kaggleTierColorClass(null), undefined);
+});
