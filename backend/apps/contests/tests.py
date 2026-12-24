@@ -193,3 +193,26 @@ class ContestEntryTests(APITestCase):
             "ctf": {"count": 0, "best_rank": None},
             "datathon": {"count": 1, "best_rank": None},
         })
+        self.assertEqual(self.client.get("/api/v1/dashboard/me/").json()["contests"]["competitive_programming"]["count"], 2)
+
+    def test_profile_shows_only_published_entries_and_their_certificates(self):
+        public = self.create(format="multipart", certificate=pdf(), is_public="true").json()
+        private = self.create(format="multipart", certificate=pdf(), name="Hidden").json()
+        self.client.force_authenticate(None)
+        rows = self.client.get("/api/v1/profile/owner/").json()["contests"]
+        self.assertEqual([row["name"] for row in rows], ["ICPC Dhaka Regional"])
+        self.assertFalse({"is_public", "certificate", "created_at"} & set(rows[0]))
+
+        def certificate(entry, username="owner"):
+            return self.client.get(f"/api/v1/profile/{username}/contests/{entry['id']}/certificate/")
+
+        response = certificate(public)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(b"".join(response.streaming_content), PDF)
+        self.assertEqual(response["Content-Type"], "application/pdf")
+        self.assertEqual(response["X-Content-Type-Options"], "nosniff")
+        self.assertEqual(certificate(private).status_code, 404)
+        self.assertEqual(certificate(public, "other").status_code, 404)
+
+        User.objects.filter(pk=self.owner.pk).update(profile_public=False)
+        self.assertEqual(certificate(public).status_code, 404)

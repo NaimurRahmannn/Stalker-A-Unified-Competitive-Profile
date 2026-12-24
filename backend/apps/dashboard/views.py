@@ -5,6 +5,7 @@ from rest_framework.views import APIView
 
 from apps.connectors.competitive import build_competitive_programming_overview
 from apps.connectors.models import PlatformAccount
+from apps.contests.overview import build_contest_overview
 from apps.dashboard.clist_events import MAX_PAGE, get_clist_events
 from apps.dashboard.serializers import (
     DashboardPlatformSerializer,
@@ -37,6 +38,7 @@ class DashboardMeView(APIView):
                 "activity_streak": build_activity_streak(platforms),
                 "hackathons": build_hackathon_overview(request.user),
                 "datathons": build_kaggle_overview(request.user),
+                "contests": build_contest_overview(request.user),
             }
         )
 

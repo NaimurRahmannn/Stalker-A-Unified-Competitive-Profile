@@ -7,6 +7,9 @@ from rest_framework.views import APIView
 from apps.accounts.models import User
 from apps.connectors.competitive import build_competitive_programming_overview
 from apps.connectors.models import PlatformAccount
+from apps.contests.models import ContestEntry
+from apps.contests.serializers import PublicContestEntrySerializer
+from apps.contests.views import certificate_response
 from apps.datathons.overview import build_kaggle_overview
 from apps.profiles.serializers import (
     PublicProfilePlatformSerializer,
@@ -50,8 +53,19 @@ class PublicProfileView(APIView):
                 ),
                 "hackathons": hackathon_summary(user),
                 "datathons": build_kaggle_overview(user),
+                "contests": PublicContestEntrySerializer(
+                    ContestEntry.objects.filter(user=user, is_public=True), many=True,
+                ).data,
             }
         )
+
+
+class PublicContestCertificateView(APIView):
+    permission_classes = [AllowAny]
+
+    def get(self, request, username: str, entry_id: int):
+        user = visible_profile(request, username)
+        return certificate_response(get_object_or_404(ContestEntry, pk=entry_id, user=user, is_public=True))
 
 
 class PublicHackathonPortfolioView(APIView):
