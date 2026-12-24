@@ -16,13 +16,13 @@ type Result = {
   textColor?: string;
 };
 
-const actionClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-sm border border-sidebar-rule px-3 text-xs font-semibold text-sidebar-ink hover:border-sidebar-ink hover:bg-[#f5f5ef] disabled:hover:border-sidebar-rule disabled:hover:bg-transparent";
+const actionClass = "inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-card-rule px-3 text-xs font-semibold text-sidebar-ink hover:border-primary hover:bg-panel disabled:hover:border-card-rule disabled:hover:bg-transparent";
 
 export function ConnectProvider({ platform, description }: { platform: CompetitivePlatform; description: string }) {
   const { name } = competitivePlatforms[platform];
 
   return (
-    <section className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-6 sm:px-5">
+    <section className="rounded-xl border border-card-rule bg-panel px-4 py-6 sm:px-5">
       <h2 className="text-lg font-semibold">Connect {name}</h2>
       <p className="mt-1 max-w-prose text-sm leading-6 text-sidebar-muted">{description}</p>
       <Link href="/platforms" className={actionClass + " mt-4 bg-white"}>
@@ -35,7 +35,7 @@ export function ConnectProvider({ platform, description }: { platform: Competiti
 
 export function ProviderFacts({ items }: { items: Result[] }) {
   return (
-    <dl className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
+    <dl className="divide-y divide-sidebar-rule overflow-hidden rounded-xl border border-card-rule px-4">
       {items.map(({ label, value, note }) => (
         <div key={label} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 py-2.5 text-xs">
           <dt className="text-sidebar-muted">{label}</dt>
@@ -127,11 +127,11 @@ export function ProviderResults({
       </div>
       {metrics ? (
         <>
-          <dl className="grid grid-cols-2 gap-px border-y border-sidebar-rule bg-sidebar-rule sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-card-rule bg-card-rule sm:grid-cols-4">
             {metrics.map(({ label, value, note, textColor }) => (
-              <div key={label} className="min-w-0 bg-[#f5f5ef] px-3 py-3 sm:px-4 sm:py-4">
+              <div key={label} className="min-w-0 bg-panel px-3 py-3 sm:px-4 sm:py-4">
                 <dt className="text-xs leading-5 text-sidebar-muted">{label}</dt>
-                <dd className={`mt-1 font-mono text-xl font-semibold leading-tight tabular-nums [overflow-wrap:anywhere] sm:text-2xl ${textColor ?? ""}`}>
+                <dd className={`mt-1 font-display text-2xl font-medium leading-tight tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-[1.75rem] ${textColor ?? ""}`}>
                   {value}
                   {note ? <span className={`mt-1 block font-sans text-xs font-normal capitalize ${textColor ?? "text-sidebar-muted"}`}>{note}</span> : null}
                 </dd>
@@ -150,7 +150,7 @@ export function ProviderResults({
           ) : null}
         </>
       ) : (
-        <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-4 text-sm text-sidebar-muted">
+        <p className="rounded-xl border border-card-rule bg-panel px-4 py-4 text-sm text-sidebar-muted">
           {blocked ? "Results will appear after a successful sync." : "Run the first sync to load ratings, solved problems, and contest results."}
         </p>
       )}

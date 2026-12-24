@@ -28,7 +28,7 @@ export function LeetCodeSyncHealth({ sync }: { sync: LeetCodeAnalyticsSync | nul
   ];
 
   return (
-    <section aria-live="polite" className="grid min-w-0 gap-3 border-l-2 border-sidebar-rule bg-[#f5f5ef] px-4 py-3 sm:grid-cols-2 sm:items-start sm:gap-5">
+    <section aria-live="polite" className="grid min-w-0 gap-3 rounded-xl border border-card-rule bg-panel px-4 py-3 sm:grid-cols-2 sm:items-start sm:gap-5">
       <div>
         <h2 className="text-sm font-semibold">{title}</h2>
         {failed && sync.using_cached_data ? <p className="mt-1 text-xs leading-5 text-sidebar-muted">Previously synced data is shown where available.</p> : null}

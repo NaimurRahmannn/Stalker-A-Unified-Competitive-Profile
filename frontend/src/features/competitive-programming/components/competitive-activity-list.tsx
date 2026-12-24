@@ -9,7 +9,9 @@ const deltaFormat = new Intl.NumberFormat("en", { signDisplay: "exceptZero" });
 function verdictLabel(verdict: string | null) {
   if (!verdict) return null;
   if (verdict === "OK" || verdict === "AC") return "Accepted";
-  return verdict.replaceAll("_", " ");
+  if (!verdict.includes("_")) return verdict;
+  const words = verdict.replaceAll("_", " ").toLowerCase();
+  return words[0].toUpperCase() + words.slice(1);
 }
 
 export function CompetitiveActivityList({
@@ -22,43 +24,57 @@ export function CompetitiveActivityList({
   showPlatform?: boolean;
 }) {
   const headingId = useId();
+  const columns = showPlatform
+    ? "@min-[44rem]:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.3fr)_7rem]"
+    : "@min-[44rem]:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)_minmax(0,1.6fr)_7rem]";
 
   return (
-    <section aria-labelledby={headingId} className="min-w-0">
-      <h2 id={headingId} className="mb-3 text-lg font-semibold tracking-tight">{title}</h2>
+    <section aria-labelledby={headingId} className="@container min-w-0">
+      <h2 id={headingId} className="mb-3 font-display text-xl font-semibold tracking-[-0.02em]">{title}</h2>
       {activity.length ? (
-        <ol role="list" className="divide-y divide-sidebar-rule border-y border-sidebar-rule">
-          {activity.map((item) => {
-            const platform = competitivePlatforms[item.platform];
-            const outcome = item.ratingChange === null
-              ? verdictLabel(item.verdict) ?? (item.type === "contest" ? "Contest" : null)
-              : `${deltaFormat.format(item.ratingChange)} rating`;
-            const negative = item.ratingChange === null ? item.accepted === false : item.ratingChange < 0;
-            const positive = item.ratingChange === null ? item.accepted === true : item.ratingChange > 0;
-            const outcomeStyle = outcome === "Accepted"
-              ? "font-semibold text-emerald-700"
-              : `font-medium ${negative ? "text-rose-800" : positive ? "text-[#44582a]" : "text-sidebar-muted"}`;
+        <div className="overflow-hidden rounded-xl border border-card-rule bg-white">
+          <div aria-hidden="true" className={`hidden gap-x-4 bg-panel-strong px-6 py-3 text-xs font-medium text-sidebar-muted @min-[44rem]:grid ${columns}`}>
+            <span>Problem</span>
+            {showPlatform ? <span>Platform</span> : null}
+            <span>Verdict</span>
+            <span>Details</span>
+            <span className="text-right">Submitted</span>
+          </div>
+          <ol role="list" className="divide-y divide-sidebar-rule">
+            {activity.map((item) => {
+              const platform = competitivePlatforms[item.platform];
+              const outcome = item.ratingChange === null
+                ? verdictLabel(item.verdict) ?? (item.type === "contest" ? "Contest" : null)
+                : `${deltaFormat.format(item.ratingChange)} rating`;
+              const negative = item.ratingChange === null ? item.accepted === false : item.ratingChange < 0;
+              const positive = item.ratingChange === null ? item.accepted === true : item.ratingChange > 0;
+              const outcomeStyle = positive
+                ? "bg-emerald-50 text-success"
+                : negative ? "bg-rose-50 text-rose-800" : "bg-panel-strong text-sidebar-muted";
 
-            return (
-              <li key={item.id} className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 py-3">
-                <h3 className="min-w-0 text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{item.title}</h3>
-                <time dateTime={item.occurredAt} className="mt-0.5 text-right font-mono text-[10px] leading-4 text-sidebar-muted">{formatRelativeTime(item.occurredAt)}</time>
-                <div className="col-span-full flex min-w-0 flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs leading-5 text-sidebar-muted">
-                  {showPlatform ? (
-                    <span className="inline-flex items-center gap-1.5">
-                      <Image src={platform.logo} alt="" width={14} height={14} className="size-3.5 shrink-0 object-contain" />
-                      {platform.name}
+              return (
+                <li key={item.id} className={`grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-4 py-3 @min-[44rem]:px-6 ${columns}`}>
+                  <h3 className="min-w-0 text-sm font-semibold leading-5 [overflow-wrap:anywhere]">{item.title}</h3>
+                  <time dateTime={item.occurredAt} className="text-right text-xs leading-5 text-sidebar-muted @min-[44rem]:order-last @min-[44rem]:text-sm">{formatRelativeTime(item.occurredAt)}</time>
+                  <div className="col-span-full flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-xs leading-5 text-sidebar-muted @min-[44rem]:contents">
+                    {showPlatform ? (
+                      <span className="inline-flex items-center gap-1.5 @min-[44rem]:text-sm @min-[44rem]:text-sidebar-ink">
+                        <Image src={platform.logo} alt="" width={16} height={16} className="size-4 shrink-0 object-contain" />
+                        {platform.name}
+                      </span>
+                    ) : null}
+                    <span className="empty:hidden @min-[44rem]:empty:block">
+                      {outcome ? <span className={`inline-block rounded-md px-2.5 py-0.5 font-medium ${outcomeStyle}`}>{outcome}</span> : null}
                     </span>
-                  ) : null}
-                  {outcome ? <span className={outcomeStyle}>{outcome}</span> : null}
-                  {item.subtitle ? <span className="[overflow-wrap:anywhere]">{item.subtitle}</span> : null}
-                </div>
-              </li>
-            );
-          })}
-        </ol>
+                    <span className="font-mono [overflow-wrap:anywhere] empty:hidden @min-[44rem]:empty:block">{item.subtitle}</span>
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       ) : (
-        <p className="border-y border-sidebar-rule bg-[#f5f5ef] px-3 py-5 text-sm text-sidebar-muted">No recent activity to show.</p>
+        <p className="rounded-xl border border-card-rule bg-panel px-3 py-5 text-sm text-sidebar-muted">No recent activity to show.</p>
       )}
     </section>
   );

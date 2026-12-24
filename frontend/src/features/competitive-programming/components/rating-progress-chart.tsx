@@ -23,8 +23,8 @@ export function RatingProgressChart({ points: history, platformName }: { points:
   if (history.length === 0) {
     return (
       <section aria-labelledby={headingId} className="min-w-0">
-        <h2 id={headingId} className="mb-3 text-lg font-semibold tracking-tight">Rating history</h2>
-        <div className="border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-6">
+        <h2 id={headingId} className="mb-3 font-display text-xl font-semibold tracking-[-0.02em]">Rating history</h2>
+        <div className="rounded-xl border border-card-rule bg-panel px-4 py-6">
           <p className="text-sm font-semibold">No rating history available</p>
           <p className="mt-1 text-xs leading-5 text-sidebar-muted">Sync after a rated {platformName} contest to see your rating here.</p>
         </div>
@@ -52,15 +52,15 @@ export function RatingProgressChart({ points: history, platformName }: { points:
   const duration = Date.parse(history[lastIndex].occurredAt) - Date.parse(history[0].occurredAt);
   const dateFormatter = duration > 180 * 24 * 60 * 60 * 1000 ? longDateFormat : shortDateFormat;
   const change = contest.ratingChange;
-  const changeColor = change === null || change === 0 ? "text-sidebar-muted" : change < 0 ? "text-rose-800" : "text-[#44582a]";
+  const changeColor = change === null || change === 0 ? "text-sidebar-muted" : change < 0 ? "text-rose-800" : "text-success";
 
   return (
     <section aria-labelledby={headingId} className="min-w-0">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-        <h2 id={headingId} className="text-lg font-semibold tracking-tight">Rating history</h2>
+        <h2 id={headingId} className="font-display text-xl font-semibold tracking-[-0.02em]">Rating history</h2>
         <span className="font-mono text-[11px] tabular-nums text-sidebar-muted">{ratingFormat.format(history.length)} rated {history.length === 1 ? "contest" : "contests"}</span>
       </div>
-      <div className="border-y border-sidebar-rule bg-[#f5f5ef] px-1 sm:px-2">
+      <div className="rounded-xl border border-card-rule bg-panel px-1 sm:px-2">
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={`${platformName} ratings in contest order`} className="block h-auto w-full">
           {ticks.map((value) => {
             const y = yFor(value);
@@ -73,19 +73,19 @@ export function RatingProgressChart({ points: history, platformName }: { points:
           })}
           {lastIndex > 0 ? (
             <>
-              <polygon points={`${PADDING.left},${baseline} ${line} ${WIDTH - PADDING.right},${baseline}`} fill="#e7edd2" />
-              <polyline points={line} fill="none" stroke="#52672d" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+              <polygon points={`${PADDING.left},${baseline} ${line} ${WIDTH - PADDING.right},${baseline}`} fill="#e9dfff" />
+              <polyline points={line} fill="none" stroke="#6519ed" strokeWidth="2" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
             </>
           ) : null}
-          <line x1={xFor(index)} x2={xFor(index)} y1={PADDING.top} y2={baseline} stroke="#52672d" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
+          <line x1={xFor(index)} x2={xFor(index)} y1={PADDING.top} y2={baseline} stroke="#6519ed" strokeDasharray="3 4" vectorEffect="non-scaling-stroke" />
           {history.map((point, pointIndex) => (
             <circle
               key={`${point.contestId}-${point.occurredAt}-${pointIndex}`}
               cx={xFor(pointIndex)}
               cy={yFor(point.rating)}
               r={pointIndex === index ? 5.5 : 3.5}
-              fill={pointIndex === index ? "#52672d" : "#f5f5ef"}
-              stroke="#52672d"
+              fill={pointIndex === index ? "#6519ed" : "#ffffff"}
+              stroke="#6519ed"
               strokeWidth="1.5"
               vectorEffect="non-scaling-stroke"
               onPointerEnter={(event) => { if (event.pointerType === "mouse") setSelectedIndex(pointIndex); }}
@@ -119,11 +119,11 @@ export function RatingProgressChart({ points: history, platformName }: { points:
             {change !== null ? <span className={`ml-2 text-xs ${changeColor}`}>{changeFormat.format(change)}</span> : null}
           </p>
           {lastIndex > 0 ? (
-            <div className="flex divide-x divide-sidebar-rule rounded-sm border border-sidebar-rule">
-              <button type="button" aria-label="Previous rated contest" onClick={() => setSelectedIndex(index - 1)} disabled={index === 0} className="grid size-9 place-items-center hover:enabled:bg-[#f5f5ef]">
+            <div className="flex divide-x divide-sidebar-rule rounded-lg border border-card-rule">
+              <button type="button" aria-label="Previous rated contest" onClick={() => setSelectedIndex(index - 1)} disabled={index === 0} className="grid size-9 place-items-center hover:enabled:bg-panel">
                 <ChevronLeft aria-hidden="true" className="size-4" />
               </button>
-              <button type="button" aria-label="Next rated contest" onClick={() => setSelectedIndex(index + 1)} disabled={index === lastIndex} className="grid size-9 place-items-center hover:enabled:bg-[#f5f5ef]">
+              <button type="button" aria-label="Next rated contest" onClick={() => setSelectedIndex(index + 1)} disabled={index === lastIndex} className="grid size-9 place-items-center hover:enabled:bg-panel">
                 <ChevronRight aria-hidden="true" className="size-4" />
               </button>
             </div>

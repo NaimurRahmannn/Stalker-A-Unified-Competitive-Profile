@@ -37,11 +37,11 @@ function OverviewTotals({ overview }: { overview: CompetitiveOverviewResponse })
 
   return (
     <section aria-label="Overall results" className="mb-8 sm:mb-10">
-      <dl className="grid grid-cols-2 gap-px bg-sidebar-rule border border-sidebar-rule sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-card-rule bg-card-rule sm:grid-cols-4">
         {totals.map(({ label, value }) => (
-          <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-2 bg-[#f5f5ef] px-3 py-4 sm:px-5 sm:py-5">
+          <div key={label} className="flex min-w-0 flex-col-reverse justify-end gap-2 bg-panel px-3 py-4 sm:px-5 sm:py-5">
             <dt className="text-xs font-medium leading-snug text-sidebar-muted sm:text-sm">{label}</dt>
-            <dd className="font-mono text-xl font-semibold leading-none tracking-tight tabular-nums sm:text-2xl lg:text-3xl">{value}</dd>
+            <dd className="font-display text-2xl font-medium leading-tight tracking-[-0.03em] lg:text-[2.125rem]">{value}</dd>
           </div>
         ))}
       </dl>
@@ -60,7 +60,7 @@ function PlatformResult({ platform, onView }: { platform: CompetitivePlatformSum
   const ratingColor = ratingColorClass(platform.platform, platform.rating, platform.rank);
 
   return (
-    <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-3 py-3.5 sm:px-4 md:gap-y-0 md:py-4 ${rowColumns}`}>
+    <li className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 px-4 py-3.5 sm:px-6 md:gap-y-0 md:py-4 ${rowColumns}`}>
       <div className="flex min-w-0 items-center gap-2.5">
         <Image src={logo} alt="" width={24} height={24} className="size-6 shrink-0 object-contain" />
         <div className="min-w-0">
@@ -95,7 +95,7 @@ function PlatformResult({ platform, onView }: { platform: CompetitivePlatformSum
             type="button"
             aria-label={`View ${name} analytics`}
             onClick={onView}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold hover:underline hover:underline-offset-4"
+            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline hover:underline-offset-4"
           >
             View
             <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
@@ -104,7 +104,7 @@ function PlatformResult({ platform, onView }: { platform: CompetitivePlatformSum
           <Link
             href="/platforms"
             aria-label={`Connect ${name}`}
-            className="inline-flex min-h-9 items-center gap-1.5 text-xs font-semibold hover:underline hover:underline-offset-4"
+            className="inline-flex min-h-9 items-center gap-1.5 text-sm font-semibold text-primary hover:underline hover:underline-offset-4"
           >
             Connect
             <ArrowRight aria-hidden="true" className="size-3.5 shrink-0" />
@@ -125,13 +125,14 @@ export function CompetitiveOverview({
   return (
     <>
       <OverviewTotals overview={overview} />
-      <div className="grid min-w-0 content-start items-start gap-8 xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div className="min-w-0 space-y-8">
         <section aria-labelledby="cp-platform-results" className="min-w-0">
-          <h2 id="cp-platform-results" className="mb-3 text-lg font-semibold tracking-tight">Platform results</h2>
+          <h2 id="cp-platform-results" className="mb-3 font-display text-xl font-semibold tracking-[-0.02em]">Platform results</h2>
           {!overview.summary.active_platforms ? (
             <p className="mb-3 text-sm leading-6 text-sidebar-muted">Link a platform to track your rating, solves, and contests.</p>
           ) : null}
-          <div aria-hidden="true" className={`hidden items-center gap-x-3 border-y border-sidebar-rule bg-[#f5f5ef] px-4 py-2 text-xs font-medium text-sidebar-muted md:grid ${rowColumns}`}>
+          <div className="overflow-hidden rounded-xl border border-card-rule bg-white">
+          <div aria-hidden="true" className={`hidden items-center gap-x-3 bg-panel-strong px-6 py-3 text-xs font-medium text-sidebar-muted md:grid ${rowColumns}`}>
             <span>Platform</span>
             <div className={`grid gap-2 ${metricColumns}`}>
               <span>Rating</span>
@@ -139,11 +140,12 @@ export function CompetitiveOverview({
               <span>Contests</span>
             </div>
           </div>
-          <ul role="list" className="divide-y divide-sidebar-rule border-y border-sidebar-rule md:border-t-0">
+          <ul role="list" className="divide-y divide-sidebar-rule">
             {overview.platforms.map((platform) => (
               <PlatformResult key={platform.platform} platform={platform} onView={() => onSelectPlatform(platform.platform)} />
             ))}
           </ul>
+          </div>
         </section>
         <CompetitiveActivityList title="Recent activity" activity={overviewActivity(overview)} showPlatform />
       </div>
