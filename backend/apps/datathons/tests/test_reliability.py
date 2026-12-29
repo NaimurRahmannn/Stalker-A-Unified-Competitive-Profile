@@ -9,7 +9,7 @@ from celery.contrib.testing.worker import start_worker
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import close_old_connections, connection
-from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, TransactionTestCase, override_settings, tag
 from django.utils import timezone
 from redis import RedisError
 
@@ -315,6 +315,7 @@ class SchedulerPostgresConcurrencyTests(TransactionTestCase):
                          first.pk)
 
 
+@tag("redis")
 class RedisThrottleIntegrationTests(SimpleTestCase):
     def setUp(self):
         self.client = _redis_client(settings.CELERY_BROKER_URL)
@@ -377,6 +378,7 @@ class RedisThrottleIntegrationTests(SimpleTestCase):
         self.assertEqual(raised.exception.code, "coordination_unavailable")
 
 
+@tag("redis")
 @override_settings(KAGGLE_COLLECTION_ENABLED=True, KAGGLE_PROVIDER_NAME="worker_test")
 class CeleryRedisIntegrationTests(TransactionTestCase):
     def test_real_worker_consumes_retry_and_ignores_duplicate(self):

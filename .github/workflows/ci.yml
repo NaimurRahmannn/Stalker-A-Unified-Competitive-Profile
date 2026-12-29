@@ -36,6 +36,14 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+      redis:
+        image: redis:8.10-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DJANGO_SECRET_KEY: ci-only-key-that-never-signs-anything-real
       DB_NAME: stalker
@@ -59,7 +67,10 @@ jobs:
       - name: Check for missing migrations
         run: python manage.py makemigrations --check --dry-run
       - name: Run tests
-        run: python manage.py test --parallel
+        run: python manage.py test --parallel --exclude-tag redis
+      # These start their own processes, which parallel test workers can't do.
+      - name: Run Redis tests
+        run: python manage.py test apps.datathons --tag redis
 
   frontend:
     name: Frontend

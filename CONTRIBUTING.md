@@ -42,7 +42,11 @@ npx tsc --noEmit
 npm run build
 ```
 
-Despite its name, `test:hackathons` runs every frontend test. The backend tests use the configured database, and the row-lock tests are skipped on SQLite.
+Despite its name, `test:hackathons` runs every frontend test. The backend tests use the configured database, and tests that need PostgreSQL or Redis are skipped when those aren't available.
+
+### On GitHub
+
+[The CI workflow](.github/workflows/ci.yml) runs these checks on every pull request and every push to `main`. It has PostgreSQL and Redis, so it also runs the tests that are skipped without them. Lint warnings fail the run. To see why a run failed, open it in the [Actions tab](https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile/actions) and choose the step marked with a red cross.
 
 ## Code guidelines
 
