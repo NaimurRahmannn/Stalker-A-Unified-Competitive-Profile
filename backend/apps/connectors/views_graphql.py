@@ -17,6 +17,7 @@ class LeetCodeGraphQLProxyView(APIView):
     """
 
     permission_classes = [IsAuthenticated]
+    throttle_scope = "leetcode_proxy"
 
     def post(self, request: Request) -> Response:
         query = request.data.get("query")

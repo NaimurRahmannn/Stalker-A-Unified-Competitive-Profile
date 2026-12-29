@@ -2,8 +2,10 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.settings import api_settings
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
+from rest_framework_simplejwt.views import TokenObtainPairView
 
 from apps.accounts.models import User
 from apps.accounts.serializers import (
@@ -15,6 +17,7 @@ from apps.accounts.serializers import (
     UserProfileUpdateSerializer,
     UserSerializer,
 )
+from config.rate_limits import LoginHourThrottle
 
 
 def _tokens_for_user(user) -> dict[str, str]:
@@ -25,7 +28,13 @@ def _tokens_for_user(user) -> dict[str, str]:
     }
 
 
+class LoginView(TokenObtainPairView):
+    throttle_classes = [*api_settings.DEFAULT_THROTTLE_CLASSES, LoginHourThrottle]
+    throttle_scope = "login"
+
+
 class RegisterView(APIView):
+    throttle_scope = "register"
     permission_classes = [permissions.AllowAny]
     authentication_classes = []
 
@@ -45,6 +54,11 @@ class RegisterView(APIView):
 class MeView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
+    @property
+    def throttle_scope(self):
+        # Deleting the account checks the password. Reading it doesn't.
+        return "password_check" if self.request.method == "DELETE" else None
+
     def get(self, request):
         return Response(UserSerializer(request.user, context={"request": request}).data)
 
@@ -59,6 +73,7 @@ class MeView(APIView):
 
 
 class ChangeEmailView(APIView):
+    throttle_scope = "password_check"
     permission_classes = [permissions.IsAuthenticated]
 
     @transaction.atomic
@@ -72,6 +87,7 @@ class ChangeEmailView(APIView):
 
 
 class ChangePasswordView(APIView):
+    throttle_scope = "password_check"
     permission_classes = [permissions.IsAuthenticated]
 
     @transaction.atomic

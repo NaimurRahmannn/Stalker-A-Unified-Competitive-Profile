@@ -1,12 +1,12 @@
 from django.urls import path
-from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+from rest_framework_simplejwt.views import TokenRefreshView
 
-from apps.accounts.views import ChangeEmailView, ChangePasswordView, MeView, ProfileUpdateView, RegisterView
+from apps.accounts.views import ChangeEmailView, ChangePasswordView, LoginView, MeView, ProfileUpdateView, RegisterView
 
 
 urlpatterns = [
     path("register/", RegisterView.as_view(), name="accounts-register"),
-    path("login/", TokenObtainPairView.as_view(), name="accounts-login"),
+    path("login/", LoginView.as_view(), name="accounts-login"),
     path("token/refresh/", TokenRefreshView.as_view(), name="accounts-token-refresh"),
     path("me/", MeView.as_view(), name="accounts-me"),
     path("me/email/", ChangeEmailView.as_view(), name="accounts-email"),

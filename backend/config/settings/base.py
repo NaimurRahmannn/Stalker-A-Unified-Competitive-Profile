@@ -1,3 +1,4 @@
+import sys
 from pathlib import Path
 
 from decouple import AutoConfig, Csv
@@ -177,6 +178,20 @@ SIMPLE_JWT = {
     "TOKEN_REFRESH_SERIALIZER": "apps.accounts.serializers.AccountRefreshSerializer",
 }
 
+# Tests share one address and cache, so they would run into the limits.
+API_RATE_LIMITS_ENABLED = config("API_RATE_LIMITS_ENABLED", default="test" not in sys.argv, cast=bool)
+API_RATE_LIMITS = {
+    # Counted per address.
+    "anon": config("API_RATE_LIMIT_ANON", default="120/min"),
+    "login": config("API_RATE_LIMIT_LOGIN", default="10/min"),
+    "login_hour": config("API_RATE_LIMIT_LOGIN_HOUR", default="60/hour"),
+    "register": config("API_RATE_LIMIT_REGISTER", default="20/hour"),
+    # Counted per signed-in user.
+    "user": config("API_RATE_LIMIT_USER", default="300/min"),
+    "password_check": config("API_RATE_LIMIT_PASSWORD_CHECK", default="10/min"),
+    "leetcode_proxy": config("API_RATE_LIMIT_LEETCODE_PROXY", default="30/min"),
+}
+
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -184,6 +199,19 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    "DEFAULT_THROTTLE_CLASSES": (
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+        # Adds the stricter limit named by a view's throttle_scope.
+        "rest_framework.throttling.ScopedRateThrottle",
+    ),
+    "DEFAULT_THROTTLE_RATES": {
+        name: rate if API_RATE_LIMITS_ENABLED else None for name, rate in API_RATE_LIMITS.items()
+    },
+    # How many trusted proxies add to X-Forwarded-For. A wrong value lets visitors fake
+    # their address, or makes everyone share one limit.
+    "NUM_PROXIES": config("API_PROXY_COUNT", default=0, cast=int),
+    "EXCEPTION_HANDLER": "config.rate_limits.exception_handler",
 }
 
 
