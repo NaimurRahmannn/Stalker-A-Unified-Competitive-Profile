@@ -21,6 +21,8 @@ x-backend: &backend
     DB_HOST: db
     DB_PORT: "5432"
     CELERY_BROKER_URL: redis://redis:6379/0
+    # The gateway is one proxy. Add one for each trusted proxy in front of it.
+    API_PROXY_COUNT: ${API_PROXY_COUNT:-1}
     DJANGO_MEDIA_ROOT: /data/media
     DJANGO_PRIVATE_MEDIA_ROOT: /data/private_media
 

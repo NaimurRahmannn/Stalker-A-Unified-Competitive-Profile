@@ -62,6 +62,15 @@ for service in api frontend; do
   expect "$service .env files" "" "$(docker compose exec -T "$service" find /app -name '.env*' -not -path '*/node_modules/*')"
 done
 
+step "Password guessing is limited, even with made-up addresses"
+for n in $(seq 12); do
+  code=$(status "$api/accounts/login/" -H "X-Forwarded-For: 203.0.113.$n" --json '{"username": "smoke", "password": "wrong"}')
+done
+expect "Sign-in limit" 429 "$code"
+for _ in $(seq 8); do code=$(status -X POST http://localhost:8000/admin/login/); done
+expect "Admin sign-in limit" 429 "$code"
+expect "Reading while sign-in is limited" 200 "$(status -H "Authorization: Bearer $token" "$api/accounts/me/")"
+
 step "Data survives a restart"
 docker compose down
 docker compose up --detach
