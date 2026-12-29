@@ -1,4 +1,108 @@
+# Start everything: docker compose up --build
+# The site is at http://localhost:3000 and the API at http://localhost:8000/api/v1/.
+
+x-backend: &backend
+  image: stalker-api
+  build:
+    context: ./backend
+    target: app
+  restart: unless-stopped
+  # Optional. Reuses the secret key and CLIST login from local development.
+  env_file:
+    - path: ./backend/.env
+      required: false
+  # These values win over the ones in backend/.env.
+  environment: &backend-environment
+    DJANGO_DEBUG: "False"
+    DB_ENGINE: django.db.backends.postgresql
+    DB_NAME: stalker
+    DB_USER: stalker
+    DB_PASSWORD: ${POSTGRES_PASSWORD:-stalker-local}
+    DB_HOST: db
+    DB_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    DJANGO_MEDIA_ROOT: /data/media
+    DJANGO_PRIVATE_MEDIA_ROOT: /data/private_media
+
 services:
+  frontend:
+    image: stalker-frontend
+    build:
+      context: ./frontend
+      args:
+        NEXT_PUBLIC_API_BASE_URL: ${NEXT_PUBLIC_API_BASE_URL:-http://localhost:8000/api/v1}
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - gateway
+
+  gateway:
+    image: stalker-gateway
+    build:
+      context: ./backend
+      target: gateway
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:80"
+    volumes:
+      - media:/data/media:ro
+    depends_on:
+      api:
+        condition: service_healthy
+
+  api:
+    <<: *backend
+    volumes:
+      - media:/data/media
+      - private_media:/data/private_media
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8000), 3).close()"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      start_interval: 1s
+      retries: 5
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  migrate:
+    <<: *backend
+    command: ["python", "manage.py", "migrate", "--noinput"]
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Runs the Kaggle jobs and their schedule. Collection is off by default.
+  # Never run more than one copy, or every scheduled job is sent twice.
+  worker:
+    <<: *backend
+    command: ["celery", "-A", "config", "worker", "--beat", "--schedule", "/tmp/celerybeat-schedule", "--loglevel", "INFO", "--concurrency", "1", "--queues", "kaggle,kaggle-control"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: stalker
+      POSTGRES_USER: stalker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-stalker-local}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "stalker", "-h", "127.0.0.1"]
+      interval: 10s
+      timeout: 3s
+      start_period: 30s
+      start_interval: 1s
+      retries: 5
+
   redis:
     image: redis:8.10-alpine
     command: ["redis-server", "--appendonly", "yes", "--save", "60", "1"]
@@ -13,4 +117,7 @@ services:
       retries: 5
 
 volumes:
+  media:
+  postgres_data:
+  private_media:
   redis_data:
