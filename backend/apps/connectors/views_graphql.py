@@ -1,6 +1,6 @@
 import logging
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -11,12 +11,12 @@ logger = logging.getLogger(__name__)
 
 
 class LeetCodeGraphQLProxyView(APIView):
-    """API endpoint for cached LeetCode GraphQL queries.
+    """Cached LeetCode GraphQL queries for signed-in users.
 
     Mount: POST /api/v1/connectors/leetcode/graphql/
     """
 
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     def post(self, request: Request) -> Response:
         query = request.data.get("query")

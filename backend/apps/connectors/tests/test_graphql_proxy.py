@@ -1,4 +1,6 @@
 from unittest.mock import patch
+
+from django.contrib.auth import get_user_model
 from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -9,6 +11,18 @@ class LeetCodeGraphQLProxyViewTests(APITestCase):
         self.url = reverse("leetcode-graphql-proxy")
         self.sample_query = "query getUserProfile($username: String!) { matchedUser(username: $username) { username } }"
         self.sample_variables = {"username": "Niamur_Rahmann"}
+        self.client.force_authenticate(get_user_model().objects.create_user(username="proxy_user"))
+
+    @patch("apps.connectors.leetcode_proxy.LeetCodeGraphQLProxy._fetch_upstream")
+    def test_signed_out_requests_are_rejected(self, mock_fetch):
+        self.client.force_authenticate(None)
+        response = self.client.post(
+            self.url,
+            {"query": self.sample_query, "variables": self.sample_variables},
+            format="json",
+        )
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        mock_fetch.assert_not_called()
 
     def test_requires_query_field(self):
         response = self.client.post(self.url, {}, format="json")

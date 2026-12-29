@@ -56,7 +56,7 @@ An [OpenAPI description](../postman/specs/dashboard-activity-streak.openapi.yaml
 | GET | `/competitive-programming/codeforces/` | Codeforces analytics |
 | GET | `/competitive-programming/atcoder/` | AtCoder analytics |
 | GET | `/competitive-programming/leetcode/` | LeetCode analytics |
-| POST | `/connectors/leetcode/graphql/` | Cached LeetCode query proxy. **Public** |
+| POST | `/connectors/leetcode/graphql/` | Cached LeetCode query proxy |
 
 ## Contest results
 

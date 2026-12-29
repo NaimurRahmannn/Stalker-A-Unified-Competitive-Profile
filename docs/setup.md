@@ -164,7 +164,7 @@ The Docker images are a starting point, not a finished deployment. They already 
 - **Never serve `DJANGO_PRIVATE_MEDIA_ROOT` directly.** The API checks access before it returns a certificate.
 - Back up the database and both media folders.
 - Configure a shared Django cache before running several API processes. The default cache is separate in each one, so the image runs one process with eight threads.
-- Review the LeetCode GraphQL proxy at `/connectors/leetcode/graphql/`, which accepts requests without signing in, and rate-limit or restrict it.
+- Add rate limits, especially for signing in, registering and the LeetCode proxy at `/connectors/leetcode/graphql/`. The API has none of its own.
 
 ## Common problems
 
