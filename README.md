@@ -10,6 +10,7 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile/actions/workflows/ci.yml"><img src="https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
   <img src="https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white" alt="Python 3.12">
   <img src="https://img.shields.io/badge/Django-5.1%2B-092E20?logo=django&logoColor=white" alt="Django 5.1 or newer">
   <img src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white" alt="Next.js 16">
