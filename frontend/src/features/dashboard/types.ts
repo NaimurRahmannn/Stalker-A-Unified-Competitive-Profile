@@ -47,16 +47,6 @@ export type ConnectedPlatform = {
   profileUrl: string;
 };
 
-export type RecentAchievement = {
-  platform: string;
-  title: string;
-  time: string;
-  icon: LucideIcon;
-  accent: MetricAccent;
-  badge?: string;
-  description?: string;
-};
-
 export type ChecklistItem = {
   label: string;
   done: boolean;
@@ -67,11 +57,4 @@ export type NextStep = {
   subtitle: string;
   icon: LucideIcon;
   accent: WidgetAccent;
-};
-
-export type StreakItem = {
-  label: string;
-  value: string;
-  icon: LucideIcon;
-  accent: MetricAccent;
 };

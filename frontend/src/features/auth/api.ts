@@ -1,10 +1,8 @@
 import api from "@/lib/api";
-import { saveAccessToken, saveTokens } from "@/lib/token";
+import { saveTokens } from "@/lib/token";
 import type {
   LoginPayload,
   LoginResponse,
-  RefreshTokenPayload,
-  RefreshTokenResponse,
   RegisterPayload,
   RegisterResponse,
   User,
@@ -29,19 +27,6 @@ export async function loginUser(payload: LoginPayload): Promise<LoginResponse> {
   const { data } = await api.post<LoginResponse>("/accounts/login/", payload);
 
   saveTokens(data.access, data.refresh);
-
-  return data;
-}
-
-export async function refreshAccessToken(
-  payload: RefreshTokenPayload,
-): Promise<RefreshTokenResponse> {
-  const { data } = await api.post<RefreshTokenResponse>(
-    "/accounts/token/refresh/",
-    payload,
-  );
-
-  saveAccessToken(data.access);
 
   return data;
 }

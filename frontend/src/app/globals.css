@@ -2,7 +2,6 @@
 @import "../features/stalker-fonts.css";
 
 [data-sonner-toaster][data-sonner-theme="light"] [data-sonner-toast][data-type="success"] {
-  --success-text: #166534;
 }
 
 :root {
@@ -146,18 +145,11 @@ body {
   .ui-button-link { min-height: auto; padding: 0; color: var(--primary); }
   .ui-button-link:hover:not(:disabled) { text-decoration: underline; }
   .ui-card { border: 1px solid var(--border); border-radius: 1rem; background: var(--surface); box-shadow: 0 1px 3px rgb(15 23 42 / .04); }
-  .ui-card-subtle { background: var(--background); box-shadow: none; }
-  .ui-card-elevated { box-shadow: 0 8px 24px rgb(15 23 42 / .07); }
-  .ui-card-interactive { transition: border-color .15s, box-shadow .15s; }
-  .ui-card-interactive:hover { border-color: var(--border-strong); box-shadow: 0 4px 16px rgb(15 23 42 / .07); }
   .ui-input { min-height: 2.5rem; width: 100%; border: 1px solid var(--border-strong); border-radius: .625rem; background: var(--surface); padding: .5rem .75rem; color: var(--foreground); font-size: .875rem; outline: none; }
   .ui-input::placeholder { color: var(--disabled-foreground); }
   .ui-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
   .ui-input[aria-invalid="true"] { border-color: #f87171; }
   .ui-input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--destructive-soft); }
-  .ui-tab { min-height: 2.25rem; border-radius: .5rem; padding: .375rem 1rem; color: var(--muted-foreground); font-size: .8125rem; font-weight: 600; }
-  .ui-tab:hover { background: var(--surface-hover); color: var(--foreground); }
-  .ui-tab[aria-selected="true"], .ui-tab[aria-pressed="true"] { background: var(--primary-soft); color: var(--primary-active); }
   .ui-badge { display: inline-flex; align-items: center; gap: .375rem; border-radius: .5rem; padding: .2rem .5rem; font-size: .6875rem; font-weight: 600; }
   .ui-badge-success { background: var(--success-soft); color: var(--success); }
   .ui-badge-warning { background: var(--warning-soft); color: var(--warning); }

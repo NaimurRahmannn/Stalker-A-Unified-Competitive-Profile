@@ -44,10 +44,6 @@ export type LoginPayload = {
 
 export type LoginResponse = AuthTokens;
 
-export type RefreshTokenPayload = {
-  refresh: string;
-};
-
 export type RefreshTokenResponse = {
   access: string;
 };

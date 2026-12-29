@@ -21,7 +21,6 @@ const React = require("react");
 const { act } = React;
 const { createRoot } = require("react-dom/client");
 const { Button } = require("../src/components/ui/button.tsx");
-const { Card } = require("../src/components/ui/card.tsx");
 const { StatusBadge } = require("../src/components/ui/status-badge.tsx");
 require.extensions[".css"] = (module) => { module.exports = { default: {} }; };
 const { TextField } = require("../src/components/forms/text-field.tsx");
@@ -45,10 +44,9 @@ test("shared buttons expose variants and block interaction while loading", async
   await act(async () => root.unmount());
 });
 
-test("shared cards and status badges keep their selected visual roles", async () => {
+test("shared status badges keep their selected visual role", async () => {
   const root = createRoot(document.getElementById("root"));
-  await act(async () => root.render(React.createElement(Card, { variant: "subtle" }, React.createElement(StatusBadge, { tone: "warning" }, "Not verified"))));
-  assert.match(document.querySelector(".ui-card").className, /ui-card-subtle/);
+  await act(async () => root.render(React.createElement(StatusBadge, { tone: "warning" }, "Not verified")));
   assert.equal(document.querySelector(".ui-badge-warning").textContent, "Not verified");
   await act(async () => root.unmount());
 });
