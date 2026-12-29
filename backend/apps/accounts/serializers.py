@@ -5,6 +5,7 @@ from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
 
 from apps.accounts.models import User
+from config.uploads import clean_image
 
 
 def uploaded_image_url(image, request) -> str | None:
@@ -16,9 +17,7 @@ def uploaded_image_url(image, request) -> str | None:
 def validate_profile_image(image):
     if image.size > 8 * 1024 * 1024:
         raise serializers.ValidationError("Image must be smaller than 8 MB.")
-    if image.content_type not in ("image/jpeg", "image/png", "image/webp"):
-        raise serializers.ValidationError("Upload a JPG, PNG, or WebP image.")
-    return image
+    return clean_image(image.read(), name="photo", unsupported="Upload a JPG, PNG, or WebP image.")
 
 
 class UserSerializer(serializers.ModelSerializer):

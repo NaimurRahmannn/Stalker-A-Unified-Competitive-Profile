@@ -4,6 +4,8 @@ from pathlib import Path
 from decouple import AutoConfig, Csv
 from kombu import Exchange, Queue
 
+from config.storage import bucket_storages
+
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
 config = AutoConfig(search_path=str(BASE_DIR))
 
@@ -168,6 +170,22 @@ MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(config("DJANGO_MEDIA_ROOT", default=str(BASE_DIR / "media")))
 # Certificates live here. This folder must never be served directly.
 PRIVATE_MEDIA_ROOT = Path(config("DJANGO_PRIVATE_MEDIA_ROOT", default=str(BASE_DIR / "private_media")))
+# Uploads go to these folders unless S3-compatible storage is configured. Neon shows
+# the four AWS_ values under Connect > Storage.
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
+STORAGE_ENDPOINT = config("AWS_ENDPOINT_URL_S3", default="")
+if STORAGE_ENDPOINT:
+    STORAGES |= bucket_storages(
+        endpoint=STORAGE_ENDPOINT,
+        access_key=config("AWS_ACCESS_KEY_ID", default=""),
+        secret_key=config("AWS_SECRET_ACCESS_KEY", default=""),
+        region=config("AWS_REGION", default=""),
+        photo_bucket=config("PHOTO_BUCKET", default="stalker-photos"),
+        certificate_bucket=config("CERTIFICATE_BUCKET", default="stalker-certificates"),
+    )
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_USER_MODEL = "accounts.User"

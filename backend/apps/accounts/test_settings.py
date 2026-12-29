@@ -1,13 +1,21 @@
+from io import BytesIO
 from tempfile import TemporaryDirectory
 
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
+from PIL import Image
 from rest_framework.test import APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from apps.accounts.models import User
 from apps.connectors.models import PlatformAccount
 from apps.hackathons.models import HackathonProject
+
+
+def png():
+    output = BytesIO()
+    Image.new("RGB", (4, 4), "purple").save(output, format="PNG")
+    return output.getvalue()
 
 
 class SettingsTests(APITestCase):
@@ -67,7 +75,7 @@ class SettingsTests(APITestCase):
         self.assertEqual(self.client.delete(url, dict(payload, current_password="wrong"), format="json").status_code, 400)
         self.assertTrue(User.objects.filter(pk=self.user.pk).exists())
         with TemporaryDirectory() as directory, self.settings(MEDIA_ROOT=directory):
-            photos = {key: SimpleUploadedFile("test.png", b"sample", content_type="image/png")
+            photos = {key: SimpleUploadedFile("test.png", png(), content_type="image/png")
                       for key in ("avatar_image", "cover_image")}
             self.client.patch(reverse("accounts-me-update"), photos, format="multipart")
             self.user.refresh_from_db()

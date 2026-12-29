@@ -1,3 +1,4 @@
 -r base.txt
 black>=24.0,<26.0
 isort>=5.13,<6.0
+moto[s3]>=5.0,<6.0

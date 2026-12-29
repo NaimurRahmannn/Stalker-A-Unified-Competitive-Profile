@@ -14,7 +14,8 @@ RUN pip install --no-cache-dir -r requirements/prod.txt
 COPY apps/ apps/
 COPY config/ config/
 COPY manage.py ./
-RUN python manage.py collectstatic --noinput
+# The production settings need a database, which doesn't exist during the build.
+RUN DJANGO_SETTINGS_MODULE=config.settings.dev python manage.py collectstatic --noinput
 
 # New volumes copy the owner of these folders, so the app can write uploads.
 RUN useradd --system --uid 10001 stalker \

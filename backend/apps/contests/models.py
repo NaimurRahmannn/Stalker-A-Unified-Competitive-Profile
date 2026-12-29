@@ -92,7 +92,7 @@ CONTEST_TYPES = {
 
 def delete_certificate_after_commit(name: str) -> None:
     if name:
-        transaction.on_commit(lambda: certificate_storage().delete(name))
+        transaction.on_commit(lambda: certificate_storage().delete(name), robust=True)
 
 
 @receiver(post_delete, sender=ContestEntry)
