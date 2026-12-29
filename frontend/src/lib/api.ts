@@ -23,6 +23,10 @@ const AUTH_ENDPOINTS = [
   "/accounts/token/refresh/",
 ];
 
+export function isSignInRejected(error: unknown): boolean {
+  return axios.isAxiosError(error) && error.response?.status === 401;
+}
+
 const api = axios.create({
   baseURL: API_BASE_URL,
   headers: {
@@ -95,7 +99,8 @@ api.interceptors.response.use(
 
       return api(originalRequest);
     } catch (refreshError) {
-      clearTokens();
+      // Keep the sign-in after a rate limit, server error or lost connection.
+      if (isSignInRejected(refreshError)) clearTokens();
       return Promise.reject(refreshError);
     }
   },

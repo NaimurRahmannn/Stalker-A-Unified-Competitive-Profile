@@ -19,6 +19,7 @@ import type {
   RegisterFormValues,
 } from "@/features/auth/schemas";
 import type { User } from "@/features/auth/types";
+import { isSignInRejected } from "@/lib/api";
 import { clearTokens, hasTokens } from "@/lib/token";
 
 export type AuthContextValue = {
@@ -51,10 +52,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             setUser(currentUser);
           }
         }
-      } catch {
-        // Token is missing/expired/invalid — treat as logged out.
+      } catch (error) {
         if (!cancelled && authVersionRef.current === authVersion) {
-          clearTokens();
+          // Only forget the sign-in when the server rejects it, not on a temporary failure.
+          if (isSignInRejected(error)) clearTokens();
           setUser(null);
         }
       } finally {
