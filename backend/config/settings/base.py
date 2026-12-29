@@ -162,6 +162,7 @@ CLIST_USERNAME = config("CLIST_USERNAME", default="")
 
 
 STATIC_URL = "static/"
+STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = Path(config("DJANGO_MEDIA_ROOT", default=str(BASE_DIR / "media")))
 # Certificates live here. This folder must never be served directly.

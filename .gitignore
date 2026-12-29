@@ -5,6 +5,7 @@ __pycache__/
 db.sqlite3
 media/
 private_media/
+backend/staticfiles/
 node_modules/
 dist/
 build/

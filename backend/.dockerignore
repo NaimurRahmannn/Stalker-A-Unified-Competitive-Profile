@@ -1,0 +1,10 @@
+# Only the application goes into the image. Secrets, uploads and local databases stay out.
+*
+!apps/
+!config/
+!requirements/
+!manage.py
+!nginx.conf
+**/__pycache__/
+**/*.pyc
+**/.env*
