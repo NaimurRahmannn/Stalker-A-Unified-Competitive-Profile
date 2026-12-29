@@ -14,6 +14,11 @@ export function getApiErrorMessage(
   if (error instanceof AxiosError) {
     const data = error.response?.data;
 
+    // A web page instead of an API answer means the request went to the wrong place.
+    if (typeof data === "string" && data.trim().startsWith("<")) {
+      return fallback;
+    }
+
     if (typeof data === "string" && data.trim()) {
       return data;
     }
