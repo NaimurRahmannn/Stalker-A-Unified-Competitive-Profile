@@ -14,6 +14,21 @@ Authorization: Bearer <access token>
 
 Registering or signing in returns an access and a refresh token. Exchange the refresh token at `/accounts/token/refresh/` when the access token expires. Changing the password invalidates earlier tokens.
 
+## Rate limits
+
+| Requests | Limit |
+| --- | --- |
+| Signing in | 10 a minute and 60 an hour, per address |
+| Registering | 20 an hour, per address |
+| Changing the email or password, or deleting the account | 10 a minute in total, per user |
+| LeetCode query proxy | 30 a minute, per user |
+| Everything else, signed in | 300 a minute, per user |
+| Everything else, signed out | 120 a minute, per address |
+
+Over a limit, the API returns `429` with a `Retry-After` header, `retry_after_seconds` and a message in `detail`. Platform syncs also have their own waiting times.
+
+## Endpoints
+
 In the tables below, **Public** endpoints work without a token. All others need one.
 
 ## Accounts

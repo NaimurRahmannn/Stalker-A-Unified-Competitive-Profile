@@ -42,12 +42,13 @@ The site is at `http://localhost:3000` and the API at `http://localhost:8000/api
 
 The containers have their own database, so accounts from a local `db.sqlite3` or PostgreSQL don't appear in them.
 
-If `backend/.env` exists, the containers use its secret key, CLIST login and other options. The database, Redis, debug and upload settings in `docker-compose.yml` win. Two values can be set in a `.env` file in the repository root:
+If `backend/.env` exists, the containers use its secret key, CLIST login and other options. The database, Redis, debug and upload settings in `docker-compose.yml` win. These values can be set in a `.env` file in the repository root:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `POSTGRES_PASSWORD` | `stalker-local` | Database password. Only applies when the database is first created. |
 | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000/api/v1` | API address used by the browser. Rebuild after changing it. |
+| `API_PROXY_COUNT` | `1` | Trusted proxies in front of Django, counting the gateway |
 
 The ports only accept connections from your own computer. Read [Before you deploy](#before-you-deploy) before putting this on a server.
 
@@ -102,6 +103,20 @@ Backend values go in `backend/.env`, which Git ignores.
 | `CORS_ALLOWED_ORIGINS` | Ports 3000 and 5173 on localhost | Comma-separated frontend origins |
 | `DJANGO_MEDIA_ROOT` | `backend/media` | Profile and cover pictures |
 | `DJANGO_PRIVATE_MEDIA_ROOT` | `backend/private_media` | Contest certificates |
+
+### Rate limits
+
+[The API reference](api.md#rate-limits) lists the default limits. The test command turns them off.
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `API_RATE_LIMITS_ENABLED` | `True` | Turns all API limits on or off |
+| `API_RATE_LIMIT_LOGIN`, `API_RATE_LIMIT_LOGIN_HOUR` | `10/min`, `60/hour` | Signing in |
+| `API_RATE_LIMIT_REGISTER` | `20/hour` | Registering |
+| `API_RATE_LIMIT_PASSWORD_CHECK` | `10/min` | Account changes that ask for the password |
+| `API_RATE_LIMIT_LEETCODE_PROXY` | `30/min` | LeetCode query proxy |
+| `API_RATE_LIMIT_USER`, `API_RATE_LIMIT_ANON` | `300/min`, `120/min` | All requests, signed in and signed out |
+| `API_PROXY_COUNT` | `0`, or `1` with Docker | Number of trusted proxies in front of Django |
 
 ### Database
 
@@ -163,8 +178,9 @@ The Docker images are a starting point, not a finished deployment. They already 
 - Without Docker, serve `DJANGO_MEDIA_ROOT` at `/media/` yourself, because Django only does so in debug mode. For the admin, run `collectstatic` and serve `backend/staticfiles` at `/static/`.
 - **Never serve `DJANGO_PRIVATE_MEDIA_ROOT` directly.** The API checks access before it returns a certificate.
 - Back up the database and both media folders.
-- Configure a shared Django cache before running several API processes. The default cache is separate in each one, so the image runs one process with eight threads.
-- Add rate limits, especially for signing in, registering and the LeetCode proxy at `/connectors/leetcode/graphql/`. The API has none of its own.
+- Configure a shared Django cache before running several API processes. The default cache, which also counts the rate limits, is separate in each one, so the image runs one process with eight threads.
+- Set `API_PROXY_COUNT` to the number of trusted proxies in front of Django. Too low and all visitors share one limit; too high and they can avoid the limits by faking their address. With Docker, set it in the root `.env` and count the gateway.
+- Limit sign-ins to `/admin/` in your own proxy. The API limits don't cover it. The Docker gateway allows 10 a minute per address, but behind another proxy it sees all visitors as one.
 
 ## Common problems
 
