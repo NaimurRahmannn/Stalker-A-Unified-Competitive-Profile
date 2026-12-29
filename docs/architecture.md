@@ -91,6 +91,6 @@ All requests go through `lib/api.ts`. It adds the access token and, when a reque
 
 ## Certificates
 
-Certificates are stored outside the public media folder under random names. The type is detected from the content, not the file name. Images are saved again, which removes details such as GPS location. PDFs are stored as uploaded, so their metadata remains.
+Uploads are kept in local folders or in S3-compatible buckets. Certificates are stored apart from the public pictures, under random names, and only the API can read them. The type is detected from the content, not the file name. Images, including profile and cover pictures, are saved again, which removes details such as GPS location. PDFs are stored as uploaded, so their metadata remains.
 
 Files are only returned by an endpoint that checks access. When an entry is deleted or its certificate replaced, the old file is removed.

@@ -122,6 +122,21 @@ Backend values go in `backend/.env`, which Git ignores.
 
 Set **all five** of `DB_NAME`, `DB_USER`, `DB_PASSWORD`, `DB_HOST` and `DB_PORT` to use PostgreSQL. If any is missing, Django uses `backend/db.sqlite3`.
 
+The production settings don't fall back to SQLite. They refuse to start and name the missing values.
+
+### File storage
+
+Uploads go to the two media folders by default. Set these to keep them in S3-compatible storage instead, which you need on hosts that delete local files:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `AWS_ENDPOINT_URL_S3` | Empty | Address of the storage. Setting it turns bucket storage on. |
+| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION` | Empty | Key and region |
+| `PHOTO_BUCKET` | `stalker-photos` | **Public** bucket for profile and cover pictures |
+| `CERTIFICATE_BUCKET` | `stalker-certificates` | **Private** bucket for certificates |
+
+`python manage.py check_storage` uploads a test file to each bucket, deletes it again, and fails if photos can't be opened or certificates can be opened by anyone. Existing files aren't moved.
+
 ### Contest calendar
 
 Set `CLIST_USERNAME` and `CLIST_API` to your [CLIST](https://clist.by/) username and API key. Without them the calendar shows an unavailable state, and everything else works.
@@ -168,6 +183,39 @@ celery -A config beat -l INFO
 
 `--pool=solo` is only needed on Windows. Run only one scheduler. `CELERY_BROKER_URL` defaults to the local Redis, and `python manage.py kaggle_queue_health` prints the state of the queue.
 
+## Deploy on Render, Neon and Vercel
+
+This setup fits the free plans. Read [Before you deploy](#before-you-deploy) too.
+
+**1. Neon.** Create a project in a region that has Object Storage. On its **Object storage** page, create the bucket `stalker-photos` as **Public** and `stalker-certificates` as **Private**. The visibility can't be changed later.
+
+**2. Render.** Create a Python web service from this repository:
+
+| Setting | Value |
+| --- | --- |
+| Root Directory | `backend` |
+| Build Command | `pip install -r requirements/prod.txt && python manage.py migrate && python manage.py check_storage` |
+| Start Command | `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT --workers 1 --threads 8 --timeout 120` |
+
+Add these environment variables:
+
+| Variable | Value |
+| --- | --- |
+| `PYTHON_VERSION` | `3.12.6` |
+| `DJANGO_SETTINGS_MODULE` | `config.settings.prod` |
+| `DJANGO_SECRET_KEY` | A new long random value |
+| `DJANGO_ALLOWED_HOSTS` | The Render address, without `https://` |
+| `CORS_ALLOWED_ORIGINS` | The Vercel address, with `https://` and no `/` at the end |
+| `DB_HOST`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Neon's `PGHOST`, `PGDATABASE`, `PGUSER` and `PGPASSWORD`, with connection pooling off |
+| `DB_PORT` | `5432` |
+| `PGSSLMODE` | `require` |
+| The four `AWS_` values | From Neon, under **Connect > Storage** |
+| `API_PROXY_COUNT` | `3`, which worked when this was written |
+
+**3. Vercel.** Import the repository with the root directory `frontend`, and set `NEXT_PUBLIC_API_BASE_URL` to the Render address followed by `/api/v1`. Deploy again after changing it.
+
+The admin page has no styles in this setup, because nothing serves its static files.
+
 ## Before you deploy
 
 The Docker images are a starting point, not a finished deployment. They already cover the production settings, Gunicorn, static files and pictures. At a minimum:
@@ -175,9 +223,9 @@ The Docker images are a starting point, not a finished deployment. They already 
 - Without Docker, set `DJANGO_SETTINGS_MODULE=config.settings.prod`. The entry points use the development settings otherwise.
 - Set a unique `DJANGO_SECRET_KEY`, your real hosts and your frontend origin. With Docker, put them in `backend/.env`, and set your own `POSTGRES_PASSWORD`.
 - Use PostgreSQL, and serve the site and API over HTTPS. The images don't handle HTTPS, so put a reverse proxy or your host's load balancer in front.
-- Without Docker, serve `DJANGO_MEDIA_ROOT` at `/media/` yourself, because Django only does so in debug mode. For the admin, run `collectstatic` and serve `backend/staticfiles` at `/static/`.
+- Without Docker or [bucket storage](#file-storage), serve `DJANGO_MEDIA_ROOT` at `/media/` yourself, because Django only does so in debug mode. For the admin, run `collectstatic` and serve `backend/staticfiles` at `/static/`.
 - **Never serve `DJANGO_PRIVATE_MEDIA_ROOT` directly.** The API checks access before it returns a certificate.
-- Back up the database and both media folders.
+- Back up the database and the uploads.
 - Configure a shared Django cache before running several API processes. The default cache, which also counts the rate limits, is separate in each one, so the image runs one process with eight threads.
 - Set `API_PROXY_COUNT` to the number of trusted proxies in front of Django. Too low and all visitors share one limit; too high and they can avoid the limits by faking their address. With Docker, set it in the root `.env` and count the gateway.
 - Limit sign-ins to `/admin/` in your own proxy. The API limits don't cover it. The Docker gateway allows 10 a minute per address, but behind another proxy it sees all visitors as one.
