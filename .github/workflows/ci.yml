@@ -101,3 +101,21 @@ jobs:
         run: npm run test:hackathons
       - name: Build
         run: npm run build
+
+  docker:
+    name: Docker
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the images
+        run: docker compose build
+      - name: Start everything
+        run: docker compose up --detach
+      - name: Use the site
+        run: bash .github/scripts/docker-smoke-test.sh
+      - name: Show the logs
+        if: failure()
+        run: docker compose ps --all && docker compose logs --tail 100
