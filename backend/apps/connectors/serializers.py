@@ -34,10 +34,6 @@ from apps.datathons.linking import link_kaggle_account
 from apps.datathons.models import KaggleManualTrackStats, KaggleProfile, KaggleProfileLink
 
 
-class ConnectorHealthSerializer(serializers.Serializer):
-    status = serializers.CharField()
-
-
 class CTFYearlyRankingSerializer(serializers.ModelSerializer):
     class Meta:
         model = CTFYearlyRanking

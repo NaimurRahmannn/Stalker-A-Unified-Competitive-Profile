@@ -35,11 +35,6 @@ class AtCoderConnector(BaseConnector):
     def cooldown_uses_attempts(self) -> bool:
         return True
 
-    def verify_handle(self, handle_or_slug: str) -> dict[str, Any]:
-        handle = normalize_atcoder_handle(handle_or_slug)
-        self.client.get_algorithm_rating_history(handle)
-        return {"handle": handle}
-
     def fetch_normalized_profile(self, handle_or_slug: str) -> dict[str, Any]:
         handle = normalize_atcoder_handle(handle_or_slug)
         raw_history = self.client.get_algorithm_rating_history(handle)

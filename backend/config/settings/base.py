@@ -23,7 +23,6 @@ INSTALLED_APPS = [
     "rest_framework",
     "rest_framework_simplejwt",
     "apps.accounts",
-    "apps.common",
     "apps.connectors",
     "apps.dashboard",
     "apps.profiles",

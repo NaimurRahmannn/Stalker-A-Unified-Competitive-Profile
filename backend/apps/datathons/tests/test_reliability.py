@@ -19,7 +19,7 @@ from apps.connectors.views import PlatformAccountViewSet
 from apps.datathons.linking import link_kaggle_account
 from apps.datathons.models import KaggleCollectionRun, KaggleProfile, KaggleTrackStats
 from apps.datathons.services.providers import (
-    CollectionError, PROVIDERS, ProviderPolicy, ProviderRegistration, ProviderUnavailable,
+    CollectionError, PROVIDERS, ProviderRegistration, ProviderUnavailable,
 )
 from apps.datathons.services.queue import request_kaggle_collection
 from apps.datathons.services.scheduling import dispatch_pending_runs, schedule_due_profiles

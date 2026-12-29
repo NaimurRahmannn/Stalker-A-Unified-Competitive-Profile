@@ -77,10 +77,6 @@ class ContestEntry(models.Model):
             ),
         ]
 
-    @property
-    def has_proof(self) -> bool:
-        return bool(self.proof_url or self.certificate)
-
     def __str__(self) -> str:
         return f"{self.name} ({self.contest_date})"
 

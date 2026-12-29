@@ -320,7 +320,7 @@ class CollectionAPITests(APITestCase):
     @patch("apps.datathons.tasks.collect_kaggle_profile_task.apply_async")
     def test_queue_status_deduplication_and_cross_user_isolation(self, publish):
         account = PlatformAccount.objects.create(user=self.user, platform="kaggle", handle="example_user")
-        linked = link_kaggle_account(account)
+        link_kaggle_account(account)
         self.client.force_authenticate(self.user)
         self.assertEqual(self.client.get(self.status_url).data["status"], "not_started")
         self.assertEqual(self.client.post(self.sync_url, {"username": "other_user"}).status_code, 400)

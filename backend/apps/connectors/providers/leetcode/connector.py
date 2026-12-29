@@ -40,10 +40,6 @@ class LeetCodeConnector(BaseConnector):
     def cooldown_uses_attempts(self) -> bool:
         return True
 
-    def verify_handle(self, handle_or_slug: str) -> dict[str, Any]:
-        profile = self.provider.get_profile(handle_or_slug)
-        return {"handle": profile.handle, "profile_url": profile.profile_url}
-
     def fetch_normalized_profile(self, handle_or_slug: str) -> dict[str, Any]:
         profile = self.provider.get_profile(handle_or_slug)
         problems = self.provider.get_problem_stats(profile.handle)

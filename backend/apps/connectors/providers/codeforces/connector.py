@@ -24,10 +24,6 @@ class CodeforcesConnector(BaseConnector):
     def sync_cooldown_seconds(self) -> int:
         return settings.CODEFORCES_SYNC_COOLDOWN_SECONDS
 
-    def verify_handle(self, handle_or_slug: str) -> dict[str, Any]:
-        handle = normalize_handle(handle_or_slug)
-        return self.client.get_user_info(handle)
-
     def fetch_normalized_profile(self, handle_or_slug: str) -> dict[str, Any]:
         handle = normalize_handle(handle_or_slug)
         raw_user = self.client.get_user_info(handle)

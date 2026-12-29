@@ -18,16 +18,6 @@ class ProviderUnavailable(CollectionError):
         super().__init__("provider_unavailable", retryable=True)
 
 
-class ProviderTimeout(CollectionError):
-    def __init__(self):
-        super().__init__("provider_timeout", retryable=True)
-
-
-class ProviderRateLimited(CollectionError):
-    def __init__(self):
-        super().__init__("provider_rate_limited", retryable=True)
-
-
 @dataclass(frozen=True)
 class ProviderPolicy:
     max_concurrency: int
