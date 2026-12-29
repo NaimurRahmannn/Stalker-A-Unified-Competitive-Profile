@@ -67,6 +67,20 @@ CodeChef, GitHub, TryHackMe, Hack The Box and DoraHacks are recognised as accoun
 
 ## Quick start
 
+### With Docker
+
+With Docker running, this starts the site, API, database and background worker:
+
+```powershell
+git clone https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile.git
+cd Stalker-A-Unified-Competitive-Profile
+docker compose up --build
+```
+
+Open <http://localhost:3000> and create an account. The first build takes a few minutes. [The setup guide](docs/setup.md#run-everything-with-docker) covers stopping, updating and configuration.
+
+### Without Docker
+
 You need **Python 3.12** and **Node.js 22.13 or newer in the 22 line, or 24 and newer**. SQLite works without any setup. The commands below are for PowerShell; [the setup guide](docs/setup.md) also covers macOS, Linux and PostgreSQL.
 
 **1. Get the code**
@@ -116,6 +130,7 @@ Open <http://localhost:3000>, create an account and link your first platform.
 | Backend | Django, Django REST Framework, Simple JWT |
 | Database | PostgreSQL, with SQLite as the local default |
 | Background jobs | Celery and Redis, only for the optional Kaggle pipeline |
+| Containers | Docker Compose, Gunicorn and nginx |
 
 ```text
 backend/     Django API, platform connectors and tests

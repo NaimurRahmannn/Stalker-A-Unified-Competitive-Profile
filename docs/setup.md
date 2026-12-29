@@ -9,7 +9,47 @@
 | Python | 3.12 | Backend |
 | Node.js | 22.13+ in the 22 line, or 24+ | Frontend and its tests |
 | PostgreSQL | Optional | Production-like local use and row-lock tests |
-| Docker | Optional | Running Redis for the Kaggle pipeline |
+| Docker with Compose 2.24+ | Optional | Running everything in containers, or only Redis |
+
+With Docker you don't need the other tools. Follow the next section, or skip to [Backend](#backend) to run the parts yourself, which is better for changing the code.
+
+## Run everything with Docker
+
+From the repository root, with Docker running:
+
+```powershell
+docker compose up --build
+```
+
+The site is at `http://localhost:3000` and the API at `http://localhost:8000/api/v1/`. Stop your own development servers first, because they use the same ports.
+
+| Container | What it does |
+| --- | --- |
+| `frontend` | The production build of the site |
+| `gateway` | nginx. Serves static files and public pictures, and passes the rest to the API |
+| `api` | Django on Gunicorn, with the production settings |
+| `migrate` | Updates the database, then exits |
+| `worker` | Kaggle background jobs and their schedule |
+| `db`, `redis` | PostgreSQL and the job queue |
+
+| To | Run |
+| --- | --- |
+| Update after a code change | `docker compose up --build` |
+| Create an admin user | `docker compose exec api python manage.py createsuperuser` |
+| Read the API's log | `docker compose logs api` |
+| Stop and keep the data | `docker compose down` |
+| Stop and **permanently delete** the data | `docker compose down --volumes` |
+
+The containers have their own database, so accounts from a local `db.sqlite3` or PostgreSQL don't appear in them.
+
+If `backend/.env` exists, the containers use its secret key, CLIST login and other options. The database, Redis, debug and upload settings in `docker-compose.yml` win. Two values can be set in a `.env` file in the repository root:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `POSTGRES_PASSWORD` | `stalker-local` | Database password. Only applies when the database is first created. |
+| `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000/api/v1` | API address used by the browser. Rebuild after changing it. |
+
+The ports only accept connections from your own computer. Read [Before you deploy](#before-you-deploy) before putting this on a server.
 
 ## Backend
 
@@ -115,15 +155,15 @@ celery -A config beat -l INFO
 
 ## Before you deploy
 
-The repository doesn't include a ready-made deployment. At a minimum:
+The Docker images are a starting point, not a finished deployment. They already cover the production settings, Gunicorn, static files and pictures. At a minimum:
 
-- Set `DJANGO_SETTINGS_MODULE=config.settings.prod`. The entry points use the development settings otherwise.
-- Set a unique `DJANGO_SECRET_KEY`, your real hosts and your frontend origin.
-- Use PostgreSQL, and serve the API over HTTPS through a production WSGI server, which you need to add yourself.
-- Serve `DJANGO_MEDIA_ROOT` at `/media/` yourself, because Django only does so in debug mode. Configure static files if you use the admin.
+- Without Docker, set `DJANGO_SETTINGS_MODULE=config.settings.prod`. The entry points use the development settings otherwise.
+- Set a unique `DJANGO_SECRET_KEY`, your real hosts and your frontend origin. With Docker, put them in `backend/.env`, and set your own `POSTGRES_PASSWORD`.
+- Use PostgreSQL, and serve the site and API over HTTPS. The images don't handle HTTPS, so put a reverse proxy or your host's load balancer in front.
+- Without Docker, serve `DJANGO_MEDIA_ROOT` at `/media/` yourself, because Django only does so in debug mode. For the admin, run `collectstatic` and serve `backend/staticfiles` at `/static/`.
 - **Never serve `DJANGO_PRIVATE_MEDIA_ROOT` directly.** The API checks access before it returns a certificate.
 - Back up the database and both media folders.
-- Configure a shared Django cache if you run several processes. The default cache is separate in each one.
+- Configure a shared Django cache before running several API processes. The default cache is separate in each one, so the image runs one process with eight threads.
 - Review the LeetCode GraphQL proxy at `/connectors/leetcode/graphql/`, which accepts requests without signing in, and rate-limit or restrict it.
 
 ## Common problems
@@ -132,6 +172,7 @@ The repository doesn't include a ready-made deployment. At a minimum:
 | --- | --- |
 | The frontend can't reach the API | The backend is running, and `NEXT_PUBLIC_API_BASE_URL` ends in `/api/v1`. Restart `npm run dev` after changing it. |
 | The browser reports a CORS error | `CORS_ALLOWED_ORIGINS` contains the exact address of the frontend. |
+| Docker says a port is already in use | Stop the local server that uses port 3000, 8000 or 6379. |
 | PostgreSQL is ignored | All five `DB_` variables are set. |
 | `no such table` | Run `python manage.py migrate`. |
 | Syncing says to wait | The platform's cooldown hasn't passed. |

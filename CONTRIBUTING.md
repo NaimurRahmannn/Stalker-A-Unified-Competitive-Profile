@@ -46,7 +46,7 @@ Despite its name, `test:hackathons` runs every frontend test. The backend tests 
 
 ### On GitHub
 
-[The CI workflow](.github/workflows/ci.yml) runs these checks on every pull request and every push to `main`. It has PostgreSQL and Redis, so it also runs the tests that are skipped without them. Lint warnings fail the run. To see why a run failed, open it in the [Actions tab](https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile/actions) and choose the step marked with a red cross.
+[The CI workflow](.github/workflows/ci.yml) runs these checks on every pull request and every push to `main`. It has PostgreSQL and Redis, so it also runs the tests that are skipped without them. A separate job builds the Docker images, starts the whole project and uses it with [a smoke test](.github/scripts/docker-smoke-test.sh). Lint warnings fail the run. To see why a run failed, open it in the [Actions tab](https://github.com/NaimurRahmannn/Stalker-A-Unified-Competitive-Profile/actions) and choose the step marked with a red cross.
 
 ## Code guidelines
 
