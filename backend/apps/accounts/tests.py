@@ -4,6 +4,8 @@ from django.urls import reverse
 from rest_framework import status
 from rest_framework.test import APITestCase
 
+from apps.accounts.test_settings import png
+
 
 User = get_user_model()
 
@@ -137,8 +139,8 @@ class AuthEndpointsTests(APITestCase):
         )
         self.client.force_authenticate(user=user)
 
-        avatar = SimpleUploadedFile("avatar.png", b"fake-png-content", content_type="image/png")
-        cover = SimpleUploadedFile("cover.jpg", b"fake-jpg-content", content_type="image/jpeg")
+        avatar = SimpleUploadedFile("avatar.png", png(), content_type="image/png")
+        cover = SimpleUploadedFile("cover.png", png(), content_type="image/png")
 
         response = self.client.patch(
             reverse("accounts-me-update"),
