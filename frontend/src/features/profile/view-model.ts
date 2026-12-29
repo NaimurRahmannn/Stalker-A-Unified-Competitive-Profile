@@ -52,7 +52,7 @@ function buildHero(user: PublicProfileUser): ProfileHeroView {
   const socialLinks: ProfileSocialLink[] = [];
   if (hasText(user.github_url)) socialLinks.push({ label: "GitHub", href: user.github_url, kind: "github" });
   if (hasText(user.linkedin_url)) socialLinks.push({ label: "LinkedIn", href: user.linkedin_url, kind: "linkedin" });
-  const avatarUrl = text(user.avatar) ?? (user.username.toLowerCase() === "testuser" ? "/images/testuser-profile.jpg" : null);
+  const avatarUrl = text(user.avatar);
   const coverUrl = text(user.cover_photo);
   return { displayName: text(user.full_name) ?? user.username, username: user.username, initials: initialsFor(user), avatarUrl, coverUrl, bio: text(user.bio), country: text(user.country), institution: text(user.institution), socialLinks };
 }

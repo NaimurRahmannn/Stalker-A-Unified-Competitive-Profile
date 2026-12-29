@@ -170,7 +170,7 @@ export function ProfileHero({
     <img
       src={avatarUrl}
       alt=""
-      className={`size-full object-cover ${avatarUrl === "/images/testuser-profile.jpg" ? "object-right" : ""}`}
+      className="size-full object-cover"
       onError={() => setFailedAvatarUrl(avatarUrl)}
     />
   ) : (
