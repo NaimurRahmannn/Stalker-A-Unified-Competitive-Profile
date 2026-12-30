@@ -34,7 +34,10 @@ visit() {
 }
 report() {
   awk '{n++; if ($1 != 200) bad++; if ($2 > max) max = $2} END {printf "%d requests, %d failed, slowest %.2f s\n", n, bad, max}' "$1"
-  ! grep -qv '^200 ' "$1" || fail "Visitors saw errors"
+  if grep -qv '^200 ' "$1"; then
+    docker compose logs --no-log-prefix --tail 400 gateway | grep -E '\[error\]|" 50[0-9] ' | tail -5
+    fail "Visitors saw errors"
+  fi
 }
 
 step "Two servers share the work"
@@ -47,22 +50,24 @@ codes=$(for _ in $(seq 14); do status "$api/api/v1/accounts/login/" --json '{"us
 [ "$codes" = "10 401 4 429" ] || fail "Expected 10 tries and 4 refusals, got: $codes"
 clear_limits
 
-step "A server crashes while the site is in use"
+step "A server crashes while the site is in use, then comes back"
 token=$(curl --fail --silent --show-error "$api/api/v1/accounts/register/" --json "{\"username\": \"$user\", \"email\": \"$user@example.com\", \"full_name\": \"Failover Test\", \"password\": \"$password\", \"password_confirm\": \"$password\"}" | jq -er .tokens.access)
 log=$(mktemp)
-visit 200 > "$log" &
-visitor=$!
-sleep 2
-crashed=$(servers | head -1)
-docker kill "$crashed" > /dev/null
-kill -0 $visitor || fail "The visitor finished before the crash"
-wait $visitor
-report "$log"
-wait_for 1
-
-step "It comes back"
-docker start "$crashed" > /dev/null
-wait_for 2
+# Several times, because a mistake here only shows up now and then.
+for round in $(seq 6); do
+  clear_limits
+  visit 250 > "$log" &
+  visitor=$!
+  sleep 1
+  crashed=$(servers | sed -n "$((round % 2 + 1))p")
+  docker kill "$crashed" > /dev/null
+  kill -0 $visitor || fail "The visitor finished before the crash"
+  wait $visitor
+  report "$log"
+  wait_for 1
+  docker start "$crashed" > /dev/null
+  wait_for 2
+done
 
 step "Redis stops, and the site keeps working"
 clear_limits
