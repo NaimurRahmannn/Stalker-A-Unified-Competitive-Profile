@@ -214,6 +214,8 @@ Add these environment variables:
 
 **3. Vercel.** Import the repository with the root directory `frontend`, and set `NEXT_PUBLIC_API_BASE_URL` to the Render address followed by `/api/v1`. Deploy again after changing it.
 
+**4. Keep it awake (optional).** Render's free plan stops the backend after 15 minutes without visitors. An uptime monitor that opens `https://<the Render address>/health/` every 5 minutes prevents that. This address doesn't use the database, so Neon can still sleep. One service that never sleeps uses almost all of Render's free monthly hours.
+
 The admin page has no styles in this setup, because nothing serves its static files.
 
 ## Before you deploy

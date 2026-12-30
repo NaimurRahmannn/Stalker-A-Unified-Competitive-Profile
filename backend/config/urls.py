@@ -2,11 +2,19 @@
 from django.contrib import admin
 from django.conf import settings
 from django.conf.urls.static import static
+from django.http import HttpResponse
 from django.urls import include, path
 
 from apps.profiles.search import PeopleSearchView
 
+
+def health(request):
+    """For uptime checks. It must not use the database, or frequent checks would keep it awake."""
+    return HttpResponse("ok", content_type="text/plain", headers={"Cache-Control": "no-store"})
+
+
 urlpatterns = [
+    path("health/", health, name="health"),
     path("admin/", admin.site.urls),
     path("api/v1/accounts/", include("apps.accounts.urls")),
     path("api/v1/dashboard/", include("apps.dashboard.urls")),
