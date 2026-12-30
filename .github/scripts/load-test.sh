@@ -21,8 +21,9 @@ measure() {
     END {printf "| %s | %s | %.0f | %d ms | %d ms | %d |\n", name, servers, rate, half, most, failed}' result.txt | tee -a "$table"
   # Explain any failure.
   grep -E '^Failed requests: +[1-9]|^ +\(Connect|^Non-2xx' result.txt || true
-  compose logs --no-log-prefix --since "$since" gateway | grep -E '" [45][0-9][0-9] server=|\[error\]' | tail -5 || true
-  compose logs --no-log-prefix --since "$since" api | grep -E 'Error|Exception|CRITICAL' | sort | uniq -c | tail -5 || true
+  compose logs --no-log-prefix --since "$since" gateway > gateway.txt
+  grep -oE '" [45][0-9][0-9] server=' gateway.txt | grep -v 499 | sort | uniq -c || true
+  grep '\[error\]' gateway.txt | sed -E 's/^.*\*[0-9]+ //; s/, client.*//' | sort | uniq -c || true
 }
 
 table=$(mktemp)
@@ -35,5 +36,6 @@ for servers in 1 2; do
   measure "$servers" "Public profile" http://gateway/api/v1/profile/load/
   measure "$servers" "Sign-in" -p /tmp/login.json -T application/json http://gateway/api/v1/accounts/login/
 done
+compose exec -T gateway nginx -v
 cat "$table" >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
 echo; cat "$table"
