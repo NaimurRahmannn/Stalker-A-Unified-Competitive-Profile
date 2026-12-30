@@ -89,6 +89,16 @@ All requests go through `lib/api.ts`. It adds the access token and, when a reque
 - **Privacy is enforced by the API.** Owners only reach their own records, and public endpoints return a separate set of fields. A private profile or project returns 404, the same as one that doesn't exist.
 - **The database backs up the rules.** Constraints prevent, for example, a public contest entry without proof, or following yourself.
 
+## Several API servers
+
+With Docker, nginx finds every running `api` container through Docker's DNS and sends each request to the least busy one. If a server can't be reached, the request goes to the next one, except for a change the first server had already received, because repeating it could save something twice.
+
+The servers keep nothing important to themselves. They share PostgreSQL, the uploads, and a Redis cache that also counts the rate limits. Only one `worker` may run.
+
+nginx notices a server that has crashed, but not one that accepts requests and never answers. nginx, PostgreSQL and Redis still run once each. Without Redis the site keeps working; without either of the others it doesn't.
+
+CI stops one of two servers while the site is in use (`.github/scripts/failover-test.sh`). The **Load test** workflow, started by hand on GitHub, compares one server with two.
+
 ## Passwords
 
 Passwords are hashed with Argon2id, using the smallest settings OWASP recommends (`backend/config/hashers.py`). Django's own Argon2 settings use about 100 MB of memory for each sign-in, and its default PBKDF2 took about 2.5 seconds on a small server. Older PBKDF2 passwords still work and switch to Argon2id the next time their owner signs in, so keep both entries in `PASSWORD_HASHERS`.

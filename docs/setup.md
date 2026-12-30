@@ -26,17 +26,18 @@ The site is at `http://localhost:3000` and the API at `http://localhost:8000/api
 | Container | What it does |
 | --- | --- |
 | `frontend` | The production build of the site |
-| `gateway` | nginx. Serves static files and public pictures, and passes the rest to the API |
+| `gateway` | nginx. Serves static files and public pictures, and balances the rest between the API servers |
 | `api` | Django on Gunicorn, with the production settings |
 | `migrate` | Updates the database, then exits |
 | `worker` | Kaggle background jobs and their schedule |
-| `db`, `redis` | PostgreSQL and the job queue |
+| `db`, `redis` | PostgreSQL, and Redis for the job queue and shared cache |
 
 | To | Run |
 | --- | --- |
 | Update after a code change | `docker compose up --build` |
 | Create an admin user | `docker compose exec api python manage.py createsuperuser` |
 | Read the API's log | `docker compose logs api` |
+| Run a second API server | `docker compose up --build --scale api=2` |
 | Stop and keep the data | `docker compose down` |
 | Stop and **permanently delete** the data | `docker compose down --volumes` |
 
@@ -117,6 +118,14 @@ Backend values go in `backend/.env`, which Git ignores.
 | `API_RATE_LIMIT_LEETCODE_PROXY` | `30/min` | LeetCode query proxy |
 | `API_RATE_LIMIT_USER`, `API_RATE_LIMIT_ANON` | `300/min`, `120/min` | All requests, signed in and signed out |
 | `API_PROXY_COUNT` | `0`, or `1` with Docker | Number of trusted proxies in front of Django |
+
+### Shared cache
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `CACHE_URL` | Empty | Address of a Redis database, such as `redis://localhost:6379/1`. Docker sets it. Without it, each process uses its own memory. |
+
+Rate limits, the contest calendar and LeetCode answers use this cache. While Redis is down, each server uses its own memory, so the limits are looser but never off.
 
 ### Database
 
@@ -228,7 +237,7 @@ The Docker images are a starting point, not a finished deployment. They already 
 - Without Docker or [bucket storage](#file-storage), serve `DJANGO_MEDIA_ROOT` at `/media/` yourself, because Django only does so in debug mode. For the admin, run `collectstatic` and serve `backend/staticfiles` at `/static/`.
 - **Never serve `DJANGO_PRIVATE_MEDIA_ROOT` directly.** The API checks access before it returns a certificate.
 - Back up the database and the uploads.
-- Configure a shared Django cache before running several API processes. The default cache, which also counts the rate limits, is separate in each one, so the image runs one process with eight threads.
+- Set `CACHE_URL` before running several API processes. Without it, each one counts the rate limits separately. The image runs one process with eight threads.
 - Set `API_PROXY_COUNT` to the number of trusted proxies in front of Django. Too low and all visitors share one limit; too high and they can avoid the limits by faking their address. With Docker, set it in the root `.env` and count the gateway.
 - Limit sign-ins to `/admin/` in your own proxy. The API limits don't cover it. The Docker gateway allows 10 a minute per address, but behind another proxy it sees all visitors as one.
 

@@ -13,11 +13,16 @@ compose exec -T visitors sh -c "printf '%s' '{\"username\": \"load\", \"password
 
 measure() {
   local servers=$1 name=$2; shift 2
+  local since; since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   compose exec -T visitors ab -q -l -s 60 -t 15 -n 1000000 -c 16 -H "Host: localhost" "$@" > result.txt
   awk -v servers="$servers" -v name="$name" '
     /^Requests per second/ {rate = $4} /^Failed requests/ {failed = $3} /^Non-2xx/ {failed += $3}
     /^ +50%/ {half = $2} /^ +95%/ {most = $2}
     END {printf "| %s | %s | %.0f | %d ms | %d ms | %d |\n", name, servers, rate, half, most, failed}' result.txt | tee -a "$table"
+  # Explain any failure.
+  grep -E '^Failed requests: +[1-9]|^ +\(Connect|^Non-2xx' result.txt || true
+  compose logs --no-log-prefix --since "$since" gateway | grep -E '" [45][0-9][0-9] server=|\[error\]' | tail -5 || true
+  compose logs --no-log-prefix --since "$since" api | grep -E 'Error|Exception|CRITICAL' | sort | uniq -c | tail -5 || true
 }
 
 table=$(mktemp)
