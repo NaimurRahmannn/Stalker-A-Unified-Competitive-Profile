@@ -89,6 +89,10 @@ All requests go through `lib/api.ts`. It adds the access token and, when a reque
 - **Privacy is enforced by the API.** Owners only reach their own records, and public endpoints return a separate set of fields. A private profile or project returns 404, the same as one that doesn't exist.
 - **The database backs up the rules.** Constraints prevent, for example, a public contest entry without proof, or following yourself.
 
+## Passwords
+
+Passwords are hashed with Argon2id, using the smallest settings OWASP recommends (`backend/config/hashers.py`). Django's own Argon2 settings use about 100 MB of memory for each sign-in, and its default PBKDF2 took about 2.5 seconds on a small server. Older PBKDF2 passwords still work and switch to Argon2id the next time their owner signs in, so keep both entries in `PASSWORD_HASHERS`.
+
 ## Certificates
 
 Uploads are kept in local folders or in S3-compatible buckets. Certificates are stored apart from the public pictures, under random names, and only the API can read them. The type is detected from the content, not the file name. Images, including profile and cover pictures, are saved again, which removes details such as GPS location. PDFs are stored as uploaded, so their metadata remains.

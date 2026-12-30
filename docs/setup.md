@@ -240,6 +240,10 @@ The Docker images are a starting point, not a finished deployment. They already 
 | The browser reports a CORS error | `CORS_ALLOWED_ORIGINS` contains the exact address of the frontend. |
 | Docker says a port is already in use | Stop the local server that uses port 3000, 8000 or 6379. |
 | PostgreSQL is ignored | All five `DB_` variables are set. |
+| The backend stops with "The production database needs these settings too" | Set the `DB_` variables it names. |
+| Uploaded pictures don't show, or disappear, on a hosted site | Set up [bucket storage](#file-storage). |
+| A sign-in or sign-up fails on Vercel, but the API works | `NEXT_PUBLIC_API_BASE_URL` is set there, and the site was deployed again afterwards. |
+| The first visit after a quiet period is slow | Free hosting was asleep. Neon takes a second or two to wake up, and Render about a minute. |
 | `no such table` | Run `python manage.py migrate`. |
 | Syncing says to wait | The platform's cooldown hasn't passed. |
 | The calendar is unavailable | Both CLIST values are set and correct. |
