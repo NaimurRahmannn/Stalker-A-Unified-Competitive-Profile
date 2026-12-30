@@ -93,6 +93,11 @@ else:
     }
 
 
+# New passwords use the first one. Older passwords switch to it at the next sign-in.
+PASSWORD_HASHERS = [
+    "config.hashers.SmallServerArgon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+]
 AUTH_PASSWORD_VALIDATORS = [
     {
         "NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator",
