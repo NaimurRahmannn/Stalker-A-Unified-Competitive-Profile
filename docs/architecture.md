@@ -91,13 +91,13 @@ All requests go through `lib/api.ts`. It adds the access token and, when a reque
 
 ## Several API servers
 
-With Docker, nginx finds every running `api` container through Docker's DNS and sends each request to the least busy one. If a server can't be reached, the request goes to the next one, except for a change the first server had already received, because repeating it could save something twice.
+With Docker, nginx finds every running `api` container through Docker's DNS and sends each request to the least busy one. If a server can't be reached, the request goes to the next one, except for a change the first server had already received, because repeating it could save something twice. So a visitor who saves or signs in at the moment of a crash may have to try again.
 
 The servers keep nothing important to themselves. They share PostgreSQL, the uploads, and a Redis cache that also counts the rate limits. Only one `worker` may run.
 
 nginx notices a server that has crashed, but not one that accepts requests and never answers. nginx, PostgreSQL and Redis still run once each. Without Redis the site keeps working; without either of the others it doesn't.
 
-CI stops one of two servers while the site is in use (`.github/scripts/failover-test.sh`). The **Load test** workflow, started by hand on GitHub, compares one server with two.
+CI repeatedly stops one of two servers while the site is in use (`.github/scripts/failover-test.sh`). The **Load test** workflow, started by hand on GitHub, compares one server with two.
 
 ## Passwords
 
