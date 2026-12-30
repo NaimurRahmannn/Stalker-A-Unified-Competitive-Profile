@@ -1,0 +1,10 @@
+# Only for load-test.sh. The limits would refuse the test, and each server gets a small,
+# equal share of the processor so that one and two servers can be compared.
+services:
+  api:
+    cpus: 0.5
+    environment:
+      API_RATE_LIMITS_ENABLED: "False"
+  visitors:
+    image: httpd:2.4-alpine
+    command: ["sleep", "infinity"]

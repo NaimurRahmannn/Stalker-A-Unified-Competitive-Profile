@@ -75,6 +75,8 @@ step "Data survives a restart"
 docker compose down
 docker compose up --detach
 ready "http://localhost:8000/admin/login/"
+# The limits survive too, so clear them before signing in.
+docker compose exec -T redis redis-cli -n 1 flushdb
 login > /dev/null
 get --output /dev/null "$avatar"
 

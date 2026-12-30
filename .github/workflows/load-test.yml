@@ -1,0 +1,25 @@
+name: Load test
+
+# Started by hand, because the numbers only matter when comparing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    name: One server or two
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Build the images
+        run: docker compose build api gateway
+      - name: Compare
+        run: bash .github/scripts/load-test.sh
+      - name: Show the logs
+        if: failure()
+        run: docker compose ps --all && docker compose logs --tail 60

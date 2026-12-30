@@ -1,4 +1,5 @@
 # Start everything: docker compose up --build
+# Add a second API server behind the gateway: docker compose up --build --scale api=2
 # The site is at http://localhost:3000 and the API at http://localhost:8000/api/v1/.
 
 x-backend: &backend
@@ -21,6 +22,7 @@ x-backend: &backend
     DB_HOST: db
     DB_PORT: "5432"
     CELERY_BROKER_URL: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
     # The gateway is one proxy. Add one for each trusted proxy in front of it.
     API_PROXY_COUNT: ${API_PROXY_COUNT:-1}
     DJANGO_MEDIA_ROOT: /data/media

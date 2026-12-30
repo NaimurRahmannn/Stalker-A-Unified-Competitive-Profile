@@ -116,6 +116,8 @@ jobs:
         run: docker compose up --detach
       - name: Use the site
         run: bash .github/scripts/docker-smoke-test.sh
+      - name: Stop one of two servers
+        run: bash .github/scripts/failover-test.sh
       - name: Show the logs
         if: failure()
         run: docker compose ps --all && docker compose logs --tail 100
